@@ -7,7 +7,7 @@ import { ProductSearchResponseDto } from '../dto/responses/product-search-respon
 
 @Injectable()
 export class StoreProductSearchService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async execute(
     query: ProductSearchQueryDto,

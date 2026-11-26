@@ -79,7 +79,7 @@ export class CustomerForgotPasswordService {
 
     // Construct the reset password URL
     const frontendUrl =
-      this.configService.getOrThrow<string>('app.frontendUrl');
+      this.configService.getOrThrow<string>('app.storefrontUrl');
     const resetPasswordUrl = `${frontendUrl}/reset-password?token=${token}`;
 
     // Send the reset password email to the customer

@@ -73,9 +73,8 @@ export class CustomerVerifyEmailService {
       });
     });
 
-    const frontendUrl = this.configService.getOrThrow<string>(
-      'customer.frontendUrl',
-    );
+    const frontendUrl =
+      this.configService.getOrThrow<string>('app.storefrontUrl');
     const verificationUrl = `${frontendUrl}/verify-email?token=${token}`;
 
     await this.mailService.sendVerifyEmail(customer.email, {
@@ -85,6 +84,34 @@ export class CustomerVerifyEmailService {
       expireIn: expiresIn,
       year: new Date().getFullYear(),
     });
+  }
+
+  /**
+   * Send a verification link using an email address without revealing
+   * whether an account exists or is eligible for verification.
+   */
+  async executeByEmail(
+    email: string,
+  ): Promise<'EMAIL_SENT' | 'ALREADY_VERIFIED' | 'NOT_ELIGIBLE'> {
+    const customer = await this.prismaService.customer.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        isVerified: true,
+        status: true,
+      },
+    });
+
+    if (!customer || customer.status !== CustomerStatus.ACTIVE) {
+      return 'NOT_ELIGIBLE';
+    }
+
+    if (customer.isVerified) {
+      return 'ALREADY_VERIFIED';
+    }
+
+    await this.execute(customer.id);
+    return 'EMAIL_SENT';
   }
 
   /**
@@ -117,38 +144,60 @@ export class CustomerVerifyEmailService {
       throw new UnauthorizedException('Invalid or expired verification token.');
     }
 
-    await this.prismaService.$transaction(
-      async (tx) => {
-        const tokenUpdate = await tx.customerEmailVerificationToken.updateMany({
-          where: {
-            id: verificationToken.id,
-            verifiedAt: null,
-            expiresAt: { gt: now },
-          },
-          data: { verifiedAt: now },
-        });
+    const maxAttempts = 3;
 
-        if (tokenUpdate.count === 0) {
-          throw new UnauthorizedException(
-            'Invalid or expired verification token.',
-          );
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        await this.prismaService.$transaction(
+          async (tx) => {
+            const tokenUpdate =
+              await tx.customerEmailVerificationToken.updateMany({
+                where: {
+                  id: verificationToken.id,
+                  verifiedAt: null,
+                  expiresAt: { gt: now },
+                },
+                data: { verifiedAt: now },
+              });
+
+            if (tokenUpdate.count === 0) {
+              throw new UnauthorizedException(
+                'Invalid or expired verification token.',
+              );
+            }
+
+            const customerUpdate = await tx.customer.updateMany({
+              where: {
+                id: verificationToken.customerId,
+                status: CustomerStatus.ACTIVE,
+                deletedAt: null,
+                isVerified: false,
+              },
+              data: { isVerified: true },
+            });
+
+            if (customerUpdate.count === 0) {
+              throw new UnauthorizedException(
+                'Customer account is not active.',
+              );
+            }
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
+
+        return;
+      } catch (error) {
+        const isWriteConflict =
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2034';
+
+        if (!isWriteConflict || attempt === maxAttempts) {
+          throw error;
         }
 
-        const customerUpdate = await tx.customer.updateMany({
-          where: {
-            id: verificationToken.customerId,
-            status: CustomerStatus.ACTIVE,
-            deletedAt: null,
-            isVerified: false,
-          },
-          data: { isVerified: true },
-        });
-
-        if (customerUpdate.count === 0) {
-          throw new UnauthorizedException('Customer account is not active.');
-        }
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+        // Concurrent verification requests can conflict; retry the transaction.
+        await new Promise((resolve) => setTimeout(resolve, 25 * attempt));
+      }
+    }
   }
 }

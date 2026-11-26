@@ -55,6 +55,12 @@ export class CustomerLoginService {
       );
     }
 
+    if (!customer.isVerified) {
+      throw new UnauthorizedException(
+        'Please verify your email address before signing in.',
+      );
+    }
+
     const accessToken = await this.tokenService.generateAccessToken({
       id: customer.id,
       email: customer.email,

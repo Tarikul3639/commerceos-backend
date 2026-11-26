@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
@@ -26,6 +27,7 @@ import { ChangePasswordDto } from '../dto/requests/change-password.dto.js';
 import { ForgotPasswordDto } from '../dto/requests/forgot-password.dto.js';
 import { ResetPasswordDto } from '../dto/requests/reset-password.dto.js';
 import { VerifyEmailDto } from '../dto/requests/verify-email.dto.js';
+import { ResendVerificationEmailDto } from '../dto/requests/resend-verification-email.dto.js';
 
 // Services
 import { CustomerRegisterService } from '../services/register.service.js';
@@ -36,6 +38,7 @@ import { CustomerChangePasswordService } from '../services/change-password.servi
 import { CustomerForgotPasswordService } from '../services/forgot-password.service.js';
 import { CustomerResetPasswordService } from '../services/reset-password.service.js';
 import { CustomerVerifyEmailService } from '../services/verify-email.service.js';
+import { CustomerMeService } from '../services/customer-me.service.js';
 
 @ApiTags('Customer Authentication')
 @Controller('auth/customer')
@@ -53,6 +56,7 @@ export class CustomerAuthController {
     private readonly forgotPasswordService: CustomerForgotPasswordService,
     private readonly resetPasswordService: CustomerResetPasswordService,
     private readonly verifyEmailService: CustomerVerifyEmailService,
+    private readonly customerMeService: CustomerMeService,
   ) {}
 
   /**
@@ -62,7 +66,8 @@ export class CustomerAuthController {
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   async register(@Body() registerDto: RegisterDto) {
-    await this.registerService.execute(registerDto);
+    const customerId = await this.registerService.execute(registerDto);
+    await this.verifyEmailService.execute(customerId);
 
     return {
       message:
@@ -105,6 +110,16 @@ export class CustomerAuthController {
     return {
       message: 'Login successful',
     };
+  }
+
+  /**
+   * Get the authenticated customer profile
+   */
+  @UseGuards(CustomerJwtAuthGuard)
+  @Get('me')
+  @HttpCode(HttpStatus.OK)
+  async me(@CurrentCustomer('id') customerId: string) {
+    return { data: await this.customerMeService.execute(customerId) };
   }
 
   /**
@@ -227,17 +242,17 @@ export class CustomerAuthController {
   /**
    * Resend verification email
    */
-  @UseGuards(CustomerJwtAuthGuard)
   @Post('resend-verification-email')
   @HttpCode(HttpStatus.OK)
-  async resendVerificationEmail(
-    @CurrentCustomer('id')
-    customerId: string,
-  ) {
-    await this.verifyEmailService.execute(customerId);
+  async resendVerificationEmail(@Body() dto: ResendVerificationEmailDto) {
+    const status = await this.verifyEmailService.executeByEmail(dto.email);
 
     return {
-      message: 'Verification email sent successfully',
+      status,
+      message:
+        status === 'ALREADY_VERIFIED'
+          ? 'This email address is already verified.'
+          : 'If an account can be verified with this email, a verification link has been sent.',
     };
   }
 }

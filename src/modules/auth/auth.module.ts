@@ -48,6 +48,7 @@ import { CustomerChangePasswordService } from './customer/services/change-passwo
 import { CustomerForgotPasswordService } from './customer/services/forgot-password.service.js';
 import { CustomerResetPasswordService } from './customer/services/reset-password.service.js';
 import { CustomerVerifyEmailService } from './customer/services/verify-email.service.js';
+import { CustomerMeService } from './customer/services/customer-me.service.js';
 
 @Module({
   imports: [
@@ -108,6 +109,7 @@ import { CustomerVerifyEmailService } from './customer/services/verify-email.ser
     CustomerForgotPasswordService,
     CustomerResetPasswordService,
     CustomerVerifyEmailService,
+    CustomerMeService,
   ],
 
   exports: [JwtModule, TokenService, VerifyEmailService, GetCurrentUserService],

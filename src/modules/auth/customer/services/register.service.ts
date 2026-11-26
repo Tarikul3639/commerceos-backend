@@ -13,7 +13,7 @@ export class CustomerRegisterService {
     private readonly configService: ConfigService,
   ) {}
 
-  async execute(dto: RegisterDto): Promise<void> {
+  async execute(dto: RegisterDto): Promise<string> {
     const { name, email, password } = dto;
 
     const existingCustomer = await this.prismaService.customer.findUnique({
@@ -34,14 +34,16 @@ export class CustomerRegisterService {
       this.configService.getOrThrow<number>('bcrypt.saltRounds'),
     );
 
-    await this.prismaService.customer.create({
+    const customer = await this.prismaService.customer.create({
       data: {
         name,
         email,
         password: hashedPassword,
-
         isVerified: false,
       },
+      select: { id: true },
     });
+
+    return customer.id;
   }
 }
