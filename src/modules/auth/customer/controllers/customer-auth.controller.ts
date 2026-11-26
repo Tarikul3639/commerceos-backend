@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Get,
   HttpCode,
   HttpStatus,
   Post,
@@ -24,6 +23,7 @@ import { CookieUtil } from '../../../../common/utils/cookie.util.js';
 import { LoginDto } from '../dto/requests/login.dto.js';
 import { RegisterDto } from '../dto/requests/register.dto.js';
 import { ChangePasswordDto } from '../dto/requests/change-password.dto.js';
+import { DeleteAccountDto } from '../dto/requests/delete-account.dto.js';
 import { ForgotPasswordDto } from '../dto/requests/forgot-password.dto.js';
 import { ResetPasswordDto } from '../dto/requests/reset-password.dto.js';
 import { VerifyEmailDto } from '../dto/requests/verify-email.dto.js';
@@ -38,7 +38,7 @@ import { CustomerChangePasswordService } from '../services/change-password.servi
 import { CustomerForgotPasswordService } from '../services/forgot-password.service.js';
 import { CustomerResetPasswordService } from '../services/reset-password.service.js';
 import { CustomerVerifyEmailService } from '../services/verify-email.service.js';
-import { CustomerMeService } from '../services/customer-me.service.js';
+import { CustomerDeleteAccountService } from '../services/delete-account.service.js';
 
 @ApiTags('Customer Authentication')
 @Controller('auth/customer')
@@ -56,7 +56,7 @@ export class CustomerAuthController {
     private readonly forgotPasswordService: CustomerForgotPasswordService,
     private readonly resetPasswordService: CustomerResetPasswordService,
     private readonly verifyEmailService: CustomerVerifyEmailService,
-    private readonly customerMeService: CustomerMeService,
+    private readonly deleteAccountService: CustomerDeleteAccountService,
   ) {}
 
   /**
@@ -110,16 +110,6 @@ export class CustomerAuthController {
     return {
       message: 'Login successful',
     };
-  }
-
-  /**
-   * Get the authenticated customer profile
-   */
-  @UseGuards(CustomerJwtAuthGuard)
-  @Get('me')
-  @HttpCode(HttpStatus.OK)
-  async me(@CurrentCustomer('id') customerId: string) {
-    return { data: await this.customerMeService.execute(customerId) };
   }
 
   /**
@@ -179,12 +169,30 @@ export class CustomerAuthController {
 
     @Body()
     dto: ChangePasswordDto,
+
+    @Res({ passthrough: true }) response: Response,
   ) {
     await this.changePasswordService.execute(customerId, dto);
+    CookieUtil.clearCustomerAuthCookies(response, this.configService);
 
     return {
       message: 'Password changed successfully',
     };
+  }
+
+  /**
+   * Soft-delete the authenticated customer's account.
+   */
+  @UseGuards(CustomerJwtAuthGuard)
+  @Post('delete-account')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteAccount(
+    @CurrentCustomer('id') customerId: string,
+    @Body() dto: DeleteAccountDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.deleteAccountService.execute(customerId, dto);
+    CookieUtil.clearCustomerAuthCookies(response, this.configService);
   }
 
   /**

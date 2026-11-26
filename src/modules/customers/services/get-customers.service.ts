@@ -73,7 +73,6 @@ export class GetCustomersService {
           phone: true,
           avatarUrl: true,
           publicId: true,
-          address: true,
           status: true,
           isVerified: true,
           lastLoginAt: true,

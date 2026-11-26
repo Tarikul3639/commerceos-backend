@@ -11,6 +11,12 @@ enum CustomerStatus {
   DELETED
 }
 
+enum CustomerAddressLabel {
+  HOME
+  WORK
+  OTHER
+}
+
 model Customer {
   id String @id @default(uuid())
 
@@ -18,7 +24,6 @@ model Customer {
   email    String  @unique
   phone    String? @unique
   password String
-  address  String?
 
   // Optional avatar image for the customer
   avatarUrl String?
@@ -42,9 +47,10 @@ model Customer {
   passwordResetTokens     CustomerPasswordResetToken[]
   emailVerificationTokens CustomerEmailVerificationToken[]
 
-  orders   Order[]
-  cart     Cart?
-  wishlist Wishlist?
+  orders    Order[]
+  cart      Cart?
+  wishlist  Wishlist?
+  addresses CustomerAddress[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -52,6 +58,30 @@ model Customer {
   @@index([status])
   @@index([deletedAt])
   @@map("customers")
+}
+
+model CustomerAddress {
+  id String @id @default(uuid())
+
+  label         CustomerAddressLabel @default(HOME)
+  recipientName String
+  phone         String
+  addressLine   String
+  area          String?
+  districtCity  String
+  postalCode    String?
+  country       String               @default("Bangladesh")
+  isDefault     Boolean              @default(false)
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([customerId, isDefault])
+  @@map("customer_addresses")
 }
 
 model CustomerRefreshToken {
@@ -106,7 +136,7 @@ model CustomerPasswordResetToken {
   // Defines when the token expires
   expiresAt DateTime
 
-  // Stores when the token was successfully used
+  // Stores when the password was successfully used
   usedAt DateTime?
 
   customerId String

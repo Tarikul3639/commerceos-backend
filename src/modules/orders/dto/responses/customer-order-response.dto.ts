@@ -1,0 +1,33 @@
+import type {
+  OrderStatus,
+  PaymentStatus,
+} from '../../../../infrastructure/database/generated/prisma/client.js';
+
+export class CustomerOrderItemResponseDto {
+  id!: string;
+  quantity!: number;
+  unitPrice!: string;
+  subtotal!: string;
+  productId!: string;
+  product!: { id: string; name: string };
+  variantId!: string | null;
+  variantSku!: string | null;
+  variantColor!: string | null;
+  variantSize!: string | null;
+  createdAt!: Date;
+  updatedAt!: Date;
+}
+
+export class CustomerOrderResponseDto {
+  id!: string;
+  invoiceNo!: string;
+  subtotal!: string;
+  discount!: string;
+  tax!: string;
+  total!: string;
+  paymentStatus!: PaymentStatus;
+  status!: OrderStatus;
+  items!: CustomerOrderItemResponseDto[];
+  createdAt!: Date;
+  updatedAt!: Date;
+}

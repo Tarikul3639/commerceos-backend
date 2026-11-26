@@ -54,8 +54,31 @@ export class CloudinaryService {
     };
   }
 
+  generateCustomerUploadSignature(customerId: string): CloudinaryUploadSignatureDto {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const fullFolder = `${this.rootFolder}/customers/${customerId}`;
+    const signature = cloudinary.utils.api_sign_request(
+      { timestamp, folder: fullFolder },
+      this.apiSecret,
+    );
+
+    return {
+      timestamp,
+      signature,
+      folder: fullFolder,
+      cloudName: this.cloudName,
+      apiKey: this.apiKey,
+    };
+  }
+
   isUserAssetOwnedBy(userId: string, publicId: string): boolean {
     return publicId.startsWith(`${this.rootFolder}/users/${userId}/`);
+  }
+
+  isCustomerAssetOwnedBy(customerId: string, publicId: string): boolean {
+    return publicId.startsWith(
+      `${this.rootFolder}/customers/${customerId}/`,
+    );
   }
 
   async delete(

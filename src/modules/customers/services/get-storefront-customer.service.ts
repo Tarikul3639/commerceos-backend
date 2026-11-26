@@ -1,8 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
+import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 
 @Injectable()
-export class CustomerMeService {
+export class GetStorefrontCustomerService {
   constructor(private readonly prisma: PrismaService) {}
 
   async execute(customerId: string) {
@@ -15,7 +15,6 @@ export class CustomerMeService {
         phone: true,
         avatarUrl: true,
         publicId: true,
-        address: true,
         isVerified: true,
         createdAt: true,
       },

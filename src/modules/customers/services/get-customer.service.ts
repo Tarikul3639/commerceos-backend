@@ -19,7 +19,6 @@ export class GetCustomerService {
         phone: true,
         avatarUrl: true,
         publicId: true,
-        address: true,
         status: true,
         isVerified: true,
         lastLoginAt: true,

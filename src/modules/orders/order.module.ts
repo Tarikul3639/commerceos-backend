@@ -1,8 +1,14 @@
 import { Module } from '@nestjs/common';
+import { PassportModule } from '@nestjs/passport';
+
+import { CustomerJwtAuthGuard } from '../../common/guards/customer-jwt-auth.guard.js';
+import { CustomerJwtStrategy } from '../../common/strategies/customer-jwt.strategy.js';
 
 // Controllers
 import { OrderController } from './controllers/order.controller.js';
 import { OrderReturnController } from './controllers/order-return.controller.js';
+import { StorefrontOrderController } from './controllers/storefront-order.controller.js';
+import { PublicOrderTrackingController } from './controllers/public-order-tracking.controller.js';
 
 // Services
 import { CancelOrderService } from './services/cancel-order.service.js';
@@ -13,16 +19,28 @@ import { GetOrderReturnService } from './services/get-order-return.service.js';
 import { GetOrderReturnsService } from './services/get-order-returns.service.js';
 import { GetOrderService } from './services/get-order.service.js';
 import { GetOrdersService } from './services/get-orders.service.js';
+import { GetCustomerOrdersService } from './services/get-customer-orders.service.js';
+import { GetPublicOrderTrackingService } from './services/get-public-order-tracking.service.js';
 import { UpdateOrderStatusService } from './services/update-order-status.service.js';
 
 @Module({
-  controllers: [OrderController, OrderReturnController],
+  imports: [PassportModule],
+  controllers: [
+    OrderController,
+    OrderReturnController,
+    StorefrontOrderController,
+    PublicOrderTrackingController,
+  ],
 
   providers: [
+    CustomerJwtStrategy,
+    CustomerJwtAuthGuard,
     // Order Services
     CreateOrderService,
     GetOrderService,
     GetOrdersService,
+    GetCustomerOrdersService,
+    GetPublicOrderTrackingService,
     UpdateOrderStatusService,
     CancelOrderService,
 

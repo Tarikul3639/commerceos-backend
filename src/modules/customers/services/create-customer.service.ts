@@ -24,8 +24,7 @@ export class CreateCustomerService {
   ) {}
 
   async execute(createCustomerDto: CreateCustomerDto, userId: string) {
-    const { name, email, phone, avatarUrl, publicId, address } =
-      createCustomerDto;
+    const { name, email, phone, avatarUrl, publicId } = createCustomerDto;
 
     if ((avatarUrl !== undefined) !== (publicId !== undefined)) {
       throw new BadRequestException(
@@ -66,7 +65,6 @@ export class CreateCustomerService {
           email,
           ...(phone !== undefined && { phone }),
           password: hashedPassword,
-          ...(address !== undefined && { address }),
           ...(avatarUrl !== undefined && { avatarUrl }),
           ...(publicId !== undefined && { publicId }),
         },
@@ -77,7 +75,6 @@ export class CreateCustomerService {
           phone: true,
           avatarUrl: true,
           publicId: true,
-          address: true,
           status: true,
           isVerified: true,
           createdAt: true,

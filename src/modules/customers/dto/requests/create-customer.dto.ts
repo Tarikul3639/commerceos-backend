@@ -57,12 +57,4 @@ export class CreateCustomerDto {
   })
   publicId?: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  @ApiPropertyOptional({
-    description: 'The address of the customer',
-    example: 'Dhaka, Bangladesh',
-  })
-  address?: string;
 }

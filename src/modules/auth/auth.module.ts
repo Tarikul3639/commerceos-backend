@@ -1,4 +1,3 @@
-// Framework
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
@@ -48,7 +47,7 @@ import { CustomerChangePasswordService } from './customer/services/change-passwo
 import { CustomerForgotPasswordService } from './customer/services/forgot-password.service.js';
 import { CustomerResetPasswordService } from './customer/services/reset-password.service.js';
 import { CustomerVerifyEmailService } from './customer/services/verify-email.service.js';
-import { CustomerMeService } from './customer/services/customer-me.service.js';
+import { CustomerDeleteAccountService } from './customer/services/delete-account.service.js';
 
 @Module({
   imports: [
@@ -109,9 +108,15 @@ import { CustomerMeService } from './customer/services/customer-me.service.js';
     CustomerForgotPasswordService,
     CustomerResetPasswordService,
     CustomerVerifyEmailService,
-    CustomerMeService,
+    CustomerDeleteAccountService,
   ],
 
-  exports: [JwtModule, TokenService, VerifyEmailService, GetCurrentUserService],
+  exports: [
+    JwtModule,
+    TokenService,
+    VerifyEmailService,
+    GetCurrentUserService,
+    CustomerJwtAuthGuard,
+  ],
 })
 export class AuthModule {}

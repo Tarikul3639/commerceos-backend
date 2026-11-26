@@ -37,12 +37,6 @@ export class CustomerResponseDto {
   })
   publicId!: string | null;
 
-  @ApiPropertyOptional({
-    example: 'Dhaka, Bangladesh',
-    nullable: true,
-  })
-  address!: string | null;
-
   @ApiProperty({
     enum: CustomerStatus,
     example: CustomerStatus.ACTIVE,

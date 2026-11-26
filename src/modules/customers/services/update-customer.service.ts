@@ -42,7 +42,6 @@ export class UpdateCustomerService {
         phone: true,
         avatarUrl: true,
         publicId: true,
-        address: true,
         status: true,
         isVerified: true,
       },
@@ -52,8 +51,7 @@ export class UpdateCustomerService {
       throw new NotFoundException('Customer not found');
     }
 
-    const { name, email, phone, avatarUrl, publicId, address } =
-      updateCustomerDto;
+    const { name, email, phone, avatarUrl, publicId } = updateCustomerDto;
 
     if ((avatarUrl !== undefined) !== (publicId !== undefined)) {
       throw new BadRequestException(
@@ -119,7 +117,6 @@ export class UpdateCustomerService {
           ...(phone !== undefined && { phone }),
           ...(avatarUrl !== undefined && { avatarUrl }),
           ...(publicId !== undefined && { publicId }),
-          ...(address !== undefined && { address }),
         },
         select: {
           id: true,
@@ -128,7 +125,6 @@ export class UpdateCustomerService {
           phone: true,
           avatarUrl: true,
           publicId: true,
-          address: true,
           status: true,
           isVerified: true,
           lastLoginAt: true,
@@ -161,7 +157,6 @@ export class UpdateCustomerService {
             phone: customer.phone,
             avatarUrl: customer.avatarUrl,
             publicId: customer.publicId,
-            address: customer.address,
             status: customer.status,
           },
           newValue: {
@@ -170,7 +165,6 @@ export class UpdateCustomerService {
             phone: updated.phone,
             avatarUrl: updated.avatarUrl,
             publicId: updated.publicId,
-            address: updated.address,
             status: updated.status,
           },
         },
