@@ -56,5 +56,4 @@ export class CreateCustomerDto {
     example: 'cus_1234567890',
   })
   publicId?: string;
-
 }

@@ -28,13 +28,19 @@ export class UpdateCustomerProfileDto {
 
   @ValidateIf((_, value: unknown) => value !== undefined && value !== null)
   @IsUrl({ protocols: ['https'], require_protocol: true })
-  @ApiPropertyOptional({ example: 'https://res.cloudinary.com/demo/image/upload/avatar.jpg', nullable: true })
+  @ApiPropertyOptional({
+    example: 'https://res.cloudinary.com/demo/image/upload/avatar.jpg',
+    nullable: true,
+  })
   avatarUrl?: string | null;
 
   @ValidateIf((_, value: unknown) => value !== undefined && value !== null)
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  @ApiPropertyOptional({ example: 'commerceos/customers/customer-id/avatar', nullable: true })
+  @ApiPropertyOptional({
+    example: 'commerceos/customers/customer-id/avatar',
+    nullable: true,
+  })
   publicId?: string | null;
 }

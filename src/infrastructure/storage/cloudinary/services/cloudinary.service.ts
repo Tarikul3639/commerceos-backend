@@ -54,7 +54,9 @@ export class CloudinaryService {
     };
   }
 
-  generateCustomerUploadSignature(customerId: string): CloudinaryUploadSignatureDto {
+  generateCustomerUploadSignature(
+    customerId: string,
+  ): CloudinaryUploadSignatureDto {
     const timestamp = Math.floor(Date.now() / 1000);
     const fullFolder = `${this.rootFolder}/customers/${customerId}`;
     const signature = cloudinary.utils.api_sign_request(
@@ -76,9 +78,7 @@ export class CloudinaryService {
   }
 
   isCustomerAssetOwnedBy(customerId: string, publicId: string): boolean {
-    return publicId.startsWith(
-      `${this.rootFolder}/customers/${customerId}/`,
-    );
+    return publicId.startsWith(`${this.rootFolder}/customers/${customerId}/`);
   }
 
   async delete(

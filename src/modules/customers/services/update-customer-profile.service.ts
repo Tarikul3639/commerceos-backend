@@ -29,7 +29,7 @@ export class UpdateCustomerProfileService {
 
     if (
       dto.avatarUrl !== undefined &&
-      ((dto.avatarUrl === null) !== (dto.publicId === null))
+      (dto.avatarUrl === null) !== (dto.publicId === null)
     ) {
       throw new BadRequestException(
         'Avatar URL and Cloudinary public ID must both be removed together.',
