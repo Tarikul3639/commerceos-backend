@@ -19,7 +19,7 @@ export class GetPaymentsService {
       ...(search && {
         OR: [
           { transactionId: { contains: search, mode: 'insensitive' } },
-          { order: { invoiceNo: { contains: search, mode: 'insensitive' } } },
+          { order: { orderNumber: { contains: search, mode: 'insensitive' } } },
           { orderId: { contains: search, mode: 'insensitive' } },
         ],
       }),
@@ -35,7 +35,7 @@ export class GetPaymentsService {
           order: {
             select: {
               id: true,
-              invoiceNo: true,
+              orderNumber: true,
               total: true,
               paymentStatus: true,
             },

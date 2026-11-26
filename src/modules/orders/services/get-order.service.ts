@@ -2,55 +2,70 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { OrderResponseDto } from '../dto/responses/order-response.dto.js';
 
-/*
- * SERVICE: GetOrderService
- */
-
 @Injectable()
 export class GetOrderService {
   constructor(private readonly prisma: PrismaService) {}
 
   async execute(orderId: string): Promise<OrderResponseDto> {
-    /*
-     * Fetch order details with associated relations
-     */
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       include: {
         customer: {
-          select: { id: true, name: true },
-        },
-        user: {
-          select: { id: true, name: true, email: true },
-        },
-        orderItems: {
           include: {
-            product: {
-              select: { id: true, name: true },
+            addresses: {
+              orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
             },
           },
+        },
+        user: { select: { id: true, name: true, email: true } },
+        payments: { orderBy: { createdAt: 'desc' } },
+        orderItems: {
+          include: { product: { select: { id: true, name: true } } },
         },
       },
     });
 
-    if (!order) {
-      throw new NotFoundException('Order not found');
-    }
+    if (!order) throw new NotFoundException('Order not found');
 
-    /*
-     * Format price fields and return order response payload
-     */
     return {
       id: order.id,
-      invoiceNo: order.invoiceNo,
+      orderNumber: order.orderNumber,
       subtotal: order.subtotal.toString(),
       discount: order.discount.toString(),
       tax: order.tax.toString(),
       total: order.total.toString(),
       paymentStatus: order.paymentStatus,
       status: order.status,
-      customer: order.customer,
+      customer: {
+        id: order.customer.id,
+        name: order.customer.name,
+        email: order.customer.email,
+        phone: order.customer.phone,
+        addresses: order.customer.addresses.map((address) => ({
+          label: address.label,
+          recipientName: address.recipientName,
+          phone: address.phone,
+          addressLine: address.addressLine,
+          area: address.area,
+          districtCity: address.districtCity,
+          postalCode: address.postalCode,
+          country: address.country,
+          isDefault: address.isDefault,
+        })),
+      },
       user: order.user,
+      payments: order.payments.map((payment) => ({
+        id: payment.id,
+        amount: payment.amount.toString(),
+        currency: payment.currency,
+        method: payment.method,
+        provider: payment.provider,
+        status: payment.status,
+        type: payment.type,
+        transactionId: payment.transactionId,
+        notes: payment.notes,
+        createdAt: payment.createdAt,
+      })),
       items: order.orderItems.map((item) => ({
         id: item.id,
         quantity: item.quantity,

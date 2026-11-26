@@ -10,15 +10,15 @@ export class PublicOrderTrackingController {
     private readonly getPublicOrderTrackingService: GetPublicOrderTrackingService,
   ) {}
 
-  @Get('track/:id')
+  @Get('track/:orderNumber')
   @ApiOperation({
-    summary: 'Track an order publicly using its order ID',
+    summary: 'Track an order publicly using its human-readable order number',
   })
   @ApiParam({
-    name: 'id',
-    description: 'The order ID provided after checkout',
+    name: 'orderNumber',
+    description: 'The human-readable order number provided after checkout',
   })
-  track(@Param('id') orderId: string) {
-    return this.getPublicOrderTrackingService.execute(orderId);
+  track(@Param('orderNumber') orderNumber: string) {
+    return this.getPublicOrderTrackingService.execute(orderNumber);
   }
 }

@@ -1,13 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
+import { PaginatedResponse } from '../../../common/interfaces/paginated-response.interface.js';
 import { OrderQueryDto } from '../dto/requests/order-query.dto.js';
 import { OrderResponseDto } from '../dto/responses/order-response.dto.js';
-import { PaginatedResponse } from '../../../common/interfaces/paginated-response.interface.js';
-
-/*
- * SERVICE: GetOrdersService
- */
 
 @Injectable()
 export class GetOrdersService {
@@ -16,9 +12,6 @@ export class GetOrdersService {
   async execute(
     query: OrderQueryDto,
   ): Promise<PaginatedResponse<OrderResponseDto>> {
-    /*
-     * Parse and sanitize pagination parameters
-     */
     const {
       page = '1',
       limit = '10',
@@ -31,9 +24,6 @@ export class GetOrdersService {
     const currentPage = Math.max(Number(page), 1);
     const pageSize = Math.min(Math.max(Number(limit), 1), 100);
 
-    /*
-     * Build database query filters
-     */
     const where: Prisma.OrderWhereInput = {
       ...(status && { status }),
       ...(paymentStatus && { paymentStatus }),
@@ -41,7 +31,7 @@ export class GetOrdersService {
       ...(userId && { userId }),
       ...(search && {
         OR: [
-          { invoiceNo: { contains: search.trim(), mode: 'insensitive' } },
+          { orderNumber: { contains: search.trim(), mode: 'insensitive' } },
           {
             customer: {
               name: { contains: search.trim(), mode: 'insensitive' },
@@ -51,9 +41,6 @@ export class GetOrdersService {
       }),
     };
 
-    /*
-     * Fetch paginated orders and total record count concurrently
-     */
     const [orders, total] = await Promise.all([
       this.prisma.order.findMany({
         where,
@@ -61,33 +48,63 @@ export class GetOrdersService {
         take: pageSize,
         orderBy: { createdAt: 'desc' },
         include: {
-          customer: { select: { id: true, name: true } },
-          user: { select: { id: true, name: true, email: true } },
-          orderItems: {
+          customer: {
             include: {
-              product: { select: { id: true, name: true } },
+              addresses: {
+                orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
+              },
             },
+          },
+          user: { select: { id: true, name: true, email: true } },
+          payments: { orderBy: { createdAt: 'desc' } },
+          orderItems: {
+            include: { product: { select: { id: true, name: true } } },
           },
         },
       }),
       this.prisma.order.count({ where }),
     ]);
 
-    /*
-     * Format response payload and pagination metadata
-     */
     return {
       data: orders.map((order) => ({
         id: order.id,
-        invoiceNo: order.invoiceNo,
+        orderNumber: order.orderNumber,
         subtotal: order.subtotal.toString(),
         discount: order.discount.toString(),
         tax: order.tax.toString(),
         total: order.total.toString(),
         paymentStatus: order.paymentStatus,
         status: order.status,
-        customer: order.customer,
+        customer: {
+          id: order.customer.id,
+          name: order.customer.name,
+          email: order.customer.email,
+          phone: order.customer.phone,
+          addresses: order.customer.addresses.map((address) => ({
+            label: address.label,
+            recipientName: address.recipientName,
+            phone: address.phone,
+            addressLine: address.addressLine,
+            area: address.area,
+            districtCity: address.districtCity,
+            postalCode: address.postalCode,
+            country: address.country,
+            isDefault: address.isDefault,
+          })),
+        },
         user: order.user,
+        payments: order.payments.map((payment) => ({
+          id: payment.id,
+          amount: payment.amount.toString(),
+          currency: payment.currency,
+          method: payment.method,
+          provider: payment.provider,
+          status: payment.status,
+          type: payment.type,
+          transactionId: payment.transactionId,
+          notes: payment.notes,
+          createdAt: payment.createdAt,
+        })),
         items: order.orderItems.map((item) => ({
           id: item.id,
           quantity: item.quantity,

@@ -37,13 +37,13 @@ export class StripeStrategy implements PaymentStrategy {
           metadata: {
             paymentId: input.paymentId,
             orderId: input.orderId,
-            invoiceNo: input.invoiceNo,
+            orderNumber: input.orderNumber,
           },
           payment_intent_data: {
             metadata: {
               paymentId: input.paymentId,
               orderId: input.orderId,
-              invoiceNo: input.invoiceNo,
+              orderNumber: input.orderNumber,
             },
           },
           success_url: input.successUrl,

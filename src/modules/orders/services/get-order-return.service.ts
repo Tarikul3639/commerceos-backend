@@ -8,7 +8,7 @@ const orderReturnInclude = {
   order: {
     select: {
       id: true,
-      invoiceNo: true,
+      orderNumber: true,
       customer: { select: { id: true, name: true } },
     },
   },

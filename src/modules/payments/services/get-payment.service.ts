@@ -11,7 +11,7 @@ export class GetPaymentService {
         order: {
           select: {
             id: true,
-            invoiceNo: true,
+            orderNumber: true,
             total: true,
             paymentStatus: true,
           },

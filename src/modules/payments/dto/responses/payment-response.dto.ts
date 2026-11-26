@@ -5,7 +5,7 @@ export class PaymentOrderResponseDto {
   id!: string;
 
   @ApiProperty()
-  invoiceNo!: string;
+  orderNumber!: string;
 
   @ApiProperty()
   total!: string;

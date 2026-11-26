@@ -12,11 +12,6 @@ import { CreateOrderDto } from '../dto/requests/create-order.dto.js';
 import { OrderResponseDto } from '../dto/responses/order-response.dto.js';
 import { getEffectiveProductPrice } from '../../catalog/products/utils/effective-product-price.util.js';
 
-import {
-  generateDocumentNumber,
-  getDocumentPrefix,
-} from '../../../common/utils/document-number.util.js';
-
 @Injectable()
 export class CreateOrderService {
   constructor(private readonly prisma: PrismaService) {}
@@ -196,11 +191,15 @@ export class CreateOrderService {
         throw new BadRequestException('Order total cannot be negative');
       }
 
-      const invoiceNo = generateDocumentNumber(getDocumentPrefix('ORD'), 1);
+      const [{ value: sequence }] = await tx.$queryRaw<{ value: bigint }[]>`
+        SELECT nextval('order_number_seq') AS value
+      `;
+      const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const orderNumber = `ORD-${date}-${String(sequence).padStart(6, '0')}`;
 
       const order = await tx.order.create({
         data: {
-          invoiceNo,
+          orderNumber,
           subtotal,
           discount,
           tax,
@@ -226,9 +225,10 @@ export class CreateOrderService {
       },
       include: {
         customer: {
-          select: {
-            id: true,
-            name: true,
+          include: {
+            addresses: {
+              orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
+            },
           },
         },
         user: {
@@ -238,6 +238,7 @@ export class CreateOrderService {
             email: true,
           },
         },
+        payments: { orderBy: { createdAt: 'desc' } },
         orderItems: {
           include: {
             product: {
@@ -254,15 +255,43 @@ export class CreateOrderService {
     // Map Decimal values to strings for the API response.
     return {
       id: order.id,
-      invoiceNo: order.invoiceNo,
+      orderNumber: order.orderNumber,
       subtotal: order.subtotal.toString(),
       discount: order.discount.toString(),
       tax: order.tax.toString(),
       total: order.total.toString(),
       paymentStatus: order.paymentStatus,
       status: order.status,
-      customer: order.customer,
+      customer: {
+        id: order.customer.id,
+        name: order.customer.name,
+        email: order.customer.email,
+        phone: order.customer.phone,
+        addresses: order.customer.addresses.map((address) => ({
+          label: address.label,
+          recipientName: address.recipientName,
+          phone: address.phone,
+          addressLine: address.addressLine,
+          area: address.area,
+          districtCity: address.districtCity,
+          postalCode: address.postalCode,
+          country: address.country,
+          isDefault: address.isDefault,
+        })),
+      },
       user: order.user,
+      payments: order.payments.map((payment) => ({
+        id: payment.id,
+        amount: payment.amount.toString(),
+        currency: payment.currency,
+        method: payment.method,
+        provider: payment.provider,
+        status: payment.status,
+        type: payment.type,
+        transactionId: payment.transactionId,
+        notes: payment.notes,
+        createdAt: payment.createdAt,
+      })),
       items: order.orderItems.map((item) => ({
         id: item.id,
         quantity: item.quantity,

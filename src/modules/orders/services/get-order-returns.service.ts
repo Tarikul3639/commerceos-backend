@@ -24,7 +24,7 @@ export class GetOrderReturnsService {
       ...(search && {
         OR: [
           { returnNo: { contains: search, mode: 'insensitive' } },
-          { order: { invoiceNo: { contains: search, mode: 'insensitive' } } },
+          { order: { orderNumber: { contains: search, mode: 'insensitive' } } },
           {
             order: {
               customer: { name: { contains: search, mode: 'insensitive' } },
@@ -38,7 +38,7 @@ export class GetOrderReturnsService {
       order: {
         select: {
           id: true,
-          invoiceNo: true,
+          orderNumber: true,
           customer: { select: { id: true, name: true } },
         },
       },

@@ -89,7 +89,7 @@ export class GlobalSearchService {
     }
 
     /**
-     * Search orders by invoice number or customer name.
+     * Search orders by order number or customer name.
      *
      * Include customer name and order status
      * to provide useful context in the search result.
@@ -99,13 +99,13 @@ export class GlobalSearchService {
         this.prisma.order
           .findMany({
             where: {
-              OR: [{ invoiceNo: contains }, { customer: { name: contains } }],
+              OR: [{ orderNumber: contains }, { customer: { name: contains } }],
             },
             take: 6,
             orderBy: { createdAt: 'desc' },
             select: {
               id: true,
-              invoiceNo: true,
+              orderNumber: true,
               status: true,
               customer: { select: { name: true } },
             },
@@ -113,7 +113,7 @@ export class GlobalSearchService {
           .then((rows) =>
             rows.map((row) => ({
               id: row.id,
-              title: row.invoiceNo,
+              title: row.orderNumber,
               category: 'Orders',
               description: `${row.customer.name} · ${row.status}`,
               href: '/dashboard/orders',

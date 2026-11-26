@@ -7,12 +7,11 @@ import { PublicOrderTrackingResponseDto } from '../dto/responses/public-order-tr
 export class GetPublicOrderTrackingService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async execute(orderId: string): Promise<PublicOrderTrackingResponseDto> {
+  async execute(orderNumber: string): Promise<PublicOrderTrackingResponseDto> {
     const order = await this.prisma.order.findUnique({
-      where: { id: orderId },
+      where: { orderNumber },
       select: {
-        id: true,
-        invoiceNo: true,
+        orderNumber: true,
         status: true,
         paymentStatus: true,
         total: true,
@@ -34,8 +33,7 @@ export class GetPublicOrderTrackingService {
     }
 
     return {
-      id: order.id,
-      invoiceNo: order.invoiceNo,
+      orderNumber: order.orderNumber,
       status: order.status,
       paymentStatus: order.paymentStatus,
       total: order.total.toString(),

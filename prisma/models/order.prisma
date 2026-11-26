@@ -91,7 +91,7 @@ model WishlistItem {
 model Order {
   id String @id @default(uuid())
 
-  invoiceNo String @unique
+  orderNumber String @unique
 
   subtotal Decimal
   discount Decimal @default(0)

@@ -11,8 +11,7 @@ export class PublicOrderTrackingItemDto {
 }
 
 export class PublicOrderTrackingResponseDto {
-  id!: string;
-  invoiceNo!: string;
+  orderNumber!: string;
   status!: OrderStatus;
   paymentStatus!: PaymentStatus;
   total!: string;

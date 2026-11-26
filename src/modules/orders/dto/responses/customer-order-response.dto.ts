@@ -20,7 +20,7 @@ export class CustomerOrderItemResponseDto {
 
 export class CustomerOrderResponseDto {
   id!: string;
-  invoiceNo!: string;
+  orderNumber!: string;
   subtotal!: string;
   discount!: string;
   tax!: string;

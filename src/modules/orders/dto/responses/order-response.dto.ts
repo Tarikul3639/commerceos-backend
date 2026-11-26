@@ -1,186 +1,79 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-/* ============================================================================
- * DTO: OrderItemResponseDto
- * ============================================================================ */
-
 export class OrderItemResponseDto {
-  @ApiProperty({
-    example: 'clx123orderitem',
-  })
-  id!: string;
-
-  @ApiProperty({
-    example: 2,
-  })
-  quantity!: number;
-
-  @ApiProperty({
-    example: '1200.00',
-  })
-  unitPrice!: string;
-
-  @ApiProperty({
-    example: '2400.00',
-  })
-  subtotal!: string;
-
-  @ApiProperty({
-    example: 'clx123product',
-  })
-  productId!: string;
-
+  @ApiProperty() id!: string;
+  @ApiProperty() quantity!: number;
+  @ApiProperty() unitPrice!: string;
+  @ApiProperty() subtotal!: string;
+  @ApiProperty() productId!: string;
   @ApiProperty({
     type: 'object',
-    properties: {
-      id: { type: 'string', example: 'clx123product' },
-      name: { type: 'string', example: 'Classic Cotton T-Shirt' },
-    },
+    properties: { id: { type: 'string' }, name: { type: 'string' } },
   })
-  product!: {
-    id: string;
-    name: string;
-  };
-
-  @ApiPropertyOptional({
-    nullable: true,
-    example: 'clx123variant',
-  })
-  variantId!: string | null;
-
-  @ApiPropertyOptional({
-    nullable: true,
-    example: 'TSHIRT-RED-M',
-  })
-  variantSku!: string | null;
-
-  @ApiPropertyOptional({
-    nullable: true,
-    example: 'Red',
-  })
-  variantColor!: string | null;
-
-  @ApiPropertyOptional({
-    nullable: true,
-    example: 'M',
-  })
-  variantSize!: string | null;
-
-  @ApiProperty({
-    example: '2026-10-10T10:30:00.000Z',
-  })
-  createdAt!: Date;
-
-  @ApiProperty({
-    example: '2026-10-10T10:30:00.000Z',
-  })
-  updatedAt!: Date;
+  product!: { id: string; name: string };
+  @ApiPropertyOptional({ nullable: true }) variantId!: string | null;
+  @ApiPropertyOptional({ nullable: true }) variantSku!: string | null;
+  @ApiPropertyOptional({ nullable: true }) variantColor!: string | null;
+  @ApiPropertyOptional({ nullable: true }) variantSize!: string | null;
+  @ApiProperty() createdAt!: Date;
+  @ApiProperty() updatedAt!: Date;
 }
 
-/* ============================================================================
- * DTO: OrderCustomerResponseDto
- * ============================================================================ */
+export class OrderCustomerAddressResponseDto {
+  @ApiProperty() label!: string;
+  @ApiProperty() recipientName!: string;
+  @ApiProperty() phone!: string;
+  @ApiProperty() addressLine!: string;
+  @ApiPropertyOptional({ nullable: true }) area!: string | null;
+  @ApiProperty() districtCity!: string;
+  @ApiPropertyOptional({ nullable: true }) postalCode!: string | null;
+  @ApiProperty() country!: string;
+  @ApiProperty() isDefault!: boolean;
+}
 
 export class OrderCustomerResponseDto {
-  @ApiProperty({
-    example: 'clx123customer',
-  })
-  id!: string;
-
-  @ApiProperty({
-    example: 'John Doe',
-  })
-  name!: string;
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() email!: string;
+  @ApiPropertyOptional({ nullable: true }) phone!: string | null;
+  @ApiProperty({ type: [OrderCustomerAddressResponseDto] })
+  addresses!: OrderCustomerAddressResponseDto[];
 }
-
-/* ============================================================================
- * DTO: OrderUserResponseDto
- * ============================================================================ */
 
 export class OrderUserResponseDto {
-  @ApiProperty({
-    example: 'clx123user',
-  })
-  id!: string;
-
-  @ApiProperty({
-    example: 'Admin User',
-  })
-  name!: string;
-
-  @ApiProperty({
-    example: 'admin@example.com',
-  })
-  email!: string;
+  @ApiProperty() id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty() email!: string;
 }
 
-/* ============================================================================
- * DTO: OrderResponseDto
- * ============================================================================ */
+export class OrderPaymentResponseDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() amount!: string;
+  @ApiProperty() currency!: string;
+  @ApiProperty() method!: string;
+  @ApiProperty() provider!: string;
+  @ApiProperty() status!: string;
+  @ApiProperty() type!: string;
+  @ApiPropertyOptional({ nullable: true }) transactionId!: string | null;
+  @ApiPropertyOptional({ nullable: true }) notes!: string | null;
+  @ApiProperty() createdAt!: Date;
+}
 
 export class OrderResponseDto {
-  @ApiProperty({
-    example: 'clx123order',
-  })
-  id!: string;
-
-  @ApiProperty({
-    example: 'INV-2026-0001',
-  })
-  invoiceNo!: string;
-
-  @ApiProperty({
-    example: '2400.00',
-  })
-  subtotal!: string;
-
-  @ApiProperty({
-    example: '200.00',
-  })
-  discount!: string;
-
-  @ApiProperty({
-    example: '120.00',
-  })
-  tax!: string;
-
-  @ApiProperty({
-    example: '2320.00',
-  })
-  total!: string;
-
-  @ApiProperty({
-    example: 'PAID',
-  })
-  paymentStatus!: string;
-
-  @ApiProperty({
-    example: 'PROCESSING',
-  })
-  status!: string;
-
-  @ApiProperty({
-    type: OrderCustomerResponseDto,
-  })
+  @ApiProperty() id!: string;
+  @ApiProperty({ example: 'ORD-20261127-000001' }) orderNumber!: string;
+  @ApiProperty() subtotal!: string;
+  @ApiProperty() discount!: string;
+  @ApiProperty() tax!: string;
+  @ApiProperty() total!: string;
+  @ApiProperty() paymentStatus!: string;
+  @ApiProperty() status!: string;
+  @ApiProperty({ type: OrderCustomerResponseDto })
   customer!: OrderCustomerResponseDto;
-
-  @ApiProperty({
-    type: OrderUserResponseDto,
-  })
-  user!: OrderUserResponseDto;
-
-  @ApiProperty({
-    type: [OrderItemResponseDto],
-  })
-  items!: OrderItemResponseDto[];
-
-  @ApiProperty({
-    example: '2026-10-10T10:30:00.000Z',
-  })
-  createdAt!: Date;
-
-  @ApiProperty({
-    example: '2026-10-10T10:30:00.000Z',
-  })
-  updatedAt!: Date;
+  @ApiProperty({ type: OrderUserResponseDto }) user!: OrderUserResponseDto;
+  @ApiProperty({ type: [OrderItemResponseDto] }) items!: OrderItemResponseDto[];
+  @ApiProperty({ type: [OrderPaymentResponseDto] })
+  payments!: OrderPaymentResponseDto[];
+  @ApiProperty() createdAt!: Date;
+  @ApiProperty() updatedAt!: Date;
 }

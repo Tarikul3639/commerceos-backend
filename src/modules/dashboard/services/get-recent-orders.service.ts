@@ -19,7 +19,7 @@ export class GetRecentOrdersService {
       },
       select: {
         id: true,
-        invoiceNo: true,
+        orderNumber: true,
         total: true,
         status: true,
         paymentStatus: true,
@@ -35,7 +35,7 @@ export class GetRecentOrdersService {
 
     return orders.map((order) => ({
       id: order.id,
-      orderNumber: order.invoiceNo,
+      orderNumber: order.orderNumber,
       customer: order.customer,
       total: order.total.toString(),
       status: order.status,

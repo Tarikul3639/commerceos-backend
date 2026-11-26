@@ -206,7 +206,7 @@ export class CreatePaymentService {
         payment: createdPayment,
         order: {
           id: order.id,
-          invoiceNo: order.invoiceNo,
+          orderNumber: order.orderNumber,
           total: order.total.toString(),
           currency: createdPayment.currency,
           lineItems: order.orderItems.map((item) => ({
@@ -272,7 +272,7 @@ export class CreatePaymentService {
       const session = await this.stripeStrategy.createCheckoutSession({
         paymentId: payment.payment.id,
         orderId: payment.order.id,
-        invoiceNo: payment.order.invoiceNo,
+        orderNumber: payment.order.orderNumber,
         currency: payment.order.currency,
         lineItems: payment.order.lineItems,
         successUrl: successUrl.toString(),

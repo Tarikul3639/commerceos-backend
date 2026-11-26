@@ -84,21 +84,21 @@ export async function seedOrderReturns(): Promise<void> {
     {
       key: 'APPROVE',
       returnNo: `${SEED_PREFIX}-APPROVE`,
-      invoiceNo: `${SEED_PREFIX}-ORDER-APPROVE`,
+      orderNumber: `${SEED_PREFIX}-ORDER-APPROVE`,
       status: OrderReturnStatus.PENDING,
       reason: 'Customer requested a size exchange.',
     },
     {
       key: 'REJECT',
       returnNo: `${SEED_PREFIX}-REJECT`,
-      invoiceNo: `${SEED_PREFIX}-ORDER-REJECT`,
+      orderNumber: `${SEED_PREFIX}-ORDER-REJECT`,
       status: OrderReturnStatus.PENDING,
       reason: 'Customer reports a damaged package.',
     },
     {
       key: 'COMPLETE',
       returnNo: `${SEED_PREFIX}-COMPLETE`,
-      invoiceNo: `${SEED_PREFIX}-ORDER-COMPLETE`,
+      orderNumber: `${SEED_PREFIX}-ORDER-COMPLETE`,
       status: OrderReturnStatus.APPROVED,
       reason: 'Item received and inspected; ready to complete.',
     },
@@ -118,10 +118,10 @@ export async function seedOrderReturns(): Promise<void> {
     }
 
     const order = await prisma.order.upsert({
-      where: { invoiceNo: scenario.invoiceNo },
+      where: { orderNumber: scenario.orderNumber },
       update: {},
       create: {
-        invoiceNo: scenario.invoiceNo,
+        orderNumber: scenario.orderNumber,
         subtotal: new Prisma.Decimal(1000),
         discount: new Prisma.Decimal(0),
         tax: new Prisma.Decimal(0),

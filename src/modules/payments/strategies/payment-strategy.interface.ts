@@ -10,7 +10,7 @@ export interface CheckoutLineItem {
 export interface CreateCheckoutSessionInput {
   paymentId: string;
   orderId: string;
-  invoiceNo: string;
+  orderNumber: string;
   lineItems: CheckoutLineItem[];
   currency: string;
   successUrl: string;

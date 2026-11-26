@@ -46,7 +46,7 @@ export class OrderReturnOrderResponseDto {
   id!: string;
 
   @ApiProperty()
-  invoiceNo!: string;
+  orderNumber!: string;
 
   @ApiProperty()
   customer!: {

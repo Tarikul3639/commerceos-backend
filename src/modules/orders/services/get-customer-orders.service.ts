@@ -32,7 +32,7 @@ export class GetCustomerOrdersService {
       ...(query.status && { status: query.status }),
       ...(query.paymentStatus && { paymentStatus: query.paymentStatus }),
       ...(search && {
-        invoiceNo: { contains: search, mode: 'insensitive' },
+        orderNumber: { contains: search, mode: 'insensitive' },
       }),
     };
 
@@ -79,7 +79,7 @@ export class GetCustomerOrdersService {
   private toResponse(order: OrderWithItems): CustomerOrderResponseDto {
     return {
       id: order.id,
-      invoiceNo: order.invoiceNo,
+      orderNumber: order.orderNumber,
       subtotal: order.subtotal.toString(),
       discount: order.discount.toString(),
       tax: order.tax.toString(),

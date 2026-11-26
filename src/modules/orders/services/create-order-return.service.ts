@@ -103,7 +103,7 @@ export class CreateOrderReturnService {
           order: {
             select: {
               id: true,
-              invoiceNo: true,
+              orderNumber: true,
 
               customer: {
                 select: {
