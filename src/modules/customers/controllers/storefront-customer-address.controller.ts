@@ -24,7 +24,7 @@ export class StorefrontCustomerAddressController {
 
   @Get()
   async list(@CurrentCustomer('id') customerId: string) {
-    return { data: await this.addressesService.list(customerId) };
+    return this.addressesService.list(customerId);
   }
 
   @Post()

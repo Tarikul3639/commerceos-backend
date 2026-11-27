@@ -47,249 +47,278 @@ export class CreateOrderService {
     }
 
     // Create the order and decrement inventory atomically.
-    const orderId = await this.prisma.$transaction(async (tx) => {
-      const productIds = [
-        ...new Set(dto.items.map(({ productId }) => productId)),
-      ];
+    const orderId = await this.prisma.$transaction(
+      async (tx) => {
+        const productIds = [
+          ...new Set(dto.items.map(({ productId }) => productId)),
+        ];
 
-      const products = await tx.product.findMany({
-        where: {
-          id: {
-            in: productIds,
+        const products = await tx.product.findMany({
+          where: {
+            id: {
+              in: productIds,
+            },
+            deletedAt: null,
           },
-          deletedAt: null,
-        },
-        select: {
-          id: true,
-          name: true,
-          sellingPrice: true,
-          productDiscount: true,
-          options: true,
-        },
-      });
+          select: {
+            id: true,
+            name: true,
+            sellingPrice: true,
+            productDiscount: true,
+            options: true,
+          },
+        });
 
-      if (products.length !== productIds.length) {
-        throw new BadRequestException(
-          'One or more products not found or inactive',
-        );
-      }
+        if (products.length !== productIds.length) {
+          throw new BadRequestException(
+            'One or more products not found or inactive',
+          );
+        }
 
-      let subtotal = new Prisma.Decimal(0);
+        let subtotal = new Prisma.Decimal(0);
 
-      const orderItems: Prisma.OrderItemCreateWithoutOrderInput[] = [];
+        const orderItems: Prisma.OrderItemCreateWithoutOrderInput[] = [];
 
-      for (const item of dto.items) {
-        const product = products.find(({ id }) => id === item.productId)!;
+        for (const item of dto.items) {
+          const product = products.find(({ id }) => id === item.productId)!;
 
-        const price = getEffectiveProductPrice(
-          product.sellingPrice,
-          product.productDiscount,
-        );
+          const price = getEffectiveProductPrice(
+            product.sellingPrice,
+            product.productDiscount,
+          );
 
-        // Validate the variant against the selected product.
-        const variant = item.variantId
-          ? await tx.productVariant.findFirst({
+          // Validate the variant against the selected product.
+          const variant = item.variantId
+            ? await tx.productVariant.findFirst({
+                where: {
+                  id: item.variantId,
+                  productId: item.productId,
+                  deletedAt: null,
+                },
+                select: {
+                  id: true,
+                  sku: true,
+                  options: true,
+                },
+              })
+            : null;
+
+          if (item.variantId && !variant) {
+            throw new NotFoundException(
+              'Product variant not found or inactive',
+            );
+          }
+
+          // Calculate line totals using Decimal to avoid floating-point errors.
+          const amount = price.mul(item.quantity);
+          subtotal = subtotal.plus(amount);
+
+          const selectedOptions = (variant?.options ?? {}) as Record<
+            string,
+            string
+          >;
+          const selectedValues = variant
+            ? product.options.flatMap((option) => {
+                const value = (
+                  option.values as Array<{ id: string; label: string }>
+                ).find((item) => item.id === selectedOptions[option.id]);
+                return value ? [{ type: option.type, label: value.label }] : [];
+              })
+            : [];
+          const color = selectedValues.find((value) => value.type === 'COLOR');
+          const size = selectedValues.find((value) => value.type === 'SIZE');
+
+          orderItems.push({
+            variantSku: variant?.sku ?? null,
+            variantColor: color?.label ?? null,
+            variantSize: size?.label ?? null,
+            quantity: item.quantity,
+            unitPrice: price,
+            subtotal: amount,
+            product: {
+              connect: {
+                id: item.productId,
+              },
+            },
+            ...(variant && {
+              variant: {
+                connect: {
+                  id: variant.id,
+                },
+              },
+            }),
+          });
+
+          // Decrement stock only when enough inventory remains.
+          if (variant) {
+            const result = await tx.productVariant.updateMany({
               where: {
-                id: item.variantId,
-                productId: item.productId,
+                id: variant.id,
+                stock: {
+                  gte: item.quantity,
+                },
+                isActive: true,
                 deletedAt: null,
               },
-              select: {
-                id: true,
-                sku: true,
-                options: true,
+              data: {
+                stock: {
+                  decrement: item.quantity,
+                },
               },
+            });
+
+            if (!result.count) {
+              throw new BadRequestException(
+                `Insufficient stock for variant ${variant.id}`,
+              );
+            }
+          }
+        }
+
+        // Promo codes are recalculated from database prices inside the order transaction.
+        let promoDiscount = new Prisma.Decimal(0);
+        let discountId: string | null = null;
+        let discountCode: string | null = null;
+
+        if (dto.promoCode?.trim()) {
+          const code = dto.promoCode.trim().toUpperCase();
+          const promo = await tx.discount.findUnique({
+            where: { code },
+            include: { eligibleCustomers: { select: { customerId: true } } },
+          });
+          const now = new Date();
+
+          if (!promo || !promo.isActive) {
+            throw new BadRequestException('Promo code is invalid or inactive');
+          }
+          if (
+            (promo.startsAt && promo.startsAt > now) ||
+            (promo.endsAt && promo.endsAt < now)
+          ) {
+            throw new BadRequestException(
+              'Promo code is outside its valid date range',
+            );
+          }
+          if (
+            promo.eligibleCustomers.length &&
+            !promo.eligibleCustomers.some(
+              (entry) => entry.customerId === dto.customerId,
+            )
+          ) {
+            throw new BadRequestException(
+              'Promo code is not available for this customer',
+            );
+          }
+
+          const [usedCount, customerUsed] = await Promise.all([
+            tx.discountUsage.count({ where: { discountId: promo.id } }),
+            tx.discountUsage.count({
+              where: { discountId: promo.id, customerId: dto.customerId },
+            }),
+          ]);
+          if (promo.usageLimit !== null && usedCount >= promo.usageLimit) {
+            throw new BadRequestException(
+              'Promo code usage limit has been reached',
+            );
+          }
+          if (customerUsed > 0) {
+            throw new BadRequestException(
+              'Customer has already used this promo code',
+            );
+          }
+          if (subtotal.lessThan(promo.minOrderAmount)) {
+            throw new BadRequestException(
+              `Minimum order amount is ${promo.minOrderAmount.toFixed(2)}`,
+            );
+          }
+
+          promoDiscount =
+            promo.type === 'PERCENTAGE'
+              ? subtotal.mul(promo.value).div(100)
+              : promo.value;
+          if (
+            promo.maxDiscountAmount &&
+            promoDiscount.greaterThan(promo.maxDiscountAmount)
+          ) {
+            promoDiscount = promo.maxDiscountAmount;
+          }
+          if (promoDiscount.greaterThan(subtotal)) promoDiscount = subtotal;
+          discountId = promo.id;
+          discountCode = promo.code;
+        }
+
+        const discount = promoDiscount;
+        const tax = new Prisma.Decimal(dto.tax ?? '0');
+        const total = subtotal.minus(discount).plus(tax);
+
+        if (tax.lessThan(0)) {
+          throw new BadRequestException('Tax cannot be negative');
+        }
+        if (total.lessThan(0)) {
+          throw new BadRequestException('Order total cannot be negative');
+        }
+
+        const [{ value: sequence }] = await tx.$queryRaw<{ value: bigint }[]>`
+        SELECT nextval('order_number_seq') AS value
+      `;
+        const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const orderNumber = `ORD-${date}-${String(sequence).padStart(6, '0')}`;
+
+        const shippingAddress = dto.shippingAddressId
+          ? await tx.customerAddress.findFirst({
+              where: { id: dto.shippingAddressId, customerId: dto.customerId },
             })
           : null;
 
-        if (item.variantId && !variant) {
-          throw new NotFoundException('Product variant not found or inactive');
+        if (dto.shippingAddressId && !shippingAddress) {
+          throw new NotFoundException('Shipping address not found');
         }
 
-        // Calculate line totals using Decimal to avoid floating-point errors.
-        const amount = price.mul(item.quantity);
-        subtotal = subtotal.plus(amount);
-
-        const selectedOptions = (variant?.options ?? {}) as Record<
-          string,
-          string
-        >;
-        const selectedValues = variant
-          ? product.options.flatMap((option) => {
-              const value = (
-                option.values as Array<{ id: string; label: string }>
-              ).find((item) => item.id === selectedOptions[option.id]);
-              return value ? [{ type: option.type, label: value.label }] : [];
-            })
-          : [];
-        const color = selectedValues.find((value) => value.type === 'COLOR');
-        const size = selectedValues.find((value) => value.type === 'SIZE');
-
-        orderItems.push({
-          variantSku: variant?.sku ?? null,
-          variantColor: color?.label ?? null,
-          variantSize: size?.label ?? null,
-          quantity: item.quantity,
-          unitPrice: price,
-          subtotal: amount,
-          product: {
-            connect: {
-              id: item.productId,
+        const order = await tx.order.create({
+          data: {
+            orderNumber,
+            ...(shippingAddress && {
+              shippingRecipientName: shippingAddress.recipientName,
+              shippingPhone: shippingAddress.phone,
+              shippingAddressLine: shippingAddress.addressLine,
+              shippingArea: shippingAddress.area,
+              shippingDistrictCity: shippingAddress.districtCity,
+              shippingPostalCode: shippingAddress.postalCode,
+              shippingCountry: shippingAddress.country,
+            }),
+            subtotal,
+            discount,
+            promoDiscount,
+            discountCode,
+            discountId,
+            tax,
+            total,
+            customerId: dto.customerId,
+            userId,
+            orderItems: {
+              create: orderItems,
             },
           },
-          ...(variant && {
-            variant: {
-              connect: {
-                id: variant.id,
-              },
-            },
-          }),
+          select: {
+            id: true,
+          },
         });
 
-        // Decrement stock only when enough inventory remains.
-        if (variant) {
-          const result = await tx.productVariant.updateMany({
-            where: {
-              id: variant.id,
-              stock: {
-                gte: item.quantity,
-              },
-              isActive: true,
-              deletedAt: null,
-            },
+        if (discountId) {
+          await tx.discountUsage.create({
             data: {
-              stock: {
-                decrement: item.quantity,
-              },
+              discountId,
+              customerId: dto.customerId,
+              orderId: order.id,
+              amount: promoDiscount,
             },
           });
-
-          if (!result.count) {
-            throw new BadRequestException(
-              `Insufficient stock for variant ${variant.id}`,
-            );
-          }
-        }
-      }
-
-      // Promo codes are recalculated from database prices inside the order transaction.
-      let promoDiscount = new Prisma.Decimal(0);
-      let discountId: string | null = null;
-      let discountCode: string | null = null;
-
-      if (dto.promoCode?.trim()) {
-        const code = dto.promoCode.trim().toUpperCase();
-        const promo = await tx.discount.findUnique({
-          where: { code },
-          include: { eligibleCustomers: { select: { customerId: true } } },
-        });
-        const now = new Date();
-
-        if (!promo || !promo.isActive) {
-          throw new BadRequestException('Promo code is invalid or inactive');
-        }
-        if ((promo.startsAt && promo.startsAt > now) || (promo.endsAt && promo.endsAt < now)) {
-          throw new BadRequestException('Promo code is outside its valid date range');
-        }
-        if (promo.eligibleCustomers.length && !promo.eligibleCustomers.some((entry) => entry.customerId === dto.customerId)) {
-          throw new BadRequestException('Promo code is not available for this customer');
         }
 
-        const [usedCount, customerUsed] = await Promise.all([
-          tx.discountUsage.count({ where: { discountId: promo.id } }),
-          tx.discountUsage.count({ where: { discountId: promo.id, customerId: dto.customerId } }),
-        ]);
-        if (promo.usageLimit !== null && usedCount >= promo.usageLimit) {
-          throw new BadRequestException('Promo code usage limit has been reached');
-        }
-        if (customerUsed > 0) {
-          throw new BadRequestException('Customer has already used this promo code');
-        }
-        if (subtotal.lessThan(promo.minOrderAmount)) {
-          throw new BadRequestException(`Minimum order amount is ${promo.minOrderAmount.toFixed(2)}`);
-        }
-
-        promoDiscount = promo.type === 'PERCENTAGE'
-          ? subtotal.mul(promo.value).div(100)
-          : promo.value;
-        if (promo.maxDiscountAmount && promoDiscount.greaterThan(promo.maxDiscountAmount)) {
-          promoDiscount = promo.maxDiscountAmount;
-        }
-        if (promoDiscount.greaterThan(subtotal)) promoDiscount = subtotal;
-        discountId = promo.id;
-        discountCode = promo.code;
-      }
-
-      const discount = promoDiscount;
-      const tax = new Prisma.Decimal(dto.tax ?? '0');
-      const total = subtotal.minus(discount).plus(tax);
-
-      if (tax.lessThan(0)) {
-        throw new BadRequestException('Tax cannot be negative');
-      }
-      if (total.lessThan(0)) {
-        throw new BadRequestException('Order total cannot be negative');
-      }
-
-      const [{ value: sequence }] = await tx.$queryRaw<{ value: bigint }[]>`
-        SELECT nextval('order_number_seq') AS value
-      `;
-      const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-      const orderNumber = `ORD-${date}-${String(sequence).padStart(6, '0')}`;
-
-      const shippingAddress = dto.shippingAddressId
-        ? await tx.customerAddress.findFirst({
-            where: { id: dto.shippingAddressId, customerId: dto.customerId },
-          })
-        : null;
-
-      if (dto.shippingAddressId && !shippingAddress) {
-        throw new NotFoundException('Shipping address not found');
-      }
-
-      const order = await tx.order.create({
-        data: {
-          orderNumber,
-          ...(shippingAddress && {
-            shippingRecipientName: shippingAddress.recipientName,
-            shippingPhone: shippingAddress.phone,
-            shippingAddressLine: shippingAddress.addressLine,
-            shippingArea: shippingAddress.area,
-            shippingDistrictCity: shippingAddress.districtCity,
-            shippingPostalCode: shippingAddress.postalCode,
-            shippingCountry: shippingAddress.country,
-          }),
-          subtotal,
-          discount,
-          promoDiscount,
-          discountCode,
-          discountId,
-          tax,
-          total,
-          customerId: dto.customerId,
-          userId,
-          orderItems: {
-            create: orderItems,
-          },
-        },
-        select: {
-          id: true,
-        },
-      });
-
-      if (discountId) {
-        await tx.discountUsage.create({
-          data: {
-            discountId,
-            customerId: dto.customerId,
-            orderId: order.id,
-            amount: promoDiscount,
-          },
-        });
-      }
-
-      return order.id;
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+        return order.id;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
 
     // Fetch the completed order with customer, user, and item details.
     const order = await this.prisma.order.findUniqueOrThrow({

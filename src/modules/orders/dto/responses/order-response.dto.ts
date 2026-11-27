@@ -70,7 +70,8 @@ export class OrderResponseDto {
   @ApiProperty() total!: string;
   @ApiProperty() paymentStatus!: string;
   @ApiProperty() status!: string;
-  @ApiPropertyOptional({ nullable: true }) shippingRecipientName!: string | null;
+  @ApiPropertyOptional({ nullable: true }) shippingRecipientName!:
+    string | null;
   @ApiPropertyOptional({ nullable: true }) shippingPhone!: string | null;
   @ApiPropertyOptional({ nullable: true }) shippingAddressLine!: string | null;
   @ApiPropertyOptional({ nullable: true }) shippingArea!: string | null;

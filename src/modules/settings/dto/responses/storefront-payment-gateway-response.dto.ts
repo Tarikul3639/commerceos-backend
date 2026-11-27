@@ -10,4 +10,10 @@ export class StorefrontPaymentGatewayResponseDto {
 
   @ApiProperty()
   displayName!: string;
+
+  @ApiProperty({
+    description:
+      'Whether checkout can currently complete this provider. Providers without an implemented payment strategy are shown as coming soon.',
+  })
+  isAvailable!: boolean;
 }

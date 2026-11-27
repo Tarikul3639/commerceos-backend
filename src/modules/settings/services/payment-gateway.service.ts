@@ -103,20 +103,20 @@ export class PaymentGatewayService {
   }
 
   /**
-   * Returns only enabled gateways that have a working storefront checkout
-   * strategy. Add a provider here when its payment strategy is implemented.
-   * MANUAL/Cash on delivery is a checkout option and is not a gateway record.
+   * Returns every enabled checkout option. Providers without an implemented
+   * payment strategy are still advertised to the storefront as coming soon,
+   * while MANUAL and Stripe are currently available for checkout.
    */
   async findEnabledForStorefront(): Promise<
     StorefrontPaymentGatewayResponseDto[]
   > {
-    const supportedProviders = [PaymentProvider.STRIPE];
+    const availableProviders = new Set<PaymentProvider>([
+      PaymentProvider.MANUAL,
+      PaymentProvider.STRIPE,
+    ]);
 
     const gateways = await this.prisma.paymentGateway.findMany({
-      where: {
-        isEnabled: true,
-        provider: { in: supportedProviders },
-      },
+      where: { isEnabled: true },
       orderBy: { createdAt: 'asc' },
       select: {
         id: true,
@@ -125,7 +125,10 @@ export class PaymentGatewayService {
       },
     });
 
-    return gateways;
+    return gateways.map((gateway) => ({
+      ...gateway,
+      isAvailable: availableProviders.has(gateway.provider),
+    }));
   }
 
   /**

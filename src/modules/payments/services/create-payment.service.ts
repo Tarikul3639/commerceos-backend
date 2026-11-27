@@ -164,16 +164,14 @@ export class CreatePaymentService {
       }
 
       /*
-       * Every non-manual payment gateway must be enabled in the admin settings.
-       * Reject the request if the selected gateway is disabled.
+       * Every payment option, including cash on delivery, must be enabled
+       * in the admin settings. Reject disabled payment options.
        */
-      if (provider !== PaymentProvider.MANUAL) {
-        const config = await tx.paymentGateway.findUnique({
-          where: { provider },
-        });
-        if (!config?.isEnabled) {
-          throw new BadRequestException('Payment method is not enabled');
-        }
+      const config = await tx.paymentGateway.findUnique({
+        where: { provider },
+      });
+      if (!config?.isEnabled) {
+        throw new BadRequestException('Payment method is not enabled');
       }
 
       /*
@@ -251,10 +249,10 @@ export class CreatePaymentService {
        * Get the frontend base URL used to redirect the customer after
        * completing or cancelling the Stripe Checkout flow.
        */
-      const frontendUrl = this.configService.get<string>('app.frontendUrl');
-      if (!frontendUrl) {
+      const storefrontUrl = this.configService.get<string>('app.storefrontUrl');
+      if (!storefrontUrl) {
         throw new BadRequestException(
-          'FRONTEND_URL must be configured to start Stripe Checkout.',
+          'STOREFRONT_URL must be configured to start Stripe Checkout.',
         );
       }
 
@@ -262,7 +260,7 @@ export class CreatePaymentService {
        * Stripe redirects the customer to this URL after checkout.
        * Stripe replaces the session ID placeholder with the actual session ID.
        */
-      const successUrl = new URL('/checkout/success', frontendUrl);
+      const successUrl = new URL('/checkout/success', storefrontUrl);
       successUrl.searchParams.set('payment_id', payment.payment.id);
       successUrl.searchParams.set('order', payment.order.orderNumber);
       successUrl.searchParams.set('total', payment.order.total);
@@ -272,7 +270,7 @@ export class CreatePaymentService {
        * Redirect the customer to the frontend cancellation page
        * if they cancel the checkout process.
        */
-      const cancelUrl = new URL('/checkout/cancel', frontendUrl);
+      const cancelUrl = new URL('/checkout/cancel', storefrontUrl);
       cancelUrl.searchParams.set('payment_id', payment.payment.id);
 
       /*

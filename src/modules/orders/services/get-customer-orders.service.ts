@@ -12,7 +12,11 @@ const orderInclude = {
         select: {
           id: true,
           name: true,
-          images: { select: { imageUrl: true }, orderBy: { sortOrder: 'asc' }, take: 1 },
+          images: {
+            select: { imageUrl: true },
+            orderBy: { sortOrder: 'asc' },
+            take: 1,
+          },
         },
       },
     },

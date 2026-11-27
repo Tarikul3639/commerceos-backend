@@ -34,7 +34,11 @@ export class CreateOrderDto {
   @IsNotEmpty()
   customerId!: string;
 
-  @ApiPropertyOptional({ example: 'WELCOME10', description: 'Optional promo code. Discount amount is always calculated by the backend.' })
+  @ApiPropertyOptional({
+    example: 'WELCOME10',
+    description:
+      'Optional promo code. Discount amount is always calculated by the backend.',
+  })
   @IsOptional()
   @IsString()
   promoCode?: string;

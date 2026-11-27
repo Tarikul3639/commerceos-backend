@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { CurrentCustomer } from '../../../common/decorators/current-customer.decorator.js';
@@ -27,10 +37,7 @@ export class StorefrontOrderController {
   ) {
     // Never trust a customer ID supplied by the browser. Storefront orders
     // have no admin actor, so the order is created with userId = null.
-    return this.createOrderService.execute(
-      { ...dto, customerId },
-      null,
-    );
+    return this.createOrderService.execute({ ...dto, customerId }, null);
   }
 
   @Get()

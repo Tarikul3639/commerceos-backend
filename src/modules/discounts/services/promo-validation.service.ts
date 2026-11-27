@@ -35,7 +35,8 @@ export class PromoValidationService {
     ]);
 
     if (!customer) throw new NotFoundException('Customer not found');
-    if (!cart?.items.length) throw new BadRequestException('Your cart is empty');
+    if (!cart?.items.length)
+      throw new BadRequestException('Your cart is empty');
 
     const discount = await this.prisma.discount.findUnique({
       where: { code },
@@ -54,9 +55,13 @@ export class PromoValidationService {
 
     if (
       discount.eligibleCustomers.length > 0 &&
-      !discount.eligibleCustomers.some((entry) => entry.customerId === customerId)
+      !discount.eligibleCustomers.some(
+        (entry) => entry.customerId === customerId,
+      )
     ) {
-      throw new BadRequestException('This promo code is not available for your account');
+      throw new BadRequestException(
+        'This promo code is not available for your account',
+      );
     }
 
     const [globalUsage, customerUsage] = await Promise.all([
@@ -67,7 +72,9 @@ export class PromoValidationService {
     ]);
 
     if (discount.usageLimit !== null && globalUsage >= discount.usageLimit) {
-      throw new BadRequestException('This promo code usage limit has been reached');
+      throw new BadRequestException(
+        'This promo code usage limit has been reached',
+      );
     }
     if (customerUsage > 0) {
       throw new BadRequestException('You have already used this promo code');
@@ -75,11 +82,10 @@ export class PromoValidationService {
 
     let subtotal = new Prisma.Decimal(0);
     const lines = cart.items.map((item) => {
-      if (
-        item.product.deletedAt ||
-        item.product.status !== 'PUBLISHED'
-      ) {
-        throw new BadRequestException('Your cart contains an unavailable product');
+      if (item.product.deletedAt || item.product.status !== 'PUBLISHED') {
+        throw new BadRequestException(
+          'Your cart contains an unavailable product',
+        );
       }
 
       const unitPrice = getEffectiveProductPrice(
