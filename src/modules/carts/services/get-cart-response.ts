@@ -49,15 +49,16 @@ export async function getCartResponse(
         ({ option }) => option.type === 'COLOR',
       );
       const size = selectedValues.find(({ option }) => option.type === 'SIZE');
+      const variantStock = product.variants.reduce(
+        (total, productVariant) => total + productVariant.stock,
+        0,
+      );
 
       return {
         ...item,
         stock:
           variant?.stock ??
-          product.variants.reduce(
-            (total, productVariant) => total + productVariant.stock,
-            0,
-          ),
+          (product.variants.length > 0 ? variantStock : product.stock),
         variant: variant
           ? {
               id: variant.id,

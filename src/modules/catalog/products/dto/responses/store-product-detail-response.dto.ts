@@ -18,8 +18,8 @@ export class StoreProductBrandDto {
 export class StoreProductOptionValueDto {
   @ApiProperty() id!: string;
   @ApiProperty() label!: string;
-  @ApiProperty({ nullable: true, example: '#FF0000' })
-  colorCode!: string | null;
+  @ApiProperty({ nullable: true, example: '#FF0000' }) colorCode!:
+    string | null;
 }
 export class StoreProductOptionDto {
   @ApiProperty() id!: string;
@@ -32,8 +32,8 @@ export class StoreProductOptionDto {
 export class StoreProductVariantOptionDto {
   @ApiProperty() id!: string;
   @ApiProperty() label!: string;
-  @ApiProperty({ nullable: true, example: '#FF0000' })
-  colorCode!: string | null;
+  @ApiProperty({ nullable: true, example: '#FF0000' }) colorCode!:
+    string | null;
   @ApiProperty() optionId!: string;
   @ApiProperty() optionName!: string;
   @ApiProperty({ enum: ProductOptionType, enumName: 'ProductOptionType' })
@@ -57,6 +57,10 @@ export class StoreProductDetailResponseDto {
   @ApiProperty({ type: String, nullable: true }) originalPrice!: string | null;
   @ApiProperty({ type: String, nullable: true }) discountPercentage!:
     string | null;
+  @ApiProperty({
+    description: 'Product-level stock for products without variants',
+  })
+  stock!: number;
   @ApiProperty({ type: StoreProductCategoryDto })
   category!: StoreProductCategoryDto;
   @ApiProperty({ type: StoreProductBrandDto, nullable: true })

@@ -63,6 +63,7 @@ export class GetStoreProductDetailsService {
       sellingPrice: effectiveSellingPrice.toString(),
       originalPrice: hasDiscount ? product.sellingPrice.toString() : null,
       discountPercentage,
+      stock: product.stock,
       category: { id: product.category.id, name: product.category.name },
       brand: product.brand
         ? { id: product.brand.id, name: product.brand.name }
@@ -99,7 +100,6 @@ export class GetStoreProductDetailsService {
               ]
             : [];
         });
-
         return {
           id: variant.id,
           sku: variant.sku,

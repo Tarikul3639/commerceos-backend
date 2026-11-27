@@ -4,15 +4,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-
 import { Prisma } from '../../../../infrastructure/database/generated/prisma/client.js';
-import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
-import { CreateActivityLogService } from '../../../activity-logs/services/create-activity-log.service.js';
 import {
   ActivityModule,
   ActivityType,
 } from '../../../../infrastructure/database/generated/prisma/client.js';
-
+import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
+import { CreateActivityLogService } from '../../../activity-logs/services/create-activity-log.service.js';
 import { AdjustStockDto } from '../dto/requests/adjust-stock.dto.js';
 import { StockResponseDto } from '../dto/responses/stock-response.dto.js';
 
@@ -23,87 +21,129 @@ export class AdjustStockService {
     private readonly createActivityLog: CreateActivityLogService,
   ) {}
 
-  /**
-   * Apply an atomic stock adjustment and prevent concurrent adjustments from making stock negative.
-   */
   async execute(
     userId: string,
     dto: AdjustStockDto,
   ): Promise<StockResponseDto> {
-    if (dto.quantity === 0) {
+    if (dto.quantity === 0)
       throw new BadRequestException('Stock adjustment quantity cannot be zero');
+    if (Boolean(dto.variantId) === Boolean(dto.productId)) {
+      throw new BadRequestException('Provide either variantId or productId');
     }
 
-    let adjustment: {
-      previousStock: number;
-      updated: {
-        id: string;
-        productId: string;
-        stock: number;
-        sku: string;
-        updatedAt: Date;
-        product: {
-          name: string;
-          images: Array<{ imageUrl: string }>;
-        };
-      };
-    };
-
     try {
-      adjustment = await this.prisma.$transaction(
+      const result = await this.prisma.$transaction(
         async (tx) => {
-          const variant = await tx.productVariant.findFirst({
-            where: {
-              id: dto.variantId,
-              deletedAt: null,
-            },
-            select: {
-              id: true,
-              stock: true,
-            },
-          });
-
-          if (!variant) {
-            throw new NotFoundException('Product variant not found');
-          }
-
-          const minimumStock = dto.quantity < 0 ? -dto.quantity : 0;
-          const updatedCount = await tx.productVariant.updateMany({
-            where: {
-              id: variant.id,
-              deletedAt: null,
-              stock: { gte: minimumStock },
-            },
-            data: {
-              stock: { increment: dto.quantity },
-            },
-          });
-
-          if (updatedCount.count === 0) {
-            throw new BadRequestException('Stock cannot be negative');
-          }
-
-          const updated = await tx.productVariant.findUniqueOrThrow({
-            where: { id: variant.id },
-            include: {
-              product: {
-                include: {
-                  images: {
-                    orderBy: { sortOrder: 'asc' },
-                    take: 1,
+          if (dto.variantId) {
+            const variant = await tx.productVariant.findFirst({
+              where: {
+                id: dto.variantId,
+                deletedAt: null,
+                product: { deletedAt: null },
+              },
+              select: { id: true, productId: true, stock: true },
+            });
+            if (!variant)
+              throw new NotFoundException('Product variant not found');
+            const changed = await tx.productVariant.updateMany({
+              where: {
+                id: variant.id,
+                deletedAt: null,
+                stock: { gte: dto.quantity < 0 ? -dto.quantity : 0 },
+              },
+              data: { stock: { increment: dto.quantity } },
+            });
+            if (!changed.count)
+              throw new BadRequestException('Stock cannot be negative');
+            const updated = await tx.productVariant.findUniqueOrThrow({
+              where: { id: variant.id },
+              include: {
+                product: {
+                  include: {
+                    images: { orderBy: { sortOrder: 'asc' }, take: 1 },
                   },
                 },
               },
-            },
-          });
+            });
+            return {
+              previousStock: variant.stock,
+              id: updated.id,
+              variantId: updated.id,
+              productId: updated.productId,
+              quantity: updated.stock,
+              sku: updated.sku,
+              productName: updated.product.name,
+              productImage: updated.product.images[0]?.imageUrl ?? null,
+              updatedAt: updated.updatedAt,
+              entityType: 'ProductVariant',
+            };
+          }
 
+          const product = await tx.product.findFirst({
+            where: {
+              id: dto.productId,
+              deletedAt: null,
+              variants: { none: { deletedAt: null } },
+            },
+            select: { id: true, stock: true },
+          });
+          if (!product)
+            throw new NotFoundException('Variantless product not found');
+          const changed = await tx.product.updateMany({
+            where: {
+              id: product.id,
+              deletedAt: null,
+              stock: { gte: dto.quantity < 0 ? -dto.quantity : 0 },
+            },
+            data: { stock: { increment: dto.quantity } },
+          });
+          if (!changed.count)
+            throw new BadRequestException('Stock cannot be negative');
+          const updated = await tx.product.findUniqueOrThrow({
+            where: { id: product.id },
+            include: { images: { orderBy: { sortOrder: 'asc' }, take: 1 } },
+          });
           return {
-            previousStock: variant.stock,
-            updated,
+            previousStock: product.stock,
+            id: updated.id,
+            variantId: null,
+            productId: updated.id,
+            quantity: updated.stock,
+            sku: null,
+            productName: updated.name,
+            productImage: updated.images[0]?.imageUrl ?? null,
+            updatedAt: updated.updatedAt,
+            entityType: 'Product',
           };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
+
+      await this.createActivityLog.execute({
+        type: ActivityType.UPDATE,
+        module: ActivityModule.STOCK_MOVEMENT,
+        action: 'ADJUST_STOCK',
+        description: `Stock adjusted by ${dto.quantity} for ${result.entityType} ${result.id}`,
+        entityType: result.entityType,
+        entityId: result.id,
+        oldValue: { quantity: result.previousStock },
+        newValue: {
+          quantity: result.quantity,
+          adjustment: dto.quantity,
+          reason: dto.reason ?? null,
+        },
+        userId,
+      });
+      return {
+        id: result.id,
+        variantId: result.variantId,
+        productId: result.productId,
+        quantity: result.quantity,
+        sku: result.sku,
+        productName: result.productName,
+        productImage: result.productImage,
+        updatedAt: result.updatedAt,
+      };
     } catch (error) {
       if (
         typeof error === 'object' &&
@@ -115,37 +155,7 @@ export class AdjustStockService {
           'Stock changed during this adjustment. Please retry.',
         );
       }
-
       throw error;
     }
-
-    await this.createActivityLog.execute({
-      type: ActivityType.UPDATE,
-      module: ActivityModule.STOCK_MOVEMENT,
-      action: 'ADJUST_STOCK',
-      description: `Stock adjusted by ${dto.quantity} for variant ${adjustment.updated.id}`,
-      entityType: 'ProductVariant',
-      entityId: adjustment.updated.id,
-      oldValue: {
-        quantity: adjustment.previousStock,
-      },
-      newValue: {
-        quantity: adjustment.updated.stock,
-        adjustment: dto.quantity,
-        reason: dto.reason ?? null,
-      },
-      userId,
-    });
-
-    return {
-      id: adjustment.updated.id,
-      variantId: adjustment.updated.id,
-      productId: adjustment.updated.productId,
-      quantity: adjustment.updated.stock,
-      sku: adjustment.updated.sku,
-      productName: adjustment.updated.product.name,
-      productImage: adjustment.updated.product.images[0]?.imageUrl ?? null,
-      updatedAt: adjustment.updated.updatedAt,
-    };
   }
 }

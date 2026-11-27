@@ -20,6 +20,7 @@ export class AddCartItemService {
       where: { id: dto.productId, deletedAt: null },
       select: {
         id: true,
+        stock: true,
         variants: {
           where: { deletedAt: null, isActive: true },
           select: { id: true, stock: true },
@@ -39,9 +40,14 @@ export class AddCartItemService {
       throw new NotFoundException('Product variant not found or inactive');
     }
 
+    // Simple products keep inventory on Product.stock. Variant products
+    // use the selected variant's stock (or aggregate only for legacy lines
+    // that do not carry a variant selection).
     const availableStock = variant
       ? variant.stock
-      : product.variants.reduce((total, item) => total + item.stock, 0);
+      : product.variants.length > 0
+        ? product.variants.reduce((total, item) => total + item.stock, 0)
+        : product.stock;
 
     const cart = await this.prisma.cart.upsert({
       where: { customerId },

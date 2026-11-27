@@ -1,5 +1,4 @@
 import { Prisma } from '../../../../infrastructure/database/generated/prisma/client.js';
-
 import { StoreProductListItemDto } from '../dto/responses/store-product-list-response.dto.js';
 import { getEffectiveProductPrice } from './effective-product-price.util.js';
 
@@ -11,7 +10,6 @@ type StoreProductWithRelations = Prisma.ProductGetPayload<{
   };
 }>;
 
-/** Maps a published product and its active discount into the public storefront list contract. */
 export function mapStoreProductListItem(
   product: StoreProductWithRelations,
 ): StoreProductListItemDto {
@@ -20,6 +18,10 @@ export function mapStoreProductListItem(
     product.productDiscount,
   );
   const hasDiscount = effectivePrice.lessThan(product.sellingPrice);
+  const variantStock = product.variants.reduce(
+    (total, variant) => total + variant.stock,
+    0,
+  );
 
   return {
     id: product.id,
@@ -37,10 +39,7 @@ export function mapStoreProductListItem(
     categoryId: product.categoryId,
     brandId: product.brandId,
     isFeatured: product.isFeatured,
-    stock: product.variants.reduce(
-      (total, variant) => total + variant.stock,
-      0,
-    ),
+    stock: product.variants.length > 0 ? variantStock : product.stock,
     createdAt: product.createdAt,
     images: product.images.map((image) => image.imageUrl),
   };
