@@ -6,6 +6,7 @@ import { SettingsController } from './controllers/settings.controller.js';
 import { ShippingSettingsController } from './controllers/shipping-settings.controller.js';
 import { NotificationPreferencesController } from './controllers/notification-preferences.controller.js';
 import { PaymentGatewayController } from './controllers/payment-gateway.controller.js';
+import { StorefrontPaymentGatewayController } from './controllers/storefront-payment-gateway.controller.js';
 import { SecuritySettingsController } from './controllers/security-settings.controller.js';
 
 // Services
@@ -24,6 +25,7 @@ import { SecuritySettingsService } from './services/security-settings.service.js
     ShippingSettingsController,
     NotificationPreferencesController,
     PaymentGatewayController,
+    StorefrontPaymentGatewayController,
     SecuritySettingsController,
   ],
 

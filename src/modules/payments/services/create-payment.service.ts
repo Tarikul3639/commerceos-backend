@@ -83,7 +83,7 @@ export class CreatePaymentService {
      * corresponding payment provider. For example, CARD uses Stripe,
      * while CASH is handled manually.
      */
-    const providerByMethod: Record<string, PaymentProvider> = {
+    const providerByMethod: Partial<Record<string, PaymentProvider>> = {
       CASH: PaymentProvider.MANUAL,
       CARD: PaymentProvider.STRIPE,
       BKASH: PaymentProvider.BKASH,
@@ -91,9 +91,31 @@ export class CreatePaymentService {
       ROCKET: PaymentProvider.ROCKET,
     };
 
-    const provider = providerByMethod[dto.method];
-    if (!provider) {
-      throw new BadRequestException('Unsupported payment method');
+    const methodByProvider: Partial<Record<PaymentProvider, string>> = {
+      [PaymentProvider.MANUAL]: 'CASH',
+      [PaymentProvider.STRIPE]: 'CARD',
+      [PaymentProvider.SSL_COMMERZ]: 'CARD',
+      [PaymentProvider.BKASH]: 'BKASH',
+      [PaymentProvider.NAGAD]: 'NAGAD',
+      [PaymentProvider.ROCKET]: 'ROCKET',
+    };
+
+    const provider = dto.provider ?? providerByMethod[dto.method];
+    if (!provider || methodByProvider[provider] !== dto.method) {
+      throw new BadRequestException(
+        'The selected payment method does not match the payment provider.',
+      );
+    }
+
+    // Stripe is the only hosted online checkout strategy currently implemented.
+    // Do not create a pending payment for a gateway that cannot complete checkout.
+    if (
+      provider !== PaymentProvider.MANUAL &&
+      provider !== PaymentProvider.STRIPE
+    ) {
+      throw new BadRequestException(
+        `Payment provider "${provider}" is not available yet.`,
+      );
     }
 
     /*
@@ -169,7 +191,9 @@ export class CreatePaymentService {
         // promo discounts and tax. Use one order-level line item so the hosted
         // checkout amount cannot drift from the persisted order total.
         if (order.total.lessThanOrEqualTo(0)) {
-          throw new BadRequestException('Order total must be greater than zero');
+          throw new BadRequestException(
+            'Order total must be greater than zero',
+          );
         }
 
         if (itemsTotal.lessThan(0)) {

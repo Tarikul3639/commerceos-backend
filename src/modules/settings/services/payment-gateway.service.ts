@@ -19,6 +19,7 @@ import {
 import { CreatePaymentGatewayDto } from '../dto/requests/create-payment-gateway.dto.js';
 import { UpdatePaymentGatewayDto } from '../dto/requests/update-payment-gateway.dto.js';
 import { PaymentGatewayResponseDto } from '../dto/responses/payment-gateway-response.dto.js';
+import { StorefrontPaymentGatewayResponseDto } from '../dto/responses/storefront-payment-gateway-response.dto.js';
 import {
   assertNoGatewaySecrets,
   sanitizeGatewaySettings,
@@ -99,6 +100,32 @@ export class PaymentGatewayService {
     return paymentGateways.map((paymentGateway) =>
       this.toResponse(paymentGateway),
     );
+  }
+
+  /**
+   * Returns only enabled gateways that have a working storefront checkout
+   * strategy. Add a provider here when its payment strategy is implemented.
+   * MANUAL/Cash on delivery is a checkout option and is not a gateway record.
+   */
+  async findEnabledForStorefront(): Promise<
+    StorefrontPaymentGatewayResponseDto[]
+  > {
+    const supportedProviders = [PaymentProvider.STRIPE];
+
+    const gateways = await this.prisma.paymentGateway.findMany({
+      where: {
+        isEnabled: true,
+        provider: { in: supportedProviders },
+      },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        provider: true,
+        displayName: true,
+      },
+    });
+
+    return gateways;
   }
 
   /**
