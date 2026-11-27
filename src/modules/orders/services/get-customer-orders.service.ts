@@ -8,7 +8,13 @@ import { CustomerOrderResponseDto } from '../dto/responses/customer-order-respon
 const orderInclude = {
   orderItems: {
     include: {
-      product: { select: { id: true, name: true } },
+      product: {
+        select: {
+          id: true,
+          name: true,
+          images: { select: { imageUrl: true }, orderBy: { sortOrder: 'asc' }, take: 1 },
+        },
+      },
     },
   },
 } satisfies Prisma.OrderInclude;
@@ -92,7 +98,11 @@ export class GetCustomerOrdersService {
         unitPrice: item.unitPrice.toString(),
         subtotal: item.subtotal.toString(),
         productId: item.productId,
-        product: item.product,
+        product: {
+          id: item.product.id,
+          name: item.product.name,
+          imageUrl: item.product.images[0]?.imageUrl ?? null,
+        },
         variantId: item.variantId,
         variantSku: item.variantSku,
         variantColor: item.variantColor,

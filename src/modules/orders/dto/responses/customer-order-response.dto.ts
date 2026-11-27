@@ -9,7 +9,7 @@ export class CustomerOrderItemResponseDto {
   unitPrice!: string;
   subtotal!: string;
   productId!: string;
-  product!: { id: string; name: string };
+  product!: { id: string; name: string; imageUrl: string | null };
   variantId!: string | null;
   variantSku!: string | null;
   variantColor!: string | null;

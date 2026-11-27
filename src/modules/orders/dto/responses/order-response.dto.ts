@@ -64,13 +64,15 @@ export class OrderResponseDto {
   @ApiProperty({ example: 'ORD-20261127-000001' }) orderNumber!: string;
   @ApiProperty() subtotal!: string;
   @ApiProperty() discount!: string;
+  @ApiProperty() promoDiscount!: string;
+  @ApiPropertyOptional({ nullable: true }) discountCode!: string | null;
   @ApiProperty() tax!: string;
   @ApiProperty() total!: string;
   @ApiProperty() paymentStatus!: string;
   @ApiProperty() status!: string;
   @ApiProperty({ type: OrderCustomerResponseDto })
   customer!: OrderCustomerResponseDto;
-  @ApiProperty({ type: OrderUserResponseDto }) user!: OrderUserResponseDto;
+  @ApiPropertyOptional({ type: OrderUserResponseDto, nullable: true }) user!: OrderUserResponseDto | null;
   @ApiProperty({ type: [OrderItemResponseDto] }) items!: OrderItemResponseDto[];
   @ApiProperty({ type: [OrderPaymentResponseDto] })
   payments!: OrderPaymentResponseDto[];

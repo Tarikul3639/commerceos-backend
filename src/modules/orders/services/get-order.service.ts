@@ -32,6 +32,8 @@ export class GetOrderService {
       orderNumber: order.orderNumber,
       subtotal: order.subtotal.toString(),
       discount: order.discount.toString(),
+      promoDiscount: order.promoDiscount.toString(),
+      discountCode: order.discountCode,
       tax: order.tax.toString(),
       total: order.total.toString(),
       paymentStatus: order.paymentStatus,

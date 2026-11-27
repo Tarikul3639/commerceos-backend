@@ -4,8 +4,11 @@ import type {
 } from '../../../../infrastructure/database/generated/prisma/client.js';
 
 export class PublicOrderTrackingItemDto {
+  productId!: string;
   productName!: string;
+  imageUrl!: string | null;
   quantity!: number;
+  unitPrice!: string;
   variantColor!: string | null;
   variantSize!: string | null;
 }

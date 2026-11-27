@@ -165,23 +165,15 @@ export class CreatePaymentService {
           new Prisma.Decimal(0),
         );
 
-        /*
-         * Stripe line items currently represent merchandise only.
-         * Reject different totals until discount and tax handling is configured.
-         */
-        if (!itemsTotal.equals(order.total)) {
-          throw new BadRequestException(
-            'Stripe Checkout currently requires order total to equal the sum of item prices. Orders with discounts or tax adjustments are not supported yet.',
-          );
+        // Stripe must charge the final server-calculated order total, including
+        // promo discounts and tax. Use one order-level line item so the hosted
+        // checkout amount cannot drift from the persisted order total.
+        if (order.total.lessThanOrEqualTo(0)) {
+          throw new BadRequestException('Order total must be greater than zero');
         }
 
-        for (const item of order.orderItems) {
-          const imageUrl = item.product.images[0]?.imageUrl;
-          if (imageUrl && !imageUrl.startsWith('https://')) {
-            throw new BadRequestException(
-              'Stripe product images must use publicly accessible HTTPS URLs.',
-            );
-          }
+        if (itemsTotal.lessThan(0)) {
+          throw new BadRequestException('Invalid order item total');
         }
       }
 
@@ -209,20 +201,13 @@ export class CreatePaymentService {
           orderNumber: order.orderNumber,
           total: order.total.toString(),
           currency: createdPayment.currency,
-          lineItems: order.orderItems.map((item) => ({
-            name:
-              item.variantColor || item.variantSize
-                ? `${item.product.name} — ${[
-                    item.variantColor,
-                    item.variantSize,
-                  ]
-                    .filter(Boolean)
-                    .join(' / ')}`
-                : item.product.name,
-            imageUrl: item.product.images[0]?.imageUrl,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice.toString(),
-          })),
+          lineItems: [
+            {
+              name: `CommerceOS Order ${order.orderNumber}`,
+              quantity: 1,
+              unitPrice: order.total.toString(),
+            },
+          ],
         },
       };
     });
@@ -255,6 +240,8 @@ export class CreatePaymentService {
        */
       const successUrl = new URL('/checkout/success', frontendUrl);
       successUrl.searchParams.set('payment_id', payment.payment.id);
+      successUrl.searchParams.set('order', payment.order.orderNumber);
+      successUrl.searchParams.set('total', payment.order.total);
       successUrl.searchParams.set('session_id', '{CHECKOUT_SESSION_ID}');
 
       /*

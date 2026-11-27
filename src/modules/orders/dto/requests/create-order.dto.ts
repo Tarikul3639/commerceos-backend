@@ -34,15 +34,20 @@ export class CreateOrderDto {
   @IsNotEmpty()
   customerId!: string;
 
-  @ApiPropertyOptional({ example: '100.00', default: '0' })
+  @ApiPropertyOptional({ example: 'WELCOME10', description: 'Optional promo code. Discount amount is always calculated by the backend.' })
   @IsOptional()
   @IsString()
-  discount?: string;
+  promoCode?: string;
 
   @ApiPropertyOptional({ example: '50.00', default: '0' })
   @IsOptional()
   @IsString()
   tax?: string;
+
+  @ApiPropertyOptional({ example: 'customer-address-uuid' })
+  @IsOptional()
+  @IsString()
+  shippingAddressId?: string;
 
   @ApiProperty({ type: [CreateOrderItemDto], minItems: 1 })
   @IsArray()

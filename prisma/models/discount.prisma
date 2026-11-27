@@ -22,12 +22,46 @@ model Discount {
   createdBy   User    @relation("DiscountCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   updatedBy   User?   @relation("DiscountUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
+  usages            DiscountUsage[]
+  orders            Order[]
+  eligibleCustomers DiscountCustomer[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([isActive])
   @@index([startsAt, endsAt])
   @@map("discounts")
+}
+
+model DiscountCustomer {
+  id         String   @id @default(uuid())
+  discountId String
+  customerId String
+  discount   Discount @relation(fields: [discountId], references: [id], onDelete: Cascade)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([discountId, customerId])
+  @@index([customerId])
+  @@map("discount_customers")
+}
+
+model DiscountUsage {
+  id         String   @id @default(uuid())
+  discountId String
+  customerId String
+  orderId    String   @unique
+  discount   Discount @relation(fields: [discountId], references: [id], onDelete: Restrict)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  amount     Decimal
+  createdAt  DateTime @default(now())
+
+  @@unique([discountId, customerId])
+  @@index([discountId, createdAt])
+  @@index([customerId])
+  @@map("discount_usages")
 }
 
 model ProductDiscount {

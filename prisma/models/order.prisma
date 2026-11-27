@@ -93,10 +93,15 @@ model Order {
 
   orderNumber String @unique
 
-  subtotal Decimal
-  discount Decimal @default(0)
-  tax      Decimal @default(0)
-  total    Decimal
+  subtotal       Decimal
+  discount       Decimal        @default(0)
+  promoDiscount  Decimal        @default(0)
+  discountCode   String?
+  discountId     String?
+  discountCoupon Discount?      @relation(fields: [discountId], references: [id], onDelete: SetNull)
+  discountUsage  DiscountUsage?
+  tax            Decimal        @default(0)
+  total          Decimal
 
   paymentStatus PaymentStatus @default(PENDING)
   status        OrderStatus   @default(PENDING)
@@ -104,8 +109,17 @@ model Order {
   customerId String
   customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
 
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  // Storefront orders are created by customers, not an admin user.
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  shippingRecipientName String?
+  shippingPhone         String?
+  shippingAddressLine   String?
+  shippingArea          String?
+  shippingDistrictCity  String?
+  shippingPostalCode    String?
+  shippingCountry       String?
 
   orderItems OrderItem[]
   payments   Payment[]

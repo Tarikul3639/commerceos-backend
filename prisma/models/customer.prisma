@@ -47,10 +47,12 @@ model Customer {
   passwordResetTokens     CustomerPasswordResetToken[]
   emailVerificationTokens CustomerEmailVerificationToken[]
 
-  orders    Order[]
-  cart      Cart?
-  wishlist  Wishlist?
-  addresses CustomerAddress[]
+  orders            Order[]
+  discountUsages    DiscountUsage[]
+  eligibleDiscounts DiscountCustomer[]
+  cart              Cart?
+  wishlist          Wishlist?
+  addresses         CustomerAddress[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

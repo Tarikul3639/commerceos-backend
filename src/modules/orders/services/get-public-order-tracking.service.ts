@@ -20,9 +20,16 @@ export class GetPublicOrderTrackingService {
         orderItems: {
           select: {
             quantity: true,
+            unitPrice: true,
             variantColor: true,
             variantSize: true,
-            product: { select: { name: true } },
+            product: {
+              select: {
+                id: true,
+                name: true,
+                images: { select: { imageUrl: true }, orderBy: { sortOrder: 'asc' }, take: 1 },
+              },
+            },
           },
         },
       },
@@ -38,8 +45,11 @@ export class GetPublicOrderTrackingService {
       paymentStatus: order.paymentStatus,
       total: order.total.toString(),
       items: order.orderItems.map((item) => ({
+        productId: item.product.id,
         productName: item.product.name,
+        imageUrl: item.product.images[0]?.imageUrl ?? null,
         quantity: item.quantity,
+        unitPrice: item.unitPrice.toString(),
         variantColor: item.variantColor,
         variantSize: item.variantSize,
       })),

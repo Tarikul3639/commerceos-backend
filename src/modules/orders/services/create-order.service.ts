@@ -18,7 +18,7 @@ export class CreateOrderService {
 
   async execute(
     dto: CreateOrderDto,
-    userId: string,
+    userId: string | null,
   ): Promise<OrderResponseDto> {
     // Validate the customer before starting the transaction.
     const customer = await this.prisma.customer.findFirst({
@@ -172,21 +172,61 @@ export class CreateOrderService {
         }
       }
 
-      // Validate totals before persisting the order.
-      const discount = new Prisma.Decimal(dto.discount ?? '0');
+      // Promo codes are recalculated from database prices inside the order transaction.
+      let promoDiscount = new Prisma.Decimal(0);
+      let discountId: string | null = null;
+      let discountCode: string | null = null;
+
+      if (dto.promoCode?.trim()) {
+        const code = dto.promoCode.trim().toUpperCase();
+        const promo = await tx.discount.findUnique({
+          where: { code },
+          include: { eligibleCustomers: { select: { customerId: true } } },
+        });
+        const now = new Date();
+
+        if (!promo || !promo.isActive) {
+          throw new BadRequestException('Promo code is invalid or inactive');
+        }
+        if ((promo.startsAt && promo.startsAt > now) || (promo.endsAt && promo.endsAt < now)) {
+          throw new BadRequestException('Promo code is outside its valid date range');
+        }
+        if (promo.eligibleCustomers.length && !promo.eligibleCustomers.some((entry) => entry.customerId === dto.customerId)) {
+          throw new BadRequestException('Promo code is not available for this customer');
+        }
+
+        const [usedCount, customerUsed] = await Promise.all([
+          tx.discountUsage.count({ where: { discountId: promo.id } }),
+          tx.discountUsage.count({ where: { discountId: promo.id, customerId: dto.customerId } }),
+        ]);
+        if (promo.usageLimit !== null && usedCount >= promo.usageLimit) {
+          throw new BadRequestException('Promo code usage limit has been reached');
+        }
+        if (customerUsed > 0) {
+          throw new BadRequestException('Customer has already used this promo code');
+        }
+        if (subtotal.lessThan(promo.minOrderAmount)) {
+          throw new BadRequestException(`Minimum order amount is ${promo.minOrderAmount.toFixed(2)}`);
+        }
+
+        promoDiscount = promo.type === 'PERCENTAGE'
+          ? subtotal.mul(promo.value).div(100)
+          : promo.value;
+        if (promo.maxDiscountAmount && promoDiscount.greaterThan(promo.maxDiscountAmount)) {
+          promoDiscount = promo.maxDiscountAmount;
+        }
+        if (promoDiscount.greaterThan(subtotal)) promoDiscount = subtotal;
+        discountId = promo.id;
+        discountCode = promo.code;
+      }
+
+      const discount = promoDiscount;
       const tax = new Prisma.Decimal(dto.tax ?? '0');
       const total = subtotal.minus(discount).plus(tax);
 
-      if (discount.lessThan(0) || tax.lessThan(0)) {
-        throw new BadRequestException('Discount and tax cannot be negative');
+      if (tax.lessThan(0)) {
+        throw new BadRequestException('Tax cannot be negative');
       }
-
-      if (discount.greaterThan(subtotal)) {
-        throw new BadRequestException(
-          'Discount cannot exceed the order subtotal',
-        );
-      }
-
       if (total.lessThan(0)) {
         throw new BadRequestException('Order total cannot be negative');
       }
@@ -197,11 +237,33 @@ export class CreateOrderService {
       const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
       const orderNumber = `ORD-${date}-${String(sequence).padStart(6, '0')}`;
 
+      const shippingAddress = dto.shippingAddressId
+        ? await tx.customerAddress.findFirst({
+            where: { id: dto.shippingAddressId, customerId: dto.customerId },
+          })
+        : null;
+
+      if (dto.shippingAddressId && !shippingAddress) {
+        throw new NotFoundException('Shipping address not found');
+      }
+
       const order = await tx.order.create({
         data: {
           orderNumber,
+          ...(shippingAddress && {
+            shippingRecipientName: shippingAddress.recipientName,
+            shippingPhone: shippingAddress.phone,
+            shippingAddressLine: shippingAddress.addressLine,
+            shippingArea: shippingAddress.area,
+            shippingDistrictCity: shippingAddress.districtCity,
+            shippingPostalCode: shippingAddress.postalCode,
+            shippingCountry: shippingAddress.country,
+          }),
           subtotal,
           discount,
+          promoDiscount,
+          discountCode,
+          discountId,
           tax,
           total,
           customerId: dto.customerId,
@@ -215,8 +277,19 @@ export class CreateOrderService {
         },
       });
 
+      if (discountId) {
+        await tx.discountUsage.create({
+          data: {
+            discountId,
+            customerId: dto.customerId,
+            orderId: order.id,
+            amount: promoDiscount,
+          },
+        });
+      }
+
       return order.id;
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
     // Fetch the completed order with customer, user, and item details.
     const order = await this.prisma.order.findUniqueOrThrow({
@@ -258,6 +331,8 @@ export class CreateOrderService {
       orderNumber: order.orderNumber,
       subtotal: order.subtotal.toString(),
       discount: order.discount.toString(),
+      promoDiscount: order.promoDiscount.toString(),
+      discountCode: order.discountCode,
       tax: order.tax.toString(),
       total: order.total.toString(),
       paymentStatus: order.paymentStatus,
