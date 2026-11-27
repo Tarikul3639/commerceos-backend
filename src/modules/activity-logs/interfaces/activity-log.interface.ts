@@ -19,5 +19,5 @@ export interface CreateActivityLogInput {
 
   ipAddress?: string;
   userAgent?: string;
-  userId?: string;
+  userId?: string | null;
 }

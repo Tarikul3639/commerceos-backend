@@ -10,6 +10,7 @@ import { GetCustomerSummaryService } from './services/get-customer-summary.servi
 import { GetLowStockProductsService } from './services/get-low-stock-products.service.js';
 import { GetRecentActivitiesService } from './services/get-recent-activities.service.js';
 import { GetRecentOrdersService } from './services/get-recent-orders.service.js';
+import { GetSidebarSummaryService } from './services/get-sidebar-summary.service.js';
 
 @Module({
   controllers: [DashboardController],
@@ -23,6 +24,7 @@ import { GetRecentOrdersService } from './services/get-recent-orders.service.js'
     GetLowStockProductsService,
     GetRecentActivitiesService,
     GetRecentOrdersService,
+    GetSidebarSummaryService,
   ],
 
   exports: [GetDashboardOverviewService],

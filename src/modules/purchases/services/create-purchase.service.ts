@@ -13,10 +13,15 @@ import {
 
 import { CreatePurchaseDto } from '../dto/requests/create-purchase.dto.js';
 import { PurchaseResponseDto } from '../dto/responses/purchase-response.dto.js';
+import { ActivityModule, ActivityType } from '../../../infrastructure/database/generated/prisma/client.js';
+import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
 
 @Injectable()
 export class CreatePurchaseService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly createActivityLog: CreateActivityLogService,
+  ) {}
 
   async execute(
     userId: string,
@@ -173,6 +178,22 @@ export class CreatePurchaseService {
             },
           },
         },
+      },
+    });
+
+    await this.createActivityLog.execute({
+      type: ActivityType.CREATE,
+      module: ActivityModule.PURCHASE,
+      action: 'CREATE_PURCHASE',
+      description: `Purchase ${purchase.invoiceNo} was created`,
+      entityType: 'Purchase',
+      entityId: purchase.id,
+      userId,
+      newValue: {
+        invoiceNo: purchase.invoiceNo,
+        supplierId: purchase.supplierId,
+        status: purchase.status,
+        total: purchase.total.toString(),
       },
     });
 

@@ -8,6 +8,8 @@ import { PrismaService } from '../../../infrastructure/database/prisma.service.j
 
 import { CreateOrderReturnDto } from '../dto/requests/create-order-return.dto.js';
 import { OrderReturnResponseDto } from '../dto/responses/order-return-response.dto.js';
+import { ActivityModule, ActivityType } from '../../../infrastructure/database/generated/prisma/client.js';
+import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
 
 import {
   generateDocumentNumber,
@@ -16,7 +18,10 @@ import {
 
 @Injectable()
 export class CreateOrderReturnService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly createActivityLog: CreateActivityLogService,
+  ) {}
 
   async execute(
     orderId: string,
@@ -67,7 +72,7 @@ export class CreateOrderReturnService {
       }
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const response = await this.prisma.$transaction(async (tx) => {
       const prefix = getDocumentPrefix('OR');
       const returnNo = generateDocumentNumber(prefix, 1);
 
@@ -190,5 +195,18 @@ export class CreateOrderReturnService {
         updatedAt: orderReturn.updatedAt,
       };
     });
+
+    await this.createActivityLog.execute({
+      type: ActivityType.CREATE,
+      module: ActivityModule.ORDER_RETURN,
+      action: 'CREATE_ORDER_RETURN',
+      description: `Return ${response.returnNo} was requested for order ${response.order.orderNumber}`,
+      entityType: 'OrderReturn',
+      entityId: response.id,
+      userId,
+      newValue: { orderId, status: response.status, itemCount: response.items.length },
+    });
+
+    return response;
   }
 }

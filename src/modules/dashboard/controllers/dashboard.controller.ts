@@ -15,6 +15,7 @@ import {
 import { UserJwtAuthGuard } from '../../../common/guards/user-jwt-auth.guard.js';
 import { PermissionsGuard } from '../../../common/guards/permissions.guard.js';
 import { Permissions } from '../../../common/decorators/permissions.decorator.js';
+import { CurrentUser } from '../../../common/decorators/current-user.decorator.js';
 import { Permission } from '../../../infrastructure/database/generated/prisma/enums.js';
 
 import { DashboardQueryDto } from '../dto/requests/dashboard-query.dto.js';
@@ -37,6 +38,7 @@ import { GetCustomerSummaryService } from '../services/get-customer-summary.serv
 import { GetLowStockProductsService } from '../services/get-low-stock-products.service.js';
 import { GetRecentActivitiesService } from '../services/get-recent-activities.service.js';
 import { GetRecentOrdersService } from '../services/get-recent-orders.service.js';
+import { GetSidebarSummaryService } from '../services/get-sidebar-summary.service.js';
 
 @ApiTags('Dashboard')
 @ApiBearerAuth()
@@ -53,7 +55,15 @@ export class DashboardController {
     private readonly getLowStockProductsService: GetLowStockProductsService,
     private readonly getRecentActivitiesService: GetRecentActivitiesService,
     private readonly getRecentOrdersService: GetRecentOrdersService,
+    private readonly getSidebarSummaryService: GetSidebarSummaryService,
   ) {}
+
+  // One aggregated endpoint keeps all sidebar counters in sync with a single request.
+  @Get('sidebar-summary')
+  @ApiOperation({ summary: 'Get sidebar navigation counters' })
+  getSidebarSummary(@CurrentUser('id') userId: string) {
+    return this.getSidebarSummaryService.execute(userId);
+  }
 
   @Get()
   @ApiOperation({

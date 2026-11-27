@@ -10,6 +10,31 @@ import { NotificationResponseDto } from '../dto/responses/notification-response.
 export class CreateNotificationService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Send an actionable event to active administrators, excluding its actor. */
+  async notifyAdmins(
+    notification: Omit<CreateNotificationDto, 'userId'>,
+    excludeUserId?: string,
+  ): Promise<void> {
+    try {
+      const recipients = await this.prisma.user.findMany({
+        where: {
+          status: 'ACTIVE',
+          deletedAt: null,
+          role: { in: ['SUPER_ADMIN', 'ADMIN', 'MANAGER'] },
+          ...(excludeUserId ? { id: { not: excludeUserId } } : {}),
+        },
+        select: { id: true },
+      });
+
+      // Notification delivery must never roll back the business operation.
+      await Promise.allSettled(
+        recipients.map(({ id }) => this.execute({ ...notification, userId: id })),
+      );
+    } catch {
+      // Keep the originating workflow successful when notification delivery is unavailable.
+    }
+  }
+
   async execute(
     createNotificationDto: CreateNotificationDto,
   ): Promise<NotificationResponseDto | null> {

@@ -9,10 +9,15 @@ import {
 } from '../../../infrastructure/database/generated/prisma/client.js';
 
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
+import { ActivityModule, ActivityType } from '../../../infrastructure/database/generated/prisma/client.js';
+import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
 
 @Injectable()
 export class DecideOrderReturnService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly createActivityLog: CreateActivityLogService,
+  ) {}
 
   async approve(returnId: string, userId: string): Promise<void> {
     await this.prisma.$transaction(
@@ -79,6 +84,17 @@ export class DecideOrderReturnService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
+
+    await this.createActivityLog.execute({
+      type: ActivityType.STATUS_CHANGE,
+      module: ActivityModule.ORDER_RETURN,
+      action: 'APPROVE_ORDER_RETURN',
+      description: `Order return ${returnId} was approved`,
+      entityType: 'OrderReturn',
+      entityId: returnId,
+      userId,
+      newValue: { status: OrderReturnStatus.APPROVED },
+    });
   }
 
   async reject(
@@ -96,7 +112,19 @@ export class DecideOrderReturnService {
       },
     });
 
-    if (result.count === 1) return;
+    if (result.count === 1) {
+      await this.createActivityLog.execute({
+        type: ActivityType.REJECT,
+        module: ActivityModule.ORDER_RETURN,
+        action: 'REJECT_ORDER_RETURN',
+        description: `Order return ${returnId} was rejected`,
+        entityType: 'OrderReturn',
+        entityId: returnId,
+        userId,
+        newValue: { status: OrderReturnStatus.REJECTED, reason: reason.trim() },
+      });
+      return;
+    }
 
     const exists = await this.prisma.orderReturn.findUnique({
       where: { id: returnId },
@@ -154,6 +182,17 @@ export class DecideOrderReturnService {
           data: { stock: { increment: item.quantity } },
         });
       }
+    });
+
+    await this.createActivityLog.execute({
+      type: ActivityType.COMPLETE,
+      module: ActivityModule.ORDER_RETURN,
+      action: 'COMPLETE_ORDER_RETURN',
+      description: `Order return ${returnId} was completed and returned stock was restored`,
+      entityType: 'OrderReturn',
+      entityId: returnId,
+      userId,
+      newValue: { status: OrderReturnStatus.COMPLETED },
     });
   }
 }

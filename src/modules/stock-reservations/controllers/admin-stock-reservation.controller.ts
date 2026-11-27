@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Permissions } from '../../../common/decorators/permissions.decorator.js';
+import { CurrentUser } from '../../../common/decorators/current-user.decorator.js';
 import { PermissionsGuard } from '../../../common/guards/permissions.guard.js';
 import { UserJwtAuthGuard } from '../../../common/guards/user-jwt-auth.guard.js';
 import { Permission } from '../../../infrastructure/database/generated/prisma/enums.js';
@@ -35,7 +36,7 @@ export class AdminStockReservationController {
   @Permissions(Permission.STOCK_UPDATE)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Release an active stock reservation' })
-  release(@Param('id') id: string) {
-    return this.adminStockReservationService.release(id);
+  release(@Param('id') id: string, @CurrentUser('id') userId: string) {
+    return this.adminStockReservationService.release(id, userId);
   }
 }
