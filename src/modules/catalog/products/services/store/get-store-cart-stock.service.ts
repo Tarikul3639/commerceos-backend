@@ -18,6 +18,7 @@ export class GetStoreCartStockService {
       },
       select: {
         id: true,
+        stock: true,
         variants: {
           where: { deletedAt: null, isActive: true },
           select: { id: true, stock: true },
@@ -45,10 +46,13 @@ export class GetStoreCartStockService {
         return {
           productId,
           variantId: null,
-          stock: product.variants.reduce(
-            (total, variant) => total + variant.stock,
-            0,
-          ),
+          stock:
+            product.variants.length > 0
+              ? product.variants.reduce(
+                  (total, variant) => total + variant.stock,
+                  0,
+                )
+              : product.stock,
         };
       }),
     };

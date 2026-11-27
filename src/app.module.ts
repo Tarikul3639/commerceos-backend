@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
 import { ConfigModule } from '@nestjs/config';
 import { APP_INTERCEPTOR } from '@nestjs/core';
@@ -52,11 +53,13 @@ import { TimeoutInterceptor } from './common/interceptors/timeout.interceptor.js
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { StockModule } from './modules/inventory/stocks/stock.module.js';
+import { StockReservationModule } from './modules/stock-reservations/stock-reservation.module.js';
 import { PaymentModule } from './modules/payments/payment.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
@@ -89,6 +92,7 @@ import { SearchModule } from './modules/search/search.module.js';
     DashboardModule,
     AnalyticsModule,
     StockModule,
+    StockReservationModule,
     PaymentModule,
     SearchModule,
 

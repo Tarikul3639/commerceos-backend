@@ -54,6 +54,9 @@ model Order {
   shippingPostalCode    String?
   shippingCountry       String?
 
+  stockReservationId String?           @unique
+  stockReservation   StockReservation? @relation(fields: [stockReservationId], references: [id], onDelete: SetNull)
+
   orderItems OrderItem[]
   payments   Payment[]
   returns    OrderReturn[]

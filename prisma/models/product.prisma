@@ -13,6 +13,7 @@ model Product {
 
   purchasePrice Decimal
   sellingPrice  Decimal
+  stock         Int     @default(0)
 
   status     ProductStatus @default(DRAFT)
   isFeatured Boolean       @default(false)

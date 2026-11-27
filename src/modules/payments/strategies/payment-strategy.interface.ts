@@ -11,7 +11,10 @@ export interface CreateCheckoutSessionInput {
   paymentId: string;
   orderId: string;
   orderNumber: string;
+  reservationId?: string;
   lineItems: CheckoutLineItem[];
+  discountAmount: string;
+  taxAmount: string;
   currency: string;
   successUrl: string;
   cancelUrl: string;

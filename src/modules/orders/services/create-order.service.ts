@@ -11,6 +11,7 @@ import { PrismaService } from '../../../infrastructure/database/prisma.service.j
 import { CreateOrderDto } from '../dto/requests/create-order.dto.js';
 import { OrderResponseDto } from '../dto/responses/order-response.dto.js';
 import { getEffectiveProductPrice } from '../../catalog/products/utils/effective-product-price.util.js';
+import { StockReservationStatus } from '../../../infrastructure/database/generated/prisma/enums.js';
 
 @Injectable()
 export class CreateOrderService {
@@ -49,6 +50,51 @@ export class CreateOrderService {
     // Create the order and decrement inventory atomically.
     const orderId = await this.prisma.$transaction(
       async (tx) => {
+        const reservation = dto.reservationId
+          ? await tx.stockReservation.findFirst({
+              where: {
+                id: dto.reservationId,
+                customerId: dto.customerId,
+                status: StockReservationStatus.ACTIVE,
+                expiresAt: { gt: new Date() },
+              },
+              include: { items: true },
+            })
+          : null;
+
+        if (dto.reservationId && !reservation) {
+          throw new BadRequestException(
+            'Stock reservation is missing, expired, or no longer active',
+          );
+        }
+
+        if (reservation) {
+          const requested = dto.items
+            .map(
+              (item) =>
+                `${item.productId}:${item.variantId ?? ''}:${item.quantity}`,
+            )
+            .sort();
+          const reserved = reservation.items
+            .map(
+              (item) =>
+                `${item.productId}:${item.variantId ?? ''}:${item.quantity}`,
+            )
+            .sort();
+          if (JSON.stringify(requested) !== JSON.stringify(reserved)) {
+            throw new BadRequestException(
+              'Stock reservation items do not match the order',
+            );
+          }
+        }
+
+        const reservationItemsByKey = new Map(
+          (reservation?.items ?? []).map((item) => [
+            `${item.productId}:${item.variantId ?? ''}`,
+            item,
+          ]),
+        );
+
         const productIds = [
           ...new Set(dto.items.map(({ productId }) => productId)),
         ];
@@ -66,6 +112,11 @@ export class CreateOrderService {
             sellingPrice: true,
             productDiscount: true,
             options: true,
+            variants: {
+              where: { isActive: true, deletedAt: null },
+              select: { id: true },
+              take: 1,
+            },
           },
         });
 
@@ -82,12 +133,23 @@ export class CreateOrderService {
         for (const item of dto.items) {
           const product = products.find(({ id }) => id === item.productId)!;
 
-          const price = getEffectiveProductPrice(
-            product.sellingPrice,
-            product.productDiscount,
+          const reservationItem = reservationItemsByKey.get(
+            `${item.productId}:${item.variantId ?? ''}`,
           );
+          const price =
+            reservationItem?.unitPrice ??
+            getEffectiveProductPrice(
+              product.sellingPrice,
+              product.productDiscount,
+            );
 
           // Validate the variant against the selected product.
+          if (!item.variantId && product.variants.length > 0) {
+            throw new BadRequestException(
+              `Please select an option for ${product.name}`,
+            );
+          }
+
           const variant = item.variantId
             ? await tx.productVariant.findFirst({
                 where: {
@@ -150,7 +212,7 @@ export class CreateOrderService {
           });
 
           // Decrement stock only when enough inventory remains.
-          if (variant) {
+          if (variant && !reservation) {
             const result = await tx.productVariant.updateMany({
               where: {
                 id: variant.id,
@@ -170,6 +232,21 @@ export class CreateOrderService {
             if (!result.count) {
               throw new BadRequestException(
                 `Insufficient stock for variant ${variant.id}`,
+              );
+            }
+          } else if (!variant && !reservation) {
+            const result = await tx.product.updateMany({
+              where: {
+                id: item.productId,
+                stock: { gte: item.quantity },
+                deletedAt: null,
+              },
+              data: { stock: { decrement: item.quantity } },
+            });
+
+            if (!result.count) {
+              throw new BadRequestException(
+                `Insufficient stock for ${product.name}`,
               );
             }
           }
@@ -295,6 +372,7 @@ export class CreateOrderService {
             total,
             customerId: dto.customerId,
             userId,
+            ...(reservation && { stockReservationId: reservation.id }),
             orderItems: {
               create: orderItems,
             },

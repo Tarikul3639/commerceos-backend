@@ -49,6 +49,17 @@ export class CreateProductDto {
   @Min(0)
   purchasePrice!: number;
 
+  @ApiPropertyOptional({
+    example: 25,
+    minimum: 0,
+    description: 'Inventory quantity for products without variants',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  stock?: number;
+
   @ApiProperty({
     example: 650,
     minimum: 0,

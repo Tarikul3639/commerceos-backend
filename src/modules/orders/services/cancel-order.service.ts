@@ -19,12 +19,14 @@ import {
 } from '../../../infrastructure/database/generated/prisma/client.js';
 
 import { CancelOrderDto } from '../dto/requests/cancel-order.dto.js';
+import { StockReservationReleaseService } from '../../stock-reservations/services/stock-reservation-release.service.js';
 
 @Injectable()
 export class CancelOrderService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly createActivityLogService: CreateActivityLogService,
+    private readonly stockReservationReleaseService: StockReservationReleaseService,
   ) {}
 
   /**
@@ -42,7 +44,7 @@ export class CancelOrderService {
             where: { id: orderId },
             include: {
               orderItems: {
-                select: { variantId: true, quantity: true },
+                select: { productId: true, variantId: true, quantity: true },
               },
             },
           });
@@ -92,12 +94,24 @@ export class CancelOrderService {
             );
           }
 
-          for (const item of order.orderItems) {
-            if (item.variantId) {
-              await tx.productVariant.update({
-                where: { id: item.variantId },
-                data: { stock: { increment: item.quantity } },
-              });
+          if (order.stockReservationId) {
+            await this.stockReservationReleaseService.cancelInTransaction(
+              tx,
+              order.stockReservationId,
+            );
+          } else {
+            for (const item of order.orderItems) {
+              if (item.variantId) {
+                await tx.productVariant.update({
+                  where: { id: item.variantId },
+                  data: { stock: { increment: item.quantity } },
+                });
+              } else {
+                await tx.product.update({
+                  where: { id: item.productId },
+                  data: { stock: { increment: item.quantity } },
+                });
+              }
             }
           }
 
@@ -118,12 +132,11 @@ export class CancelOrderService {
               newValue: {
                 status: OrderStatus.CANCELLED,
                 reason: cancelOrderDto.reason ?? null,
-                stockRestored: order.orderItems
-                  .filter((item) => item.variantId)
-                  .map((item) => ({
-                    variantId: item.variantId,
-                    quantity: item.quantity,
-                  })),
+                stockRestored: order.orderItems.map((item) => ({
+                  productId: item.productId,
+                  variantId: item.variantId,
+                  quantity: item.quantity,
+                })),
               },
             },
             tx,

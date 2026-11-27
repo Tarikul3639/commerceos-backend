@@ -88,6 +88,7 @@ export class GetAdminProductDetailsService {
       description: product.description,
       purchasePrice: product.purchasePrice.toString(),
       sellingPrice: product.sellingPrice.toString(),
+      stock: product.stock,
       productDiscount: product.productDiscount
         ? {
             id: product.productDiscount.id,

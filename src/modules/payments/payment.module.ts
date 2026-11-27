@@ -11,8 +11,10 @@ import { GetPaymentService } from './services/get-payment.service.js';
 import { GetPaymentsService } from './services/get-payments.service.js';
 import { HandleStripeWebhookService } from './services/handle-stripe-webhook.service.js';
 import { UpdatePaymentStatusService } from './services/update-payment-status.service.js';
+import { StockReservationModule } from '../stock-reservations/stock-reservation.module.js';
 
 @Module({
+  imports: [StockReservationModule],
   controllers: [PaymentController, RefundController, StripeWebhookController],
   providers: [
     StripeClient,

@@ -8,12 +8,16 @@ import { Prisma } from '../../../infrastructure/database/generated/prisma/client
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { PaymentProvider } from '../../../infrastructure/database/generated/prisma/enums.js';
 import { toStripeMinorUnits } from '../../../infrastructure/payment-gateways/stripe/stripe.mapper.js';
+import { StockReservationReleaseService } from '../../stock-reservations/services/stock-reservation-release.service.js';
 
 @Injectable()
 export class HandleStripeWebhookService {
   private readonly logger = new Logger(HandleStripeWebhookService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly stockReservationReleaseService: StockReservationReleaseService,
+  ) {}
 
   async execute(event: Stripe.Event): Promise<void> {
     /*
@@ -179,6 +183,33 @@ export class HandleStripeWebhookService {
          */
         if (updated.count === 0) {
           return;
+        }
+
+        // Reservation lifecycle changes share the payment transaction. A paid
+        // checkout consumes the hold; a failed/expired checkout releases it.
+        // The status transition is conditional, so duplicate webhooks are safe.
+        const reservationId = session.metadata?.reservationId;
+        if (reservationId && nextStatus === PaymentStatus.PAID) {
+          const consumed =
+            await this.stockReservationReleaseService.consumeInTransaction(
+              tx,
+              reservationId,
+            );
+
+          if (!consumed) {
+            this.logger.error(
+              `Payment ${payment.id} succeeded but reservation ${reservationId} could not be consumed. Manual reconciliation is required.`,
+            );
+          }
+        } else if (
+          reservationId &&
+          (nextStatus === PaymentStatus.FAILED ||
+            nextStatus === PaymentStatus.CANCELLED)
+        ) {
+          await this.stockReservationReleaseService.releaseInTransaction(
+            tx,
+            reservationId,
+          );
         }
 
         /*

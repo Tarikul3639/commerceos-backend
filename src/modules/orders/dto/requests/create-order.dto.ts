@@ -35,6 +35,14 @@ export class CreateOrderDto {
   customerId!: string;
 
   @ApiPropertyOptional({
+    example: 'cmabc123reservation',
+    description: 'Active stock reservation created for this checkout.',
+  })
+  @IsOptional()
+  @IsString()
+  reservationId?: string;
+
+  @ApiPropertyOptional({
     example: 'WELCOME10',
     description:
       'Optional promo code. Discount amount is always calculated by the backend.',

@@ -39,17 +39,29 @@ export class UpdateProductService {
         description: true,
         purchasePrice: true,
         sellingPrice: true,
+        stock: true,
         status: true,
         isFeatured: true,
         categoryId: true,
         brandId: true,
         sizeGuideId: true,
         productDiscount: true,
+        variants: {
+          where: { isActive: true, deletedAt: null },
+          select: { id: true },
+          take: 1,
+        },
       },
     });
 
     if (!product) {
       throw new NotFoundException('Product not found');
+    }
+
+    if (dto.stock !== undefined && product.variants.length > 0) {
+      throw new BadRequestException(
+        'Product-level stock cannot be changed while active variants exist. Update variant stock instead.',
+      );
     }
 
     if (dto.categoryId !== undefined) {
@@ -125,6 +137,7 @@ export class UpdateProductService {
           ...(dto.sellingPrice !== undefined && {
             sellingPrice: dto.sellingPrice,
           }),
+          ...(dto.stock !== undefined && { stock: dto.stock }),
           ...(dto.categoryId !== undefined && { categoryId: dto.categoryId }),
           ...(dto.brandId !== undefined && { brandId: dto.brandId }),
           ...(dto.sizeGuideId !== undefined && {
@@ -197,6 +210,7 @@ export class UpdateProductService {
         description: product.description,
         purchasePrice: product.purchasePrice,
         sellingPrice: product.sellingPrice,
+        stock: product.stock,
         status: product.status,
         isFeatured: product.isFeatured,
         categoryId: product.categoryId,
@@ -210,6 +224,7 @@ export class UpdateProductService {
         description: updatedProduct.description,
         purchasePrice: updatedProduct.purchasePrice,
         sellingPrice: updatedProduct.sellingPrice,
+        stock: dto.stock ?? product.stock,
         status: updatedProduct.status,
         isFeatured: dto.isFeatured ?? product.isFeatured,
         categoryId: updatedProduct.categoryId,

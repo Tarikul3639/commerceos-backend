@@ -67,6 +67,10 @@ export class AdminProductDetailResponseDto {
   @ApiProperty({ type: String, nullable: true }) description!: string | null;
   @ApiProperty() purchasePrice!: string;
   @ApiProperty() sellingPrice!: string;
+  @ApiProperty({
+    description: 'Inventory quantity for products without variants',
+  })
+  stock!: number;
   @ApiPropertyOptional({ type: ProductDiscountResponseDto, nullable: true })
   productDiscount!: ProductDiscountResponseDto | null;
   @ApiProperty({ enum: ProductStatus, enumName: 'ProductStatus' })

@@ -24,6 +24,13 @@ const editableStatuses: OrderStatus[] = [
   OrderStatus.DELIVERED,
 ];
 
+const fulfillmentStatuses: OrderStatus[] = [
+  OrderStatus.CONFIRMED,
+  OrderStatus.PROCESSING,
+  OrderStatus.SHIPPED,
+  OrderStatus.DELIVERED,
+];
+
 @Injectable()
 export class UpdateOrderStatusService {
   constructor(
@@ -45,10 +52,36 @@ export class UpdateOrderStatusService {
         async (tx) => {
           const order = await tx.order.findUnique({
             where: { id: orderId },
+            include: {
+              payments: {
+                where: { type: 'PAYMENT' },
+                select: {
+                  status: true,
+                  provider: true,
+                  method: true,
+                },
+                orderBy: { createdAt: 'desc' },
+              },
+            },
           });
 
           if (!order) {
             throw new NotFoundException('Order not found');
+          }
+
+          const isMovingIntoFulfillment = fulfillmentStatuses.includes(
+            updateOrderStatusDto.status,
+          );
+          const hasPaidPayment = order.paymentStatus === 'PAID';
+          const isCashOnDelivery = order.payments.some(
+            (payment) =>
+              payment.provider === 'MANUAL' && payment.method === 'CASH',
+          );
+
+          if (isMovingIntoFulfillment && !hasPaidPayment && !isCashOnDelivery) {
+            throw new BadRequestException(
+              'Online payment must be completed before confirming or processing this order',
+            );
           }
 
           if (

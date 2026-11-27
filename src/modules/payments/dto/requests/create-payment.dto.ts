@@ -33,6 +33,14 @@ export class CreatePaymentDto {
   @IsNumberString()
   amount!: string;
 
+  @ApiPropertyOptional({
+    example: '2f0a2d50-ef62-4d63-b5bd-4e3c8b7a8dd0',
+    description: 'Active stock reservation associated with this checkout.',
+  })
+  @IsOptional()
+  @IsString()
+  reservationId?: string;
+
   @ApiPropertyOptional({ example: 'checkout-2f0a2d50' })
   @IsOptional()
   @IsString()

@@ -1,0 +1,41 @@
+import {
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Permissions } from '../../../common/decorators/permissions.decorator.js';
+import { PermissionsGuard } from '../../../common/guards/permissions.guard.js';
+import { UserJwtAuthGuard } from '../../../common/guards/user-jwt-auth.guard.js';
+import { Permission } from '../../../infrastructure/database/generated/prisma/enums.js';
+import { StockReservationQueryDto } from '../dto/requests/stock-reservation-query.dto.js';
+import { AdminStockReservationService } from '../services/admin-stock-reservation.service.js';
+
+@ApiTags('Admin Stock Reservations')
+@ApiBearerAuth()
+@Controller('stock-reservations')
+@UseGuards(UserJwtAuthGuard, PermissionsGuard)
+export class AdminStockReservationController {
+  constructor(private readonly adminStockReservationService: AdminStockReservationService) {}
+
+  @Get()
+  @Permissions(Permission.STOCK_READ)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Get stock reservations' })
+  findAll(@Query() query: StockReservationQueryDto) {
+    return this.adminStockReservationService.getAll(query);
+  }
+
+  @Post(':id/release')
+  @Permissions(Permission.STOCK_UPDATE)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Release an active stock reservation' })
+  release(@Param('id') id: string) {
+    return this.adminStockReservationService.release(id);
+  }
+}

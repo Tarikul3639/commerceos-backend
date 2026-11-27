@@ -17,6 +17,8 @@ import { CreateOrderDto } from '../dto/requests/create-order.dto.js';
 import { CustomerOrderQueryDto } from '../dto/requests/customer-order-query.dto.js';
 import { CreateOrderService } from '../services/create-order.service.js';
 import { GetCustomerOrdersService } from '../services/get-customer-orders.service.js';
+import { StockReservationService } from '../../stock-reservations/services/stock-reservation.service.js';
+import { StockReservationReleaseService } from '../../stock-reservations/services/stock-reservation-release.service.js';
 
 @ApiTags('Storefront Orders')
 @ApiBearerAuth()
@@ -26,6 +28,8 @@ export class StorefrontOrderController {
   constructor(
     private readonly createOrderService: CreateOrderService,
     private readonly getCustomerOrdersService: GetCustomerOrdersService,
+    private readonly stockReservationService: StockReservationService,
+    private readonly stockReservationReleaseService: StockReservationReleaseService,
   ) {}
 
   @Post()

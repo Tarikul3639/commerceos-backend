@@ -22,9 +22,10 @@ import { GetOrdersService } from './services/get-orders.service.js';
 import { GetCustomerOrdersService } from './services/get-customer-orders.service.js';
 import { GetPublicOrderTrackingService } from './services/get-public-order-tracking.service.js';
 import { UpdateOrderStatusService } from './services/update-order-status.service.js';
+import { StockReservationModule } from '../stock-reservations/stock-reservation.module.js';
 
 @Module({
-  imports: [PassportModule],
+  imports: [PassportModule, StockReservationModule],
   controllers: [
     OrderController,
     OrderReturnController,
