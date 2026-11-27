@@ -337,6 +337,13 @@ export class CreateOrderService {
       total: order.total.toString(),
       paymentStatus: order.paymentStatus,
       status: order.status,
+      shippingRecipientName: order.shippingRecipientName,
+      shippingPhone: order.shippingPhone,
+      shippingAddressLine: order.shippingAddressLine,
+      shippingArea: order.shippingArea,
+      shippingDistrictCity: order.shippingDistrictCity,
+      shippingPostalCode: order.shippingPostalCode,
+      shippingCountry: order.shippingCountry,
       customer: {
         id: order.customer.id,
         name: order.customer.name,

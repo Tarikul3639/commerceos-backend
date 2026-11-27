@@ -8,24 +8,21 @@ import {
 import {
   Prisma,
   OrderStatus,
-} from '../../../infrastructure/database/generated/prisma/client.js';
-import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
-import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
-import {
   ActivityModule,
   ActivityType,
 } from '../../../infrastructure/database/generated/prisma/client.js';
+import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
+import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
 
 import { UpdateOrderStatusDto } from '../dto/requests/update-order-status.dto.js';
 
-const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {
-  [OrderStatus.PENDING]: [OrderStatus.CONFIRMED],
-  [OrderStatus.CONFIRMED]: [OrderStatus.PROCESSING],
-  [OrderStatus.PROCESSING]: [OrderStatus.SHIPPED],
-  [OrderStatus.SHIPPED]: [OrderStatus.DELIVERED],
-  [OrderStatus.DELIVERED]: [],
-  [OrderStatus.CANCELLED]: [],
-};
+const editableStatuses: OrderStatus[] = [
+  OrderStatus.PENDING,
+  OrderStatus.CONFIRMED,
+  OrderStatus.PROCESSING,
+  OrderStatus.SHIPPED,
+  OrderStatus.DELIVERED,
+];
 
 @Injectable()
 export class UpdateOrderStatusService {
@@ -35,7 +32,8 @@ export class UpdateOrderStatusService {
   ) {}
 
   /**
-   * Apply a valid order transition conditionally and audit the acting staff member.
+   * Correct an order's fulfilment stage and audit the acting staff member.
+   * Cancellation remains a separate stock-aware operation and is not reversible here.
    */
   async execute(
     orderId: string,
@@ -54,12 +52,17 @@ export class UpdateOrderStatusService {
           }
 
           if (
-            !allowedTransitions[order.status].includes(
-              updateOrderStatusDto.status,
-            )
+            !editableStatuses.includes(order.status) ||
+            !editableStatuses.includes(updateOrderStatusDto.status)
           ) {
             throw new BadRequestException(
-              `Order cannot transition from ${order.status} to ${updateOrderStatusDto.status}`,
+              'Cancelled orders cannot be changed through order status updates',
+            );
+          }
+
+          if (order.status === updateOrderStatusDto.status) {
+            throw new BadRequestException(
+              'Order is already at the selected status',
             );
           }
 
@@ -83,17 +86,26 @@ export class UpdateOrderStatusService {
             where: { id: orderId },
           });
 
+          const reason = updateOrderStatusDto.reason?.trim();
           await this.createActivityLogService.execute(
             {
               type: ActivityType.STATUS_CHANGE,
               module: ActivityModule.ORDER,
               action: 'UPDATE_ORDER_STATUS',
-              description: `Order ${orderId} status changed from ${order.status} to ${updatedOrder.status}`,
+              description: [
+                `Order ${orderId} status changed from ${order.status} to ${updatedOrder.status}`,
+                reason ? `Reason: ${reason}` : undefined,
+              ]
+                .filter(Boolean)
+                .join('. '),
               entityType: 'Order',
               entityId: orderId,
               userId,
               oldValue: { status: order.status },
-              newValue: { status: updatedOrder.status },
+              newValue: {
+                status: updatedOrder.status,
+                ...(reason ? { reason } : {}),
+              },
             },
             tx,
           );
