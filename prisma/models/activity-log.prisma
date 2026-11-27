@@ -1,0 +1,94 @@
+/**
+ * ============================================================
+ * ACTIVITY LOG & AUDIT
+ * ============================================================
+ */
+
+enum ActivityType {
+  CREATE
+  UPDATE
+  DELETE
+
+  LOGIN
+  LOGOUT
+  PASSWORD_CHANGE
+
+  STATUS_CHANGE
+
+  APPROVE
+  REJECT
+  COMPLETE
+  CANCEL
+
+  OTHER
+}
+
+enum ActivityModule {
+  AUTH
+  USER
+  ROLE
+  PERMISSION
+
+  PRODUCT
+  CATEGORY
+  BRAND
+  SUPPLIER
+  WAREHOUSE
+  INVENTORY
+  PURCHASE
+  STOCK_TRANSFER
+  STOCK_MOVEMENT
+  DISCOUNT
+
+  CUSTOMER
+  CART
+  ORDER
+  PAYMENT
+  ORDER_RETURN
+  PURCHASE_RETURN
+
+  EMPLOYEE
+  SETTINGS
+  NOTIFICATION
+
+  OTHER
+}
+
+model ActivityLog {
+  id String @id @default(uuid())
+
+  type   ActivityType
+  module ActivityModule
+
+  action String
+
+  description String?
+
+  // Which entity the activity has occurred on, its type and id
+  entityType String?
+  entityId   String?
+
+  // Old value before the change
+  oldValue Json?
+
+  // New value after the change
+  newValue Json?
+
+  // Metadata about the activity
+  ipAddress String?
+  userAgent String?
+
+  userId String?
+
+  // The user who performed the activity
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([module])
+  @@index([type])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("activity_logs")
+}

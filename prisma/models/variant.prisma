@@ -39,8 +39,9 @@ model ProductVariant {
   isActive  Boolean   @default(true)
   deletedAt DateTime?
 
-  cartItems  CartItem[]
-  orderItems OrderItem[]
+  cartItems             CartItem[]
+  orderItems            OrderItem[]
+  stockReservationItems StockReservationItem[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

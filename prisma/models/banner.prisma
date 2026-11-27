@@ -1,0 +1,83 @@
+/**
+ * ============================================================
+ * STOREFRONT BANNERS
+ * ============================================================
+ */
+
+enum BannerType {
+  PROMOTION
+  OFFER
+  PRODUCT
+  CATEGORY
+  CUSTOM
+}
+
+enum BannerPosition {
+  HOME_TOP
+  HOME_MIDDLE
+  HOME_BOTTOM
+
+  CATEGORY_TOP
+  CATEGORY_MIDDLE
+
+  SHOP_TOP
+  SHOP_MIDDLE
+
+  PRODUCT_TOP
+  PRODUCT_MIDDLE
+
+  BRAND_TOP
+
+  CART_TOP
+  WISHLIST_TOP
+  SEARCH_TOP
+}
+
+model Banner {
+  id String @id @default(uuid())
+
+  // Internal name used to identify the banner in the admin dashboard.
+  title String?
+
+  // Legacy primary image fields retained for compatibility with older storefront clients.
+  imageUrl      String
+  imagePublicId String
+
+  // Legacy mobile fields are deprecated; new banners use one responsive image set.
+  mobileImageUrl      String?
+  mobileImagePublicId String?
+
+  type     BannerType
+  position BannerPosition
+
+  // Redirect URL when banner is clicked
+  link String?
+
+  // Indicates whether the link should open in a new tab
+  openInNewTab Boolean @default(false)
+
+  // Controls display order
+  sortOrder Int @default(0)
+
+  isActive Boolean @default(true)
+
+  // Banner visibility period
+  startAt DateTime?
+  endAt   DateTime?
+
+  createdById String?
+  updatedById String?
+
+  createdBy User? @relation("BannerCreatedBy", fields: [createdById], references: [id])
+  updatedBy User? @relation("BannerUpdatedBy", fields: [updatedById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([type])
+  @@index([position, sortOrder])
+  @@index([isActive])
+  @@index([createdById])
+  @@index([updatedById])
+  @@map("banners")
+}

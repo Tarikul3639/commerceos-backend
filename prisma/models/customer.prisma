@@ -48,6 +48,7 @@ model Customer {
   emailVerificationTokens CustomerEmailVerificationToken[]
 
   orders            Order[]
+  stockReservations StockReservation[]
   discountUsages    DiscountUsage[]
   eligibleDiscounts DiscountCustomer[]
   cart              Cart?

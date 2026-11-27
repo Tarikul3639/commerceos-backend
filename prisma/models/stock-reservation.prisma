@@ -1,0 +1,59 @@
+/**
+ * ============================================================
+ * STOCK RESERVATION MODELS
+ * ============================================================
+ */
+
+enum StockReservationStatus {
+  ACTIVE
+  CONSUMED
+  EXPIRED
+  RELEASED
+}
+
+model StockReservation {
+  id         String                 @id @default(uuid())
+  status     StockReservationStatus @default(ACTIVE)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  releasedAt DateTime?
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  items StockReservationItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, expiresAt])
+  @@index([customerId, createdAt])
+  @@map("stock_reservations")
+}
+
+model StockReservationItem {
+  id String @id @default(uuid())
+
+  quantity       Int
+  productName    String
+  unitPrice      Decimal
+  variantSku     String?
+  variantOptions Json?
+
+  reservationId String
+  reservation   StockReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([reservationId])
+  @@index([productId])
+  @@index([variantId])
+  @@map("stock_reservation_items")
+}

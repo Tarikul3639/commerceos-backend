@@ -1,0 +1,71 @@
+/**
+ * ============================================================
+ * SYSTEM SETTINGS
+ * ============================================================
+ */
+
+model AnnouncementSettings {
+  id String @id @default("default")
+
+  message  String  @default("Free delivery on orders over $50")
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("announcement_settings")
+}
+
+model NotificationPreferences {
+  id String @id @default("default")
+
+  ordersInApp    Boolean @default(true)
+  ordersEmail    Boolean @default(true)
+  returnsInApp   Boolean @default(true)
+  returnsEmail   Boolean @default(true)
+  inventoryInApp Boolean @default(true)
+  inventoryEmail Boolean @default(true)
+  paymentsInApp  Boolean @default(true)
+  paymentsEmail  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("notification_preferences")
+}
+
+model SecuritySettings {
+  id String @id @default("default")
+
+  accessTokenLifetimeMinutes    Int @default(15)
+  refreshTokenLifetimeDays      Int @default(7)
+  rememberMeRefreshLifetimeDays Int @default(30)
+  minimumPasswordLength         Int @default(8)
+  maximumFailedLoginAttempts    Int @default(5)
+  accountLockoutDurationMinutes Int @default(15)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("security_settings")
+}
+
+model Settings {
+  id String @id @default(uuid())
+
+  companyName    String
+  companyEmail   String
+  companyPhone   String
+  companyAddress String
+
+  logo    String?
+  favicon String?
+
+  currency String @default("BDT")
+  timezone String @default("Asia/Dhaka")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
