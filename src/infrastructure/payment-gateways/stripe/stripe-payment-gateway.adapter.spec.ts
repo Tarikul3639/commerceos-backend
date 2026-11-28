@@ -4,6 +4,47 @@ import { StripeClient } from './stripe.client.js';
 import { StripePaymentGatewayAdapter } from './stripe-payment-gateway.adapter.js';
 
 describe('StripePaymentGatewayAdapter', () => {
+  it('uses a Stripe-compatible coupon name when a checkout discount is applied', async () => {
+    const createSession = vi.fn().mockResolvedValue({
+      id: 'cs_test_discount',
+      url: 'https://checkout.stripe.test/session',
+    });
+    const createCoupon = vi.fn().mockResolvedValue({ id: 'coupon_test_123' });
+    const stripeClient = {
+      getClient: () => ({
+        coupons: { create: createCoupon },
+        checkout: { sessions: { create: createSession } },
+      }),
+    } as unknown as StripeClient;
+    const adapter = new StripePaymentGatewayAdapter(stripeClient);
+
+    await adapter.createStorefrontCheckoutSession({
+      checkoutId: 'checkout-12345678-1234-1234-1234-1234567890ab',
+      checkoutNumber: 'checkout-12345678-1234-1234-1234-1234567890ab',
+      customerEmail: 'customer@example.com',
+      lineItems: [{ name: 'Test Product', quantity: 1, unitPrice: '100.00' }],
+      discountAmount: '10.00',
+      shippingFee: '0',
+      taxAmount: '0',
+      currency: 'BDT',
+      successUrl: 'https://store.example/checkout/success',
+      cancelUrl: 'https://store.example/checkout/cancel',
+      idempotencyKey: 'commerceos-checkout-test',
+    });
+
+    expect(createCoupon).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Checkout discount' }),
+      expect.any(Object),
+    );
+    const couponParams = createCoupon.mock.calls[0]?.[0] as
+      Stripe.CouponCreateParams | undefined;
+    expect(couponParams?.name?.length).toBeLessThanOrEqual(40);
+    expect(createSession).toHaveBeenCalledWith(
+      expect.objectContaining({ discounts: [{ coupon: 'coupon_test_123' }] }),
+      expect.any(Object),
+    );
+  });
+
   it('passes the customer email and product images to the hosted Checkout Session', async () => {
     const create = vi.fn().mockResolvedValue({
       id: 'cs_test_123',

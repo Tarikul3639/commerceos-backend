@@ -65,7 +65,8 @@ export class StripePaymentGatewayAdapter implements PaymentStrategy {
           amount_off: toMinorUnits(input.discountAmount),
           currency: input.currency.toLowerCase(),
           duration: 'once',
-          name: `Discount · Checkout ${input.checkoutNumber}`,
+          // Stripe limits coupon names to 40 characters; do not append the UUID checkout number.
+          name: 'Checkout discount',
         },
         { idempotencyKey: `commerceos-checkout-coupon-${input.checkoutId}` },
       );
