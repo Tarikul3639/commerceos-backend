@@ -4,6 +4,7 @@ import { WishlistController } from './controllers/wishlist.controller.js';
 import { AddWishlistItemService } from './services/add-wishlist-item.service.js';
 import { ClearWishlistService } from './services/clear-wishlist.service.js';
 import { GetAdminWishlistsService } from './services/get-admin-wishlists.service.js';
+import { GetWishlistsSummaryService } from './services/get-wishlists-summary.service.js';
 import { GetWishlistService } from './services/get-wishlist.service.js';
 import { RemoveWishlistItemService } from './services/remove-wishlist-item.service.js';
 
@@ -15,6 +16,7 @@ import { RemoveWishlistItemService } from './services/remove-wishlist-item.servi
     RemoveWishlistItemService,
     ClearWishlistService,
     GetAdminWishlistsService,
+    GetWishlistsSummaryService,
   ],
 })
 export class WishlistModule {}

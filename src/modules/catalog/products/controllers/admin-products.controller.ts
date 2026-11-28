@@ -36,6 +36,7 @@ import { GetAdminProductDetailsService } from '../services/admin/get-admin-produ
 import { GetAdminProductsService } from '../services/admin/get-admin-products.service.js';
 import { RestoreProductService } from '../services/admin/restore-product.service.js';
 import { UpdateProductService } from '../services/admin/update-product.service.js';
+import { GetProductsSummaryService } from '../services/get-products-summary.service.js';
 
 @ApiTags('Admin - Products')
 @Controller('admin/products')
@@ -48,6 +49,7 @@ export class AdminProductsController {
     private readonly updateProductService: UpdateProductService,
     private readonly deleteProductService: DeleteProductService,
     private readonly restoreProductService: RestoreProductService,
+    private readonly getProductsSummaryService: GetProductsSummaryService,
   ) {}
 
   @Post()
@@ -70,6 +72,11 @@ export class AdminProductsController {
   ): Promise<AdminProductListResponseDto> {
     return this.getAdminProductsService.execute(query);
   }
+
+  @Get('summary')
+  @Permissions(Permission.PRODUCT_READ)
+  @ApiOperation({ summary: 'Get full product summary' })
+  getSummary() { return this.getProductsSummaryService.getProducts(); }
 
   @Get(':productId/details')
   @Permissions(Permission.PRODUCT_READ)

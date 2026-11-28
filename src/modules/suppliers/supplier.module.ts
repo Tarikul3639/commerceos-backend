@@ -6,6 +6,7 @@ import { CreateSupplierService } from './services/create-supplier.service.js';
 import { DeleteSupplierService } from './services/delete-supplier.service.js';
 import { GetSupplierService } from './services/get-supplier.service.js';
 import { GetSuppliersService } from './services/get-suppliers.service.js';
+import { GetSuppliersSummaryService } from './services/get-suppliers-summary.service.js';
 import { UpdateSupplierService } from './services/update-supplier.service.js';
 
 @Module({
@@ -15,6 +16,7 @@ import { UpdateSupplierService } from './services/update-supplier.service.js';
     CreateSupplierService,
     GetSupplierService,
     GetSuppliersService,
+    GetSuppliersSummaryService,
     UpdateSupplierService,
     DeleteSupplierService,
   ],

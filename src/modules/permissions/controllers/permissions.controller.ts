@@ -29,6 +29,7 @@ import { UserJwtAuthGuard } from '../../../common/guards/user-jwt-auth.guard.js'
 
 import { GetPermissionsService } from '../services/get-permissions.service.js';
 import { GetRolesPermissionsService } from '../services/get-roles-permissions.service.js';
+import { GetPermissionsSummaryService } from '../services/get-permissions-summary.service.js';
 import { UpdateRolePermissionsService } from '../services/update-role-permissions.service.js';
 
 import { RolePermissionsResponseDto } from '../dto/responses/role-permissions.response.dto.js';
@@ -42,6 +43,7 @@ export class PermissionsController {
   constructor(
     private readonly getPermissionsService: GetPermissionsService,
     private readonly getRolesPermissionsService: GetRolesPermissionsService,
+    private readonly getPermissionsSummaryService: GetPermissionsSummaryService,
     private readonly updateRolePermissionsService: UpdateRolePermissionsService,
   ) {}
 
@@ -73,6 +75,11 @@ export class PermissionsController {
   ) {
     return this.getPermissionsService.getMyPermissions(req.user.role);
   }
+
+  @Get('summary')
+  @Permissions(Permission.PERMISSION_READ)
+  @ApiOperation({ summary: 'Get full permission assignment summary' })
+  getSummary() { return this.getPermissionsSummaryService.getPermissions(); }
 
   @Get('roles')
   @Permissions(Permission.PERMISSION_READ)

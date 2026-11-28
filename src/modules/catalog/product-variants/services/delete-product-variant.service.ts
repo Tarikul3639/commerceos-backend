@@ -29,6 +29,9 @@ export class DeleteProductVariantService {
         include: {
           cartItems: { select: { id: true } },
           orderItems: { select: { id: true } },
+          stockReservationItems: {
+            select: { id: true, reservation: { select: { status: true } } },
+          },
         },
       });
       if (!variant) throw new NotFoundException('Product variant not found');
@@ -38,10 +41,35 @@ export class DeleteProductVariantService {
           'Adjust variant stock to zero before deleting this variant',
         );
       }
-      if (variant.cartItems.length > 0 || variant.orderItems.length > 0) {
+      if (variant.orderItems.length > 0) {
+        throw new BadRequestException({
+          code: 'VARIANT_ORDER_HISTORY_LOCKED',
+          message:
+            'This variant is linked to an existing order. Permanently deleting it would affect order history. Deactivate it instead to prevent future purchases while keeping existing order records intact.',
+        });
+      }
+
+      // Active reservations may still need this variant to restore reserved stock.
+      const hasActiveReservation = variant.stockReservationItems.some(
+        (item) => item.reservation.status === 'ACTIVE',
+      );
+      if (hasActiveReservation) {
         throw new BadRequestException(
-          'Variants referenced by carts or order history cannot be deleted; deactivate the variant instead',
+          'This variant has an active stock reservation and cannot be deleted yet',
         );
+      }
+
+      // Cart contents are disposable; remove them before deleting the referenced variant.
+      if (variant.cartItems.length > 0) {
+        await tx.cartItem.deleteMany({ where: { variantId: variant.id } });
+      }
+
+      // Keep reservation snapshots while removing their restrictive variant foreign key.
+      if (variant.stockReservationItems.length > 0) {
+        await tx.stockReservationItem.updateMany({
+          where: { variantId: variant.id },
+          data: { variantId: null },
+        });
       }
 
       await tx.productVariant.delete({ where: { id: variant.id } });

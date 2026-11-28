@@ -30,6 +30,7 @@ import { CreateOrderReturnService } from '../services/create-order-return.servic
 import { DecideOrderReturnService } from '../services/decide-order-return.service.js';
 import { GetOrderReturnService } from '../services/get-order-return.service.js';
 import { GetOrderReturnsService } from '../services/get-order-returns.service.js';
+import { GetOrderReturnsSummaryService } from '../services/get-order-returns-summary.service.js';
 
 @ApiTags('Order Returns')
 @ApiBearerAuth()
@@ -40,6 +41,7 @@ export class OrderReturnController {
     private readonly createOrderReturnService: CreateOrderReturnService,
     private readonly getOrderReturnService: GetOrderReturnService,
     private readonly getOrderReturnsService: GetOrderReturnsService,
+    private readonly getOrderReturnsSummaryService: GetOrderReturnsSummaryService,
     private readonly decideOrderReturnService: DecideOrderReturnService,
   ) {}
 
@@ -66,6 +68,11 @@ export class OrderReturnController {
   async findAll(@Query() query: OrderReturnQueryDto) {
     return this.getOrderReturnsService.execute(query);
   }
+
+  @Get('summary')
+  @Permissions(Permission.ORDER_READ)
+  @ApiOperation({ summary: 'Get full order return summary' })
+  getSummary() { return this.getOrderReturnsSummaryService.getOrderReturns(); }
 
   @Get(':id')
   @Permissions(Permission.ORDER_READ)

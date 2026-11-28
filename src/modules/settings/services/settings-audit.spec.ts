@@ -29,6 +29,37 @@ function setup(tx: Record<string, unknown>) {
 }
 
 describe('Admin settings and size-guide audit transactions', () => {
+  it('returns payment gateways ordered by display name with stable tie-breakers', async () => {
+    const gateway = {
+      id: 'gateway-1',
+      provider: 'STRIPE',
+      displayName: 'Stripe',
+      isEnabled: true,
+      mode: 'TEST',
+      settings: {},
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const findMany = vi.fn().mockResolvedValue([gateway]);
+    const prisma = {
+      paymentGateway: { findMany },
+    } as unknown as PrismaService;
+    const service = new PaymentGatewayService(
+      prisma,
+      {} as CreateActivityLogService,
+    );
+
+    await service.findAll();
+
+    expect(findMany).toHaveBeenCalledWith({
+      orderBy: [
+        { displayName: 'asc' },
+        { provider: 'asc' },
+        { id: 'asc' },
+      ],
+    });
+  });
+
   it('writes General Settings and actor audit data in the same transaction', async () => {
     const previous = { id: 'settings-1', companyName: 'Old store' };
     const saved = {

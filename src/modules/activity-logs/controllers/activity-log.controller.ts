@@ -9,6 +9,7 @@ import { PermissionsGuard } from '../../../common/guards/permissions.guard.js';
 import { ActivityLogQueryDto } from '../dto/requests/activity-log-query.dto.js';
 import { GetActivityLogService } from '../services/get-activity-log.service.js';
 import { GetActivityLogsService } from '../services/get-activity-logs.service.js';
+import { GetActivityLogsSummaryService } from '../services/get-activity-logs-summary.service.js';
 
 @ApiTags('Activity Logs')
 @ApiBearerAuth()
@@ -19,6 +20,7 @@ export class ActivityLogController {
   constructor(
     private readonly getActivityLogService: GetActivityLogService,
     private readonly getActivityLogsService: GetActivityLogsService,
+    private readonly getActivityLogsSummaryService: GetActivityLogsSummaryService,
   ) {}
 
   @Get()
@@ -28,6 +30,10 @@ export class ActivityLogController {
   findAll(@Query() query: ActivityLogQueryDto) {
     return this.getActivityLogsService.execute(query);
   }
+
+  @Get('summary')
+  @ApiOperation({ summary: 'Get full activity log summary' })
+  getSummary() { return this.getActivityLogsSummaryService.getActivityLogs(); }
 
   @Get(':id')
   @ApiOperation({

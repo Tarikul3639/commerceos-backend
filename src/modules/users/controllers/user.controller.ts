@@ -24,6 +24,8 @@ import { CreateUserService } from '../services/create-user.service.js';
 import { DeleteUserService } from '../services/delete-user.service.js';
 import { GetUserService } from '../services/get-user.service.js';
 import { GetUsersService } from '../services/get-users.service.js';
+import { GetUsersSummaryService } from '../services/get-users-summary.service.js';
+import { GetEmployeesSummaryService } from '../services/get-employees-summary.service.js';
 import { RestoreUserService } from '../services/restore-user.service.js';
 import { UpdateUserService } from '../services/update-user.service.js';
 import { UpdateUserStatusService } from '../services/update-user-status.service.js';
@@ -46,6 +48,8 @@ export class UserController {
   constructor(
     private readonly createUserService: CreateUserService,
     private readonly getUsersService: GetUsersService,
+    private readonly getUsersSummaryService: GetUsersSummaryService,
+    private readonly getEmployeesSummaryService: GetEmployeesSummaryService,
     private readonly getUserService: GetUserService,
     private readonly updateUserService: UpdateUserService,
     private readonly updateUserStatusService: UpdateUserStatusService,
@@ -103,6 +107,16 @@ export class UserController {
   ) {
     return this.getUsersService.execute(query, requesterRole);
   }
+
+  @Get('summary')
+  @Permissions(Permission.USER_READ)
+  @ApiOperation({ summary: 'Get full user summary' })
+  getSummary() { return this.getUsersSummaryService.getUsers(); }
+
+  @Get('employees/summary')
+  @Permissions(Permission.USER_READ)
+  @ApiOperation({ summary: 'Get full employee summary' })
+  getEmployeesSummary() { return this.getEmployeesSummaryService.getEmployees(); }
 
   @Get(':id')
   @Permissions(Permission.USER_READ)

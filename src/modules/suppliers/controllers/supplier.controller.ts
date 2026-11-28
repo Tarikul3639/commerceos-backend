@@ -37,6 +37,7 @@ import { CreateSupplierService } from '../services/create-supplier.service.js';
 import { DeleteSupplierService } from '../services/delete-supplier.service.js';
 import { GetSupplierService } from '../services/get-supplier.service.js';
 import { GetSuppliersService } from '../services/get-suppliers.service.js';
+import { GetSuppliersSummaryService } from '../services/get-suppliers-summary.service.js';
 import { UpdateSupplierService } from '../services/update-supplier.service.js';
 
 @ApiTags('Suppliers')
@@ -47,6 +48,7 @@ export class SupplierController {
     private readonly createSupplierService: CreateSupplierService,
     private readonly getSupplierService: GetSupplierService,
     private readonly getSuppliersService: GetSuppliersService,
+    private readonly getSuppliersSummaryService: GetSuppliersSummaryService,
     private readonly updateSupplierService: UpdateSupplierService,
     private readonly deleteSupplierService: DeleteSupplierService,
   ) {}
@@ -77,6 +79,11 @@ export class SupplierController {
   async findAll(@Query() query: SupplierQueryDto) {
     return this.getSuppliersService.execute(query);
   }
+
+  @Get('summary')
+  @Permissions(Permission.SUPPLIER_READ)
+  @ApiOperation({ summary: 'Get full supplier summary' })
+  getSummary() { return this.getSuppliersSummaryService.getSuppliers(); }
 
   @Get(':id')
   @Permissions(Permission.SUPPLIER_READ)

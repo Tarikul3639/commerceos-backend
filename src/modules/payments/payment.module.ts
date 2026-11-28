@@ -7,6 +7,7 @@ import { CreateRefundService } from './services/create-refund.service.js';
 import { GetPaymentService } from './services/get-payment.service.js';
 import { GetPaymentsService } from './services/get-payments.service.js';
 import { UpdatePaymentStatusService } from './services/update-payment-status.service.js';
+import { GetPaymentsSummaryService } from './services/get-payments-summary.service.js';
 
 @Module({
   controllers: [PaymentController, RefundController],
@@ -17,6 +18,7 @@ import { UpdatePaymentStatusService } from './services/update-payment-status.ser
     GetPaymentService,
     GetPaymentsService,
     UpdatePaymentStatusService,
+    GetPaymentsSummaryService,
   ],
   exports: [GetPaymentService, StripeClient, StripeStrategy],
 })

@@ -11,6 +11,7 @@ import { GetBannerService } from './services/get-banner.service.js';
 import { GetBannersService } from './services/get-banners.service.js';
 import { GetStorefrontBannersService } from './services/get-storefront-banners.service.js';
 import { UpdateBannerService } from './services/update-banner.service.js';
+import { GetBannersSummaryService } from './services/get-banners-summary.service.js';
 
 @Module({
   controllers: [BannerController],
@@ -22,6 +23,7 @@ import { UpdateBannerService } from './services/update-banner.service.js';
     GetStorefrontBannersService,
     UpdateBannerService,
     DeleteBannerService,
+    GetBannersSummaryService,
     UserJwtAuthGuard,
     PermissionsGuard,
   ],

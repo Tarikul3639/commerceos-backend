@@ -17,11 +17,13 @@ import { CreateOrderService } from './services/create-order.service.js';
 import { DecideOrderReturnService } from './services/decide-order-return.service.js';
 import { GetOrderReturnService } from './services/get-order-return.service.js';
 import { GetOrderReturnsService } from './services/get-order-returns.service.js';
+import { GetOrderReturnsSummaryService } from './services/get-order-returns-summary.service.js';
 import { GetOrderService } from './services/get-order.service.js';
 import { GetOrdersService } from './services/get-orders.service.js';
 import { GetCustomerOrdersService } from './services/get-customer-orders.service.js';
 import { GetPublicOrderTrackingService } from './services/get-public-order-tracking.service.js';
 import { UpdateOrderStatusService } from './services/update-order-status.service.js';
+import { GetOrdersSummaryService } from './services/get-orders-summary.service.js';
 import { StockReservationModule } from '../stock-reservations/stock-reservation.module.js';
 
 @Module({
@@ -43,12 +45,14 @@ import { StockReservationModule } from '../stock-reservations/stock-reservation.
     GetCustomerOrdersService,
     GetPublicOrderTrackingService,
     UpdateOrderStatusService,
+    GetOrdersSummaryService,
     CancelOrderService,
 
     // Order Return Services
     CreateOrderReturnService,
     GetOrderReturnService,
     GetOrderReturnsService,
+    GetOrderReturnsSummaryService,
     DecideOrderReturnService,
   ],
 

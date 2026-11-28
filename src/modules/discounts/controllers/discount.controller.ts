@@ -29,13 +29,17 @@ import { DiscountQueryDto } from '../dto/requests/discount-query.dto.js';
 import { DiscountResponseDto } from '../dto/responses/discount-response.dto.js';
 import { DiscountListResponseDto } from '../dto/responses/discount-list-response.dto.js';
 import { DiscountService } from '../services/discount.service.js';
+import { GetDiscountsSummaryService } from '../services/get-discounts-summary.service.js';
 
 @ApiTags('Discounts')
 @ApiBearerAuth()
 @Controller('discounts')
 @UseGuards(UserJwtAuthGuard, PermissionsGuard)
 export class DiscountController {
-  constructor(private readonly discounts: DiscountService) {}
+  constructor(
+    private readonly discounts: DiscountService,
+    private readonly getDiscountsSummaryService: GetDiscountsSummaryService,
+  ) {}
 
   @Post()
   @Permissions(Permission.DISCOUNT_CREATE)
@@ -50,6 +54,11 @@ export class DiscountController {
   list(@Query() query: DiscountQueryDto) {
     return this.discounts.list(query);
   }
+
+  @Get('summary')
+  @Permissions(Permission.DISCOUNT_READ)
+  @ApiOperation({ summary: 'Get full discount summary' })
+  getSummary() { return this.getDiscountsSummaryService.getDiscounts(); }
 
   @Get(':id')
   @Permissions(Permission.DISCOUNT_READ)

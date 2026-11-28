@@ -9,6 +9,7 @@ import { CreatePurchaseService } from './services/create-purchase.service.js';
 import { DeletePurchaseService } from './services/delete-purchase.service.js';
 import { GetPurchaseService } from './services/get-purchase.service.js';
 import { GetPurchasesService } from './services/get-purchases.service.js';
+import { GetPurchasesSummaryService } from './services/get-purchases-summary.service.js';
 import { ReceivePurchaseService } from './services/receive-purchase.service.js';
 import { UpdatePurchaseService } from './services/update-purchase.service.js';
 
@@ -20,6 +21,7 @@ import { UpdatePurchaseService } from './services/update-purchase.service.js';
     DeletePurchaseService,
     GetPurchaseService,
     GetPurchasesService,
+    GetPurchasesSummaryService,
     ReceivePurchaseService,
     UpdatePurchaseService,
     UserJwtAuthGuard,

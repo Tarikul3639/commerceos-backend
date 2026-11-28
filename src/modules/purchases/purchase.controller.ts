@@ -32,6 +32,7 @@ import { PurchaseResponseDto } from './dto/responses/purchase-response.dto.js';
 import { CreatePurchaseService } from './services/create-purchase.service.js';
 import { GetPurchaseService } from './services/get-purchase.service.js';
 import { GetPurchasesService } from './services/get-purchases.service.js';
+import { GetPurchasesSummaryService } from './services/get-purchases-summary.service.js';
 import { UpdatePurchaseService } from './services/update-purchase.service.js';
 import { ReceivePurchaseService } from './services/receive-purchase.service.js';
 import { CancelPurchaseService } from './services/cancel-purchase.service.js';
@@ -52,6 +53,7 @@ export class PurchaseController {
     private readonly createPurchaseService: CreatePurchaseService,
     private readonly getPurchaseService: GetPurchaseService,
     private readonly getPurchasesService: GetPurchasesService,
+    private readonly getPurchasesSummaryService: GetPurchasesSummaryService,
     private readonly updatePurchaseService: UpdatePurchaseService,
     private readonly receivePurchaseService: ReceivePurchaseService,
     private readonly cancelPurchaseService: CancelPurchaseService,
@@ -84,6 +86,12 @@ export class PurchaseController {
   async findAll(@Query() query: PurchaseQueryDto) {
     return this.getPurchasesService.execute(query);
   }
+
+  @Get('summary')
+  @UseGuards(UserJwtAuthGuard, PermissionsGuard)
+  @Permissions(Permission.PURCHASE_READ)
+  @ApiOperation({ summary: 'Get full purchase summary' })
+  getSummary() { return this.getPurchasesSummaryService.getPurchases(); }
 
   @Get(':id')
   @UseGuards(UserJwtAuthGuard, PermissionsGuard)

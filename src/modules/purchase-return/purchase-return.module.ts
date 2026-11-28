@@ -7,6 +7,7 @@ import { PurchaseReturnController } from './purchase-return.controller.js';
 import { CreatePurchaseReturnService } from './services/create-purchase-return.service.js';
 import { GetPurchaseReturnService } from './services/get-purchase-return.service.js';
 import { GetPurchaseReturnsService } from './services/get-purchase-returns.service.js';
+import { GetPurchaseReturnsSummaryService } from './services/get-purchase-returns-summary.service.js';
 import { PurchaseReturnActionsService } from './services/purchase-return-actions.service.js';
 
 @Module({
@@ -15,6 +16,7 @@ import { PurchaseReturnActionsService } from './services/purchase-return-actions
     CreatePurchaseReturnService,
     GetPurchaseReturnService,
     GetPurchaseReturnsService,
+    GetPurchaseReturnsSummaryService,
     PurchaseReturnActionsService,
     UserJwtAuthGuard,
     RolesGuard,

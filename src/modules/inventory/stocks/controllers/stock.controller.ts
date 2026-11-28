@@ -24,6 +24,7 @@ import {
 import { AdjustStockService } from '../services/adjust-stock.service.js';
 import { GetStockService } from '../services/get-stock.service.js';
 import { GetStocksService } from '../services/get-stocks.service.js';
+import { GetStockSummaryService } from '../services/get-stock-summary.service.js';
 
 @ApiTags('Stocks')
 @Controller('stocks')
@@ -33,6 +34,7 @@ export class StockController {
     private readonly adjustStockService: AdjustStockService,
     private readonly getStockService: GetStockService,
     private readonly getStocksService: GetStocksService,
+    private readonly getStockSummaryService: GetStockSummaryService,
   ) {}
 
   @Post('adjust')
@@ -63,6 +65,11 @@ export class StockController {
   async findAll(@Query() query: StockQueryDto): Promise<StockListResponseDto> {
     return this.getStocksService.execute(query);
   }
+
+  @Get('summary')
+  @Permissions(Permission.STOCK_READ)
+  @ApiOperation({ summary: 'Get full stock summary' })
+  getSummary() { return this.getStockSummaryService.getStock(); }
 
   @Get(':id')
   @Permissions(Permission.STOCK_READ)

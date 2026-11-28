@@ -43,6 +43,7 @@ import { GetBannerService } from '../services/get-banner.service.js';
 import { GetBannersService } from '../services/get-banners.service.js';
 import { GetStorefrontBannersService } from '../services/get-storefront-banners.service.js';
 import { UpdateBannerService } from '../services/update-banner.service.js';
+import { GetBannersSummaryService } from '../services/get-banners-summary.service.js';
 
 @ApiTags('Banners')
 @Controller('banners')
@@ -54,6 +55,7 @@ export class BannerController {
     private readonly getStorefrontBannersService: GetStorefrontBannersService,
     private readonly updateBannerService: UpdateBannerService,
     private readonly deleteBannerService: DeleteBannerService,
+    private readonly getBannersSummaryService: GetBannersSummaryService,
   ) {}
 
   // Create a new banner.
@@ -103,6 +105,12 @@ export class BannerController {
   ): Promise<BannerListResponseDto> {
     return this.getBannersService.execute(query);
   }
+
+  @Get('summary')
+  @UseGuards(UserJwtAuthGuard, PermissionsGuard)
+  @Permissions(Permission.BANNER_READ)
+  @ApiOperation({ summary: 'Get full banner summary' })
+  getSummary() { return this.getBannersSummaryService.getBanners(); }
 
   // Get a single banner by ID.
   @Get(':id')

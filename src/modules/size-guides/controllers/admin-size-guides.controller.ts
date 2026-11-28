@@ -32,6 +32,7 @@ import { GetSizeGuidesService } from '../services/get-size-guides.service.js';
 import { GetSizeGuideDetailsService } from '../services/get-size-guide-details.service.js';
 import { UpdateSizeGuideService } from '../services/update-size-guide.service.js';
 import { DeleteSizeGuideService } from '../services/delete-size-guide.service.js';
+import { GetSizeGuidesSummaryService } from '../services/get-size-guides-summary.service.js';
 
 @ApiTags('Admin Size Guides')
 @Controller('admin/size-guides')
@@ -43,6 +44,7 @@ export class AdminSizeGuidesController {
     private readonly getSizeGuideDetailsService: GetSizeGuideDetailsService,
     private readonly updateSizeGuideService: UpdateSizeGuideService,
     private readonly deleteSizeGuideService: DeleteSizeGuideService,
+    private readonly getSizeGuidesSummaryService: GetSizeGuidesSummaryService,
   ) {}
 
   /** Create a size guide */
@@ -67,6 +69,11 @@ export class AdminSizeGuidesController {
   getAll(@Query() query: SizeGuideQueryDto) {
     return this.getSizeGuidesService.execute(query);
   }
+
+  @Get('summary')
+  @Permissions(Permission.PRODUCT_READ)
+  @ApiOperation({ summary: 'Get full size guide summary' })
+  getSummary() { return this.getSizeGuidesSummaryService.getSizeGuides(); }
 
   /** Get size guide details */
   @Get(':id')

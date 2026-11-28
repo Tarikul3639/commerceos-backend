@@ -5,6 +5,7 @@ import { StorefrontStockReservationController } from './controllers/storefront-s
 import { StockReservationExpiryProcessor } from './processors/stock-reservation-expiry.processor.js';
 import { StockReservationExpiryService } from './services/stock-reservation-expiry.service.js';
 import { AdminStockReservationService } from './services/admin-stock-reservation.service.js';
+import { GetStockReservationsSummaryService } from './services/get-stock-reservations-summary.service.js';
 import { StockReservationReleaseService } from './services/stock-reservation-release.service.js';
 import { StockReservationService } from './services/stock-reservation.service.js';
 
@@ -16,6 +17,7 @@ import { StockReservationService } from './services/stock-reservation.service.js
   providers: [
     StockReservationService,
     AdminStockReservationService,
+    GetStockReservationsSummaryService,
     StockReservationReleaseService,
     StockReservationExpiryService,
     StockReservationExpiryProcessor,

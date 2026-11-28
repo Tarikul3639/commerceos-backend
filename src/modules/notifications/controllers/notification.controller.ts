@@ -21,6 +21,7 @@ import { NotificationQueryDto } from '../dto/requests/notification-query.dto.js'
 import { DeleteNotificationService } from '../services/delete-notification.service.js';
 import { GetNotificationService } from '../services/get-notification.service.js';
 import { GetNotificationsService } from '../services/get-notifications.service.js';
+import { GetNotificationsSummaryService } from '../services/get-notifications-summary.service.js';
 import { MarkAllNotificationsReadService } from '../services/mark-all-notifications-read.service.js';
 import { MarkNotificationReadService } from '../services/mark-notification-read.service.js';
 
@@ -32,6 +33,7 @@ export class NotificationController {
   constructor(
     private readonly getNotificationService: GetNotificationService,
     private readonly getNotificationsService: GetNotificationsService,
+    private readonly getNotificationsSummaryService: GetNotificationsSummaryService,
     private readonly markNotificationReadService: MarkNotificationReadService,
     private readonly markAllNotificationsReadService: MarkAllNotificationsReadService,
     private readonly deleteNotificationService: DeleteNotificationService,
@@ -48,6 +50,11 @@ export class NotificationController {
   ) {
     return this.getNotificationsService.execute(userId, query);
   }
+
+  @Get('summary')
+  @Permissions(Permission.NOTIFICATION_READ)
+  @ApiOperation({ summary: 'Get full notification summary' })
+  getSummary() { return this.getNotificationsSummaryService.getNotifications(); }
 
   @Get(':id')
   @Permissions(Permission.NOTIFICATION_READ)

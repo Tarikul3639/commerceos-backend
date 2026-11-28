@@ -11,6 +11,7 @@ import { RestoreProductService } from './services/admin/restore-product.service.
 import { GetAdminProductDetailsService } from './services/admin/get-admin-product-details.service.js';
 import { GetAdminProductsService } from './services/admin/get-admin-products.service.js';
 import { UpdateProductService } from './services/admin/update-product.service.js';
+import { GetProductsSummaryService } from './services/get-products-summary.service.js';
 
 import { GetStoreProductDetailsService } from './services/store/get-store-product-details.service.js';
 import { GetStoreProductsService } from './services/store/get-store-products.service.js';
@@ -29,6 +30,7 @@ import { GetStoreCartStockService } from './services/store/get-store-cart-stock.
     RestoreProductService,
     GetAdminProductsService,
     GetAdminProductDetailsService,
+    GetProductsSummaryService,
     GetStoreProductsService,
     GetStoreProductDetailsService,
     GetStoreNewArrivalsService,

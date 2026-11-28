@@ -14,6 +14,13 @@ import { AdminCheckoutService } from '../services/admin-checkout.service.js';
 export class AdminCheckoutController {
   constructor(private readonly adminCheckoutService: AdminCheckoutService) {}
 
+  @Get('summary')
+  @Permissions(Permission.ORDER_READ)
+  @ApiOperation({ summary: 'Get abandoned checkout recovery metrics' })
+  getSummary() {
+    return this.adminCheckoutService.getSummary();
+  }
+
   @Get()
   @Permissions(Permission.ORDER_READ)
   @ApiOperation({ summary: 'List abandoned checkouts separately from Orders' })

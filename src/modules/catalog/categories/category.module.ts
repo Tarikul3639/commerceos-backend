@@ -10,6 +10,7 @@ import { GetCategoryService } from './services/get-category.service.js';
 import { UpdateCategoryService } from './services/update-category.service.js';
 import { DeleteCategoryService } from './services/delete-category.service.js';
 import { GetNavigationCategoriesService } from './services/get-navigation-categories.service.js';
+import { GetCategoriesSummaryService } from './services/get-categories-summary.service.js';
 
 @Module({
   imports: [CloudinaryModule],
@@ -22,6 +23,7 @@ import { GetNavigationCategoriesService } from './services/get-navigation-catego
     UpdateCategoryService,
     DeleteCategoryService,
     GetNavigationCategoriesService,
+    GetCategoriesSummaryService,
   ],
 })
 export class CategoryModule {}

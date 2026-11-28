@@ -16,13 +16,22 @@ import { UserJwtAuthGuard } from '../../../common/guards/user-jwt-auth.guard.js'
 import { Permission } from '../../../infrastructure/database/generated/prisma/enums.js';
 import { StockReservationQueryDto } from '../dto/requests/stock-reservation-query.dto.js';
 import { AdminStockReservationService } from '../services/admin-stock-reservation.service.js';
+import { GetStockReservationsSummaryService } from '../services/get-stock-reservations-summary.service.js';
 
 @ApiTags('Admin Stock Reservations')
 @ApiBearerAuth()
 @Controller('stock-reservations')
 @UseGuards(UserJwtAuthGuard, PermissionsGuard)
 export class AdminStockReservationController {
-  constructor(private readonly adminStockReservationService: AdminStockReservationService) {}
+  constructor(
+    private readonly adminStockReservationService: AdminStockReservationService,
+    private readonly getStockReservationsSummaryService: GetStockReservationsSummaryService,
+  ) {}
+
+  @Get('summary')
+  @Permissions(Permission.STOCK_READ)
+  @ApiOperation({ summary: 'Get full stock reservation summary' })
+  getSummary() { return this.getStockReservationsSummaryService.getStockReservations(); }
 
   @Get()
   @Permissions(Permission.STOCK_READ)

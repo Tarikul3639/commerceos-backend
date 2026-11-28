@@ -6,11 +6,13 @@ import { DiscountController } from './controllers/discount.controller.js';
 import { PromoController } from './controllers/promo.controller.js';
 import { DiscountService } from './services/discount.service.js';
 import { PromoValidationService } from './services/promo-validation.service.js';
+import { GetDiscountsSummaryService } from './services/get-discounts-summary.service.js';
 
 @Module({
   controllers: [DiscountController, PromoController],
   providers: [
     DiscountService,
+    GetDiscountsSummaryService,
     PromoValidationService,
     UserJwtAuthGuard,
     CustomerJwtAuthGuard,

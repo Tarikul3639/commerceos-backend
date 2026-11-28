@@ -31,6 +31,7 @@ import { GetCategoryService } from '../services/get-category.service.js';
 import { UpdateCategoryService } from '../services/update-category.service.js';
 import { DeleteCategoryService } from '../services/delete-category.service.js';
 import { GetNavigationCategoriesService } from '../services/get-navigation-categories.service.js';
+import { GetCategoriesSummaryService } from '../services/get-categories-summary.service.js';
 
 @ApiTags('Categories')
 @Controller('categories')
@@ -42,6 +43,7 @@ export class CategoryController {
     private readonly updateCategoryService: UpdateCategoryService,
     private readonly deleteCategoryService: DeleteCategoryService,
     private readonly getNavigationCategoriesService: GetNavigationCategoriesService,
+    private readonly getCategoriesSummaryService: GetCategoriesSummaryService,
   ) {}
 
   /**
@@ -80,6 +82,12 @@ export class CategoryController {
   async findAll(@Query() query: CategoryQueryDto) {
     return this.getCategoriesService.execute(query);
   }
+
+  @Get('summary')
+  @UseGuards(UserJwtAuthGuard, PermissionsGuard)
+  @Permissions(Permission.CATEGORY_READ)
+  @ApiOperation({ summary: 'Get full category summary' })
+  getSummary() { return this.getCategoriesSummaryService.getCategories(); }
 
   /**
    * Get a small list of active categories for storefront navigation

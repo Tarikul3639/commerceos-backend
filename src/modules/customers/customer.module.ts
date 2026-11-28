@@ -24,6 +24,7 @@ import { UpdateCustomerProfileService } from './services/update-customer-profile
 import { DeleteCustomerService } from './services/delete-customer.service.js';
 import { RestoreCustomerService } from './services/restore-customer.service.js';
 import { CustomerAddressesService } from './services/customer-addresses.service.js';
+import { GetCustomersSummaryService } from './services/get-customers-summary.service.js';
 
 @Module({
   imports: [DatabaseModule, PassportModule],
@@ -44,6 +45,7 @@ import { CustomerAddressesService } from './services/customer-addresses.service.
     DeleteCustomerService,
     RestoreCustomerService,
     CustomerAddressesService,
+    GetCustomersSummaryService,
   ],
   exports: [
     CreateCustomerService,

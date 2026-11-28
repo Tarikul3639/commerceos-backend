@@ -35,6 +35,7 @@ import { PurchaseReturnResponseDto } from './dto/responses/purchase-return-respo
 import { CreatePurchaseReturnService } from './services/create-purchase-return.service.js';
 import { GetPurchaseReturnService } from './services/get-purchase-return.service.js';
 import { GetPurchaseReturnsService } from './services/get-purchase-returns.service.js';
+import { GetPurchaseReturnsSummaryService } from './services/get-purchase-returns-summary.service.js';
 import { PurchaseReturnActionsService } from './services/purchase-return-actions.service.js';
 
 @ApiTags('Purchase Returns')
@@ -45,6 +46,7 @@ export class PurchaseReturnController {
     private readonly createPurchaseReturnService: CreatePurchaseReturnService,
     private readonly getPurchaseReturnService: GetPurchaseReturnService,
     private readonly getPurchaseReturnsService: GetPurchaseReturnsService,
+    private readonly getPurchaseReturnsSummaryService: GetPurchaseReturnsSummaryService,
     private readonly purchaseReturnActionsService: PurchaseReturnActionsService,
   ) {}
 
@@ -77,6 +79,12 @@ export class PurchaseReturnController {
   async findAll(@Query() query: PurchaseReturnQueryDto) {
     return this.getPurchaseReturnsService.execute(query);
   }
+
+  @Get('summary')
+  @UseGuards(UserJwtAuthGuard, PermissionsGuard)
+  @Permissions(Permission.PURCHASE_READ)
+  @ApiOperation({ summary: 'Get full purchase return summary' })
+  getSummary() { return this.getPurchaseReturnsSummaryService.getPurchaseReturns(); }
 
   @Get(':id')
   @UseGuards(UserJwtAuthGuard, PermissionsGuard)

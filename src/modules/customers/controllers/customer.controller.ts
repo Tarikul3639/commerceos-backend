@@ -33,6 +33,7 @@ import { GetCustomerService } from '../services/get-customer.service.js';
 import { UpdateCustomerService } from '../services/update-customer.service.js';
 import { DeleteCustomerService } from '../services/delete-customer.service.js';
 import { RestoreCustomerService } from '../services/restore-customer.service.js';
+import { GetCustomersSummaryService } from '../services/get-customers-summary.service.js';
 
 @ApiTags('Customers')
 @Controller('customers')
@@ -45,6 +46,7 @@ export class CustomerController {
     private readonly updateCustomerService: UpdateCustomerService,
     private readonly deleteCustomerService: DeleteCustomerService,
     private readonly restoreCustomerService: RestoreCustomerService,
+    private readonly getCustomersSummaryService: GetCustomersSummaryService,
   ) {}
 
   /**
@@ -89,6 +91,11 @@ export class CustomerController {
   /**
    * Get customer by ID
    */
+  @Get('summary')
+  @Permissions(Permission.CUSTOMER_READ)
+  @ApiOperation({ summary: 'Get full customer summary' })
+  getSummary() { return this.getCustomersSummaryService.getCustomers(); }
+
   @Get(':id')
   @Permissions(Permission.CUSTOMER_READ)
   @HttpCode(HttpStatus.OK)

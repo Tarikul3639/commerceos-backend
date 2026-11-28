@@ -90,11 +90,11 @@ export class PaymentGatewayService {
   }
 
   /**
-   * Retrieves all payment gateway configurations ordered by creation date.
+   * Retrieves all payment gateway configurations in a stable display-name order.
    */
   async findAll(): Promise<PaymentGatewayResponseDto[]> {
     const paymentGateways = await this.prisma.paymentGateway.findMany({
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ displayName: 'asc' }, { provider: 'asc' }, { id: 'asc' }],
     });
 
     return paymentGateways.map((paymentGateway) =>
@@ -117,7 +117,7 @@ export class PaymentGatewayService {
 
     const gateways = await this.prisma.paymentGateway.findMany({
       where: { isEnabled: true },
-      orderBy: { createdAt: 'asc' },
+      orderBy: [{ displayName: 'asc' }, { provider: 'asc' }, { id: 'asc' }],
       select: {
         id: true,
         provider: true,

@@ -28,6 +28,7 @@ import { GetOrderService } from '../services/get-order.service.js';
 import { GetOrdersService } from '../services/get-orders.service.js';
 import { CancelOrderService } from '../services/cancel-order.service.js';
 import { UpdateOrderStatusService } from '../services/update-order-status.service.js';
+import { GetOrdersSummaryService } from '../services/get-orders-summary.service.js';
 
 import { CurrentUser } from '../../../common/decorators/current-user.decorator.js';
 import { Permissions } from '../../../common/decorators/permissions.decorator.js';
@@ -46,6 +47,7 @@ export class OrderController {
     private readonly getOrdersService: GetOrdersService,
     private readonly cancelOrderService: CancelOrderService,
     private readonly updateOrderStatusService: UpdateOrderStatusService,
+    private readonly getOrdersSummaryService: GetOrdersSummaryService,
   ) {}
 
   @Post()
@@ -69,6 +71,11 @@ export class OrderController {
   async findAll(@Query() query: OrderQueryDto) {
     return this.getOrdersService.execute(query);
   }
+
+  @Get('summary')
+  @Permissions(Permission.ORDER_READ)
+  @ApiOperation({ summary: 'Get full order summary' })
+  getSummary() { return this.getOrdersSummaryService.getOrders(); }
 
   @Get(':id')
   @Permissions(Permission.ORDER_READ)

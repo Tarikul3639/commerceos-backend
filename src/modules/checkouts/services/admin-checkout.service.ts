@@ -21,6 +21,59 @@ export class AdminCheckoutService {
     private readonly configService: ConfigService,
   ) {}
 
+  /**
+   * Returns all-time operational metrics for abandoned checkout attempts.
+   * Amounts are aggregated separately from real Orders and use the store currency.
+   */
+  async getSummary() {
+    const abandonedWhere: Prisma.CheckoutWhereInput = {
+      status: { in: [CheckoutStatus.EXPIRED, CheckoutStatus.CANCELLED] },
+    };
+
+    const [
+      total,
+      expired,
+      cancelled,
+      recoverySent,
+      recoveryPending,
+      abandonedValue,
+    ] = await Promise.all([
+      this.prisma.checkout.count({ where: abandonedWhere }),
+      this.prisma.checkout.count({
+        where: { status: CheckoutStatus.EXPIRED },
+      }),
+      this.prisma.checkout.count({
+        where: { status: CheckoutStatus.CANCELLED },
+      }),
+      this.prisma.checkout.count({
+        where: {
+          ...abandonedWhere,
+          recoveryEmailSentAt: { not: null },
+        },
+      }),
+      this.prisma.checkout.count({
+        where: {
+          ...abandonedWhere,
+          recoveryEmailSentAt: null,
+        },
+      }),
+      this.prisma.checkout.aggregate({
+        where: abandonedWhere,
+        _sum: { total: true },
+      }),
+    ]);
+
+    return {
+      total,
+      expired,
+      cancelled,
+      recoverySent,
+      recoveryPending,
+      abandonedValue: abandonedValue._sum.total?.toString() ?? '0',
+      currency: 'BDT',
+    };
+  }
+
   /** Lists abandoned attempts separately from the real Orders collection. */
   async getAll(query: CheckoutQueryDto) {
     const page = Math.max(Number(query.page ?? 1), 1);

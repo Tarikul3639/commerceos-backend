@@ -30,6 +30,7 @@ import { GetBrandsService } from '../services/get-brands.service.js';
 import { GetBrandService } from '../services/get-brand.service.js';
 import { UpdateBrandService } from '../services/update-brand.service.js';
 import { DeleteBrandService } from '../services/delete-brand.service.js';
+import { GetBrandsSummaryService } from '../services/get-brands-summary.service.js';
 
 @ApiTags('Brands')
 @Controller('brands')
@@ -40,6 +41,7 @@ export class BrandController {
     private readonly getBrandService: GetBrandService,
     private readonly updateBrandService: UpdateBrandService,
     private readonly deleteBrandService: DeleteBrandService,
+    private readonly getBrandsSummaryService: GetBrandsSummaryService,
   ) {}
 
   /**
@@ -70,6 +72,12 @@ export class BrandController {
   async findAll(@Query() query: BrandQueryDto) {
     return this.getBrandsService.execute(query);
   }
+
+  @Get('summary')
+  @UseGuards(UserJwtAuthGuard, PermissionsGuard)
+  @Permissions(Permission.BRAND_READ)
+  @ApiOperation({ summary: 'Get full brand summary' })
+  getSummary() { return this.getBrandsSummaryService.getBrands(); }
 
   /**
    * Get brand by ID

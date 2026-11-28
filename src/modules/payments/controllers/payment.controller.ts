@@ -25,6 +25,7 @@ import { PaymentResponseDto } from '../dto/responses/payment-response.dto.js';
 import { GetPaymentService } from '../services/get-payment.service.js';
 import { GetPaymentsService } from '../services/get-payments.service.js';
 import { UpdatePaymentStatusService } from '../services/update-payment-status.service.js';
+import { GetPaymentsSummaryService } from '../services/get-payments-summary.service.js';
 
 @ApiTags('Payments')
 @Controller('payments')
@@ -33,6 +34,7 @@ export class PaymentController {
     private readonly getPaymentService: GetPaymentService,
     private readonly getPaymentsService: GetPaymentsService,
     private readonly updatePaymentStatusService: UpdatePaymentStatusService,
+    private readonly getPaymentsSummaryService: GetPaymentsSummaryService,
   ) {}
 
   @Get()
@@ -54,6 +56,13 @@ export class PaymentController {
   findAll(@Query() query: PaymentQueryDto) {
     return this.getPaymentsService.execute(query);
   }
+
+  @Get('summary')
+  @UseGuards(UserJwtAuthGuard, PermissionsGuard)
+  @Permissions(Permission.ORDER_READ)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get full payment summary' })
+  getSummary() { return this.getPaymentsSummaryService.getPayments(); }
 
   @Get(':id')
   @UseGuards(UserJwtAuthGuard, PermissionsGuard)
