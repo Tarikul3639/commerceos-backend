@@ -317,4 +317,25 @@ describe('HandleStripeCheckoutWebhookService', () => {
       }),
     );
   });
+
+  it('releases inventory and reserved coupon after an asynchronous payment failure', async () => {
+    const { service, event, tx, reservationRelease } = createFixture();
+    (event as unknown as { type: string }).type =
+      'checkout.session.async_payment_failed';
+    (event.data.object as Stripe.Checkout.Session).payment_status = 'unpaid';
+
+    await service.execute(event);
+
+    expect(tx.checkout.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'checkout-1',
+          status: CheckoutStatus.PAYMENT_PENDING,
+        },
+        data: expect.objectContaining({ status: CheckoutStatus.EXPIRED }),
+      }),
+    );
+    expect(reservationRelease.releaseInTransaction).toHaveBeenCalled();
+    expect(tx.order.create).not.toHaveBeenCalled();
+  });
 });
