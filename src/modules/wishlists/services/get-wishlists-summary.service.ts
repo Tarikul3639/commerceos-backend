@@ -5,7 +5,7 @@ import { PrismaService } from '../../../infrastructure/database/prisma.service.j
 export class GetWishlistsSummaryService {
   constructor(private readonly prisma: PrismaService) {}
 
-    async getWishlists() {
+  async getWishlists() {
     const [total, customersWithWishlist, items] = await Promise.all([
       this.prisma.wishlist.count(),
       this.prisma.wishlist.count(),

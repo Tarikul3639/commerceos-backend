@@ -33,7 +33,9 @@ export class ActivityLogController {
 
   @Get('summary')
   @ApiOperation({ summary: 'Get full activity log summary' })
-  getSummary() { return this.getActivityLogsSummaryService.getActivityLogs(); }
+  getSummary() {
+    return this.getActivityLogsSummaryService.getActivityLogs();
+  }
 
   @Get(':id')
   @ApiOperation({

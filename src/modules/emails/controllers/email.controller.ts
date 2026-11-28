@@ -27,7 +27,9 @@ export class EmailController {
 
   @Get('summary')
   @ApiOperation({ summary: 'Get full email log summary' })
-  getSummary() { return this.getEmailsSummaryService.getEmails(); }
+  getSummary() {
+    return this.getEmailsSummaryService.getEmails();
+  }
 
   @Get(':id')
   @ApiOperation({ summary: 'Get email delivery log details' })

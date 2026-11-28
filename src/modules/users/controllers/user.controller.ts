@@ -111,12 +111,16 @@ export class UserController {
   @Get('summary')
   @Permissions(Permission.USER_READ)
   @ApiOperation({ summary: 'Get full user summary' })
-  getSummary() { return this.getUsersSummaryService.getUsers(); }
+  getSummary() {
+    return this.getUsersSummaryService.getUsers();
+  }
 
   @Get('employees/summary')
   @Permissions(Permission.USER_READ)
   @ApiOperation({ summary: 'Get full employee summary' })
-  getEmployeesSummary() { return this.getEmployeesSummaryService.getEmployees(); }
+  getEmployeesSummary() {
+    return this.getEmployeesSummaryService.getEmployees();
+  }
 
   @Get(':id')
   @Permissions(Permission.USER_READ)

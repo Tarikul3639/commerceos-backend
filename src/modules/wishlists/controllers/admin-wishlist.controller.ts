@@ -22,7 +22,9 @@ export class AdminWishlistController {
   @Get('summary')
   @Permissions(Permission.WISHLIST_READ)
   @ApiOperation({ summary: 'Get full wishlist summary' })
-  getSummary() { return this.getWishlistsSummaryService.getWishlists(); }
+  getSummary() {
+    return this.getWishlistsSummaryService.getWishlists();
+  }
 
   @Get()
   @Permissions(Permission.WISHLIST_READ)

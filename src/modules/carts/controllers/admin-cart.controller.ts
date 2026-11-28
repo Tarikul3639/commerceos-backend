@@ -24,7 +24,9 @@ export class AdminCartController {
   @Get('summary')
   @Permissions(Permission.CART_READ)
   @ApiOperation({ summary: 'Get full cart summary' })
-  getSummary() { return this.getCartsSummaryService.getCarts(); }
+  getSummary() {
+    return this.getCartsSummaryService.getCarts();
+  }
 
   @Get()
   @Permissions(Permission.CART_READ)

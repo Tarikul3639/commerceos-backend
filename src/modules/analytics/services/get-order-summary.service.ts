@@ -38,13 +38,20 @@ export class GetOrderSummaryService {
     const totalOrderValue = Number(totalValue._sum.total ?? 0);
     const orderGrowth =
       previousOrders > 0
-        ? Number((((totalOrders - previousOrders) / previousOrders) * 100).toFixed(2))
+        ? Number(
+            (((totalOrders - previousOrders) / previousOrders) * 100).toFixed(
+              2,
+            ),
+          )
         : 0;
 
     return {
       totalOrders,
       totalOrderValue: totalOrderValue.toString(),
-      averageOrderValue: (totalOrders > 0 ? totalOrderValue / totalOrders : 0).toString(),
+      averageOrderValue: (totalOrders > 0
+        ? totalOrderValue / totalOrders
+        : 0
+      ).toString(),
       deliveredOrders,
       cancelledOrders,
       orderGrowth,

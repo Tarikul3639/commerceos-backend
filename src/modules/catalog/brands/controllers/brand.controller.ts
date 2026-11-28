@@ -77,7 +77,9 @@ export class BrandController {
   @UseGuards(UserJwtAuthGuard, PermissionsGuard)
   @Permissions(Permission.BRAND_READ)
   @ApiOperation({ summary: 'Get full brand summary' })
-  getSummary() { return this.getBrandsSummaryService.getBrands(); }
+  getSummary() {
+    return this.getBrandsSummaryService.getBrands();
+  }
 
   /**
    * Get brand by ID

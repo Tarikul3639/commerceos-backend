@@ -13,7 +13,8 @@ export class ProductPerformanceItemDto {
 }
 
 export class ProductPerformanceResponseDto {
-  @ApiProperty({ type: [ProductPerformanceItemDto] }) items!: ProductPerformanceItemDto[];
+  @ApiProperty({ type: [ProductPerformanceItemDto] })
+  items!: ProductPerformanceItemDto[];
   @ApiProperty() total!: number;
   @ApiProperty() page!: number;
   @ApiProperty() pageSize!: number;

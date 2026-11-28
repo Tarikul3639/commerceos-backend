@@ -52,11 +52,7 @@ describe('Admin settings and size-guide audit transactions', () => {
     await service.findAll();
 
     expect(findMany).toHaveBeenCalledWith({
-      orderBy: [
-        { displayName: 'asc' },
-        { provider: 'asc' },
-        { id: 'asc' },
-      ],
+      orderBy: [{ displayName: 'asc' }, { provider: 'asc' }, { id: 'asc' }],
     });
   });
 

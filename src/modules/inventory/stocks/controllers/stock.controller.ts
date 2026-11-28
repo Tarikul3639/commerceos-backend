@@ -69,7 +69,9 @@ export class StockController {
   @Get('summary')
   @Permissions(Permission.STOCK_READ)
   @ApiOperation({ summary: 'Get full stock summary' })
-  getSummary() { return this.getStockSummaryService.getStock(); }
+  getSummary() {
+    return this.getStockSummaryService.getStock();
+  }
 
   @Get(':id')
   @Permissions(Permission.STOCK_READ)

@@ -79,7 +79,9 @@ export class PermissionsController {
   @Get('summary')
   @Permissions(Permission.PERMISSION_READ)
   @ApiOperation({ summary: 'Get full permission assignment summary' })
-  getSummary() { return this.getPermissionsSummaryService.getPermissions(); }
+  getSummary() {
+    return this.getPermissionsSummaryService.getPermissions();
+  }
 
   @Get('roles')
   @Permissions(Permission.PERMISSION_READ)

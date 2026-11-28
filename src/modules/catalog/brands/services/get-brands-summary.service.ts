@@ -5,7 +5,7 @@ import { PrismaService } from '../../../../infrastructure/database/prisma.servic
 export class GetBrandsSummaryService {
   constructor(private readonly prisma: PrismaService) {}
 
-    async getBrands() {
+  async getBrands() {
     const [total, active, inactive, deleted] = await Promise.all([
       this.prisma.brand.count(),
       this.prisma.brand.count({ where: { deletedAt: null, isActive: true } }),

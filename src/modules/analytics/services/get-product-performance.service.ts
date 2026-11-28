@@ -10,11 +10,15 @@ import { getCreatedAtFilter } from '../utils/analytics-where.util.js';
 export class GetProductPerformanceService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async execute(query: ProductPerformanceQueryDto): Promise<ProductPerformanceResponseDto> {
+  async execute(
+    query: ProductPerformanceQueryDto,
+  ): Promise<ProductPerformanceResponseDto> {
     const { startDate, endDate } = getAnalyticsDateRange(query);
     const where: Prisma.ProductWhereInput = {
       deletedAt: null,
-      ...(query.search ? { name: { contains: query.search.trim(), mode: 'insensitive' } } : {}),
+      ...(query.search
+        ? { name: { contains: query.search.trim(), mode: 'insensitive' } }
+        : {}),
     };
     const skip = (query.page - 1) * query.pageSize;
 

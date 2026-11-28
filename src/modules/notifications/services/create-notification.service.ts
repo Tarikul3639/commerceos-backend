@@ -28,7 +28,9 @@ export class CreateNotificationService {
 
       // Notification delivery must never roll back the business operation.
       await Promise.allSettled(
-        recipients.map(({ id }) => this.execute({ ...notification, userId: id })),
+        recipients.map(({ id }) =>
+          this.execute({ ...notification, userId: id }),
+        ),
       );
     } catch {
       // Keep the originating workflow successful when notification delivery is unavailable.

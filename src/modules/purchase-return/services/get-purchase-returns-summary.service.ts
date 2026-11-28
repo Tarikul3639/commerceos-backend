@@ -5,7 +5,7 @@ import { PrismaService } from '../../../infrastructure/database/prisma.service.j
 export class GetPurchaseReturnsSummaryService {
   constructor(private readonly prisma: PrismaService) {}
 
-    async getPurchaseReturns() {
+  async getPurchaseReturns() {
     const [total, pending, approved, completed, rejected] = await Promise.all([
       this.prisma.purchaseReturn.count(),
       this.prisma.purchaseReturn.count({ where: { status: 'PENDING' } }),

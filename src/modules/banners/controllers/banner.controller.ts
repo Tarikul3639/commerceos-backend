@@ -110,7 +110,9 @@ export class BannerController {
   @UseGuards(UserJwtAuthGuard, PermissionsGuard)
   @Permissions(Permission.BANNER_READ)
   @ApiOperation({ summary: 'Get full banner summary' })
-  getSummary() { return this.getBannersSummaryService.getBanners(); }
+  getSummary() {
+    return this.getBannersSummaryService.getBanners();
+  }
 
   // Get a single banner by ID.
   @Get(':id')

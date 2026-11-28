@@ -5,6 +5,7 @@ import { CreateActivityLogService } from '../../../../activity-logs/services/cre
 import {
   ActivityModule,
   ActivityType,
+  ProductStatus,
 } from '../../../../../infrastructure/database/generated/prisma/client.js';
 
 @Injectable()
@@ -47,10 +48,13 @@ export class RestoreProductService {
       where: { id: product.id },
       data: {
         deletedAt: null,
+        // Restored products must never become publicly published automatically.
+        status: ProductStatus.DRAFT,
       },
       select: {
         id: true,
         deletedAt: true,
+        status: true,
       },
     });
 
@@ -77,6 +81,7 @@ export class RestoreProductService {
       },
       newValue: {
         deletedAt: restoredProduct.deletedAt,
+        status: restoredProduct.status,
       },
     });
 

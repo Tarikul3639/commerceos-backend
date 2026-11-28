@@ -8,7 +8,10 @@ import { PrismaService } from '../../../infrastructure/database/prisma.service.j
 
 import { CreateOrderReturnDto } from '../dto/requests/create-order-return.dto.js';
 import { OrderReturnResponseDto } from '../dto/responses/order-return-response.dto.js';
-import { ActivityModule, ActivityType } from '../../../infrastructure/database/generated/prisma/client.js';
+import {
+  ActivityModule,
+  ActivityType,
+} from '../../../infrastructure/database/generated/prisma/client.js';
 import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
 
 import {
@@ -204,7 +207,11 @@ export class CreateOrderReturnService {
       entityType: 'OrderReturn',
       entityId: response.id,
       userId,
-      newValue: { orderId, status: response.status, itemCount: response.items.length },
+      newValue: {
+        orderId,
+        status: response.status,
+        itemCount: response.items.length,
+      },
     });
 
     return response;

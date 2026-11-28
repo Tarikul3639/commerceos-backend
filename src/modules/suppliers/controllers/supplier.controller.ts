@@ -83,7 +83,9 @@ export class SupplierController {
   @Get('summary')
   @Permissions(Permission.SUPPLIER_READ)
   @ApiOperation({ summary: 'Get full supplier summary' })
-  getSummary() { return this.getSuppliersSummaryService.getSuppliers(); }
+  getSummary() {
+    return this.getSuppliersSummaryService.getSuppliers();
+  }
 
   @Get(':id')
   @Permissions(Permission.SUPPLIER_READ)

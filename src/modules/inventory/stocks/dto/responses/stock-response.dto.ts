@@ -7,6 +7,8 @@ export class StockResponseDto {
   @ApiPropertyOptional({ nullable: true }) variantId!: string | null;
   @ApiProperty() quantity!: number;
   @ApiPropertyOptional({ nullable: true }) sku!: string | null;
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object' } })
+  variantOptions?: { name: string; value: string }[];
   @ApiProperty() productName!: string;
   @ApiPropertyOptional({ nullable: true }) productImage!: string | null;
   @ApiProperty() updatedAt!: Date;

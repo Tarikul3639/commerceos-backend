@@ -14,6 +14,7 @@ export class GetStocksService {
     const search = query.search?.trim();
     const variantWhere: Prisma.ProductVariantWhereInput = {
       deletedAt: null,
+      isActive: true,
       product: { deletedAt: null },
       ...(search
         ? {
@@ -38,7 +39,10 @@ export class GetStocksService {
           where: variantWhere,
           include: {
             product: {
-              include: { images: { orderBy: { sortOrder: 'asc' }, take: 1 } },
+              include: {
+                images: { orderBy: { sortOrder: 'asc' }, take: 1 },
+                options: { orderBy: { sortOrder: 'asc' } },
+              },
             },
           },
           orderBy: [{ stock: 'asc' }, { id: 'asc' }],
@@ -61,6 +65,15 @@ export class GetStocksService {
         productId: variant.productId,
         quantity: variant.stock,
         sku: variant.sku,
+        variantOptions: variant.product.options.flatMap((option) => {
+          const selected = (variant.options as Record<string, string>)[
+            option.id
+          ];
+          const value = (
+            option.values as Array<{ id: string; label: string }>
+          ).find((item) => item.id === selected);
+          return value ? [{ name: option.name, value: value.label }] : [];
+        }),
         productName: variant.product.name,
         productImage: variant.product.images[0]?.imageUrl ?? null,
         updatedAt: variant.updatedAt,
@@ -71,6 +84,7 @@ export class GetStocksService {
         productId: product.id,
         quantity: product.stock,
         sku: null,
+        variantOptions: [],
         productName: product.name,
         productImage: product.images[0]?.imageUrl ?? null,
         updatedAt: product.updatedAt,

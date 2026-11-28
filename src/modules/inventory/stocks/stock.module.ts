@@ -11,7 +11,12 @@ import { GetStockSummaryService } from './services/get-stock-summary.service.js'
 @Module({
   controllers: [StockController],
 
-  providers: [AdjustStockService, GetStockService, GetStocksService, GetStockSummaryService],
+  providers: [
+    AdjustStockService,
+    GetStockService,
+    GetStocksService,
+    GetStockSummaryService,
+  ],
 
   exports: [],
 })

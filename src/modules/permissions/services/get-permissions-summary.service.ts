@@ -5,11 +5,21 @@ import { PrismaService } from '../../../infrastructure/database/prisma.service.j
 export class GetPermissionsSummaryService {
   constructor(private readonly prisma: PrismaService) {}
 
-    async getPermissions() {
+  async getPermissions() {
     const [totalAssignments, roles] = await Promise.all([
       this.prisma.rolePermission.count(),
-      this.prisma.rolePermission.groupBy({ by: ['role'], _count: { _all: true } }),
+      this.prisma.rolePermission.groupBy({
+        by: ['role'],
+        _count: { _all: true },
+      }),
     ]);
-    return { totalAssignments, assignedRoles: roles.length, roleCounts: roles.map((item) => ({ role: item.role, permissions: item._count._all })) };
+    return {
+      totalAssignments,
+      assignedRoles: roles.length,
+      roleCounts: roles.map((item) => ({
+        role: item.role,
+        permissions: item._count._all,
+      })),
+    };
   }
 }

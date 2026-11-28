@@ -58,7 +58,9 @@ export class DiscountController {
   @Get('summary')
   @Permissions(Permission.DISCOUNT_READ)
   @ApiOperation({ summary: 'Get full discount summary' })
-  getSummary() { return this.getDiscountsSummaryService.getDiscounts(); }
+  getSummary() {
+    return this.getDiscountsSummaryService.getDiscounts();
+  }
 
   @Get(':id')
   @Permissions(Permission.DISCOUNT_READ)

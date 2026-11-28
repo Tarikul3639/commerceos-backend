@@ -27,7 +27,8 @@ export class CreateActivityLogService {
     const context = this.auditContext.get();
 
     const client = transaction ?? this.prisma;
-    const actorUserId = data.userId !== undefined ? data.userId : context?.userId;
+    const actorUserId =
+      data.userId !== undefined ? data.userId : context?.userId;
 
     const activityLog = await client.activityLog.create({
       data: {
@@ -105,7 +106,8 @@ export class CreateActivityLogService {
           title: data.action.replaceAll('_', ' '),
           message: data.description ?? `${data.action} completed`,
           type:
-            data.type === ActivityType.DELETE || data.type === ActivityType.REJECT
+            data.type === ActivityType.DELETE ||
+            data.type === ActivityType.REJECT
               ? NotificationType.WARNING
               : NotificationType.INFO,
           entityType: data.module,

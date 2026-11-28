@@ -13,7 +13,10 @@ import {
 
 import { CreatePurchaseDto } from '../dto/requests/create-purchase.dto.js';
 import { PurchaseResponseDto } from '../dto/responses/purchase-response.dto.js';
-import { ActivityModule, ActivityType } from '../../../infrastructure/database/generated/prisma/client.js';
+import {
+  ActivityModule,
+  ActivityType,
+} from '../../../infrastructure/database/generated/prisma/client.js';
 import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
 
 @Injectable()

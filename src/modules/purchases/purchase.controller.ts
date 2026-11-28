@@ -91,7 +91,9 @@ export class PurchaseController {
   @UseGuards(UserJwtAuthGuard, PermissionsGuard)
   @Permissions(Permission.PURCHASE_READ)
   @ApiOperation({ summary: 'Get full purchase summary' })
-  getSummary() { return this.getPurchasesSummaryService.getPurchases(); }
+  getSummary() {
+    return this.getPurchasesSummaryService.getPurchases();
+  }
 
   @Get(':id')
   @UseGuards(UserJwtAuthGuard, PermissionsGuard)

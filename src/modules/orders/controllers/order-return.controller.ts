@@ -72,7 +72,9 @@ export class OrderReturnController {
   @Get('summary')
   @Permissions(Permission.ORDER_READ)
   @ApiOperation({ summary: 'Get full order return summary' })
-  getSummary() { return this.getOrderReturnsSummaryService.getOrderReturns(); }
+  getSummary() {
+    return this.getOrderReturnsSummaryService.getOrderReturns();
+  }
 
   @Get(':id')
   @Permissions(Permission.ORDER_READ)

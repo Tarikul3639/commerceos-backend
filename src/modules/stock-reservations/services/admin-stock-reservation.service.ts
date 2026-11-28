@@ -2,7 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { StockReservationQueryDto } from '../dto/requests/stock-reservation-query.dto.js';
 import { StockReservationReleaseService } from './stock-reservation-release.service.js';
-import { ActivityModule, ActivityType } from '../../../infrastructure/database/generated/prisma/client.js';
+import {
+  ActivityModule,
+  ActivityType,
+} from '../../../infrastructure/database/generated/prisma/client.js';
 import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
 
 @Injectable()
@@ -23,11 +26,46 @@ export class AdminStockReservationService {
         ? {
             OR: [
               { id: { contains: search, mode: 'insensitive' as const } },
-              { customer: { name: { contains: search, mode: 'insensitive' as const } } },
-              { customer: { email: { contains: search, mode: 'insensitive' as const } } },
-              { items: { some: { productName: { contains: search, mode: 'insensitive' as const } } } },
-              { items: { some: { variantSku: { contains: search, mode: 'insensitive' as const } } } },
-              { order: { is: { orderNumber: { contains: search, mode: 'insensitive' as const } } } },
+              {
+                customer: {
+                  name: { contains: search, mode: 'insensitive' as const },
+                },
+              },
+              {
+                customer: {
+                  email: { contains: search, mode: 'insensitive' as const },
+                },
+              },
+              {
+                items: {
+                  some: {
+                    productName: {
+                      contains: search,
+                      mode: 'insensitive' as const,
+                    },
+                  },
+                },
+              },
+              {
+                items: {
+                  some: {
+                    variantSku: {
+                      contains: search,
+                      mode: 'insensitive' as const,
+                    },
+                  },
+                },
+              },
+              {
+                order: {
+                  is: {
+                    orderNumber: {
+                      contains: search,
+                      mode: 'insensitive' as const,
+                    },
+                  },
+                },
+              },
             ],
           }
         : {}),

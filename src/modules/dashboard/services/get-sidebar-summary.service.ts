@@ -63,37 +63,60 @@ export class GetSidebarSummaryService {
       failedEmails,
     ] = await Promise.all([
       this.prisma.user.count({ where: { status: 'ACTIVE', deletedAt: null } }),
-      this.prisma.user.count({ where: { role: 'EMPLOYEE', status: 'ACTIVE', deletedAt: null } }),
+      this.prisma.user.count({
+        where: { role: 'EMPLOYEE', status: 'ACTIVE', deletedAt: null },
+      }),
       this.prisma.rolePermission.count(),
-      this.prisma.customer.count({ where: { status: 'ACTIVE', deletedAt: null } }),
+      this.prisma.customer.count({
+        where: { status: 'ACTIVE', deletedAt: null },
+      }),
       this.prisma.product.count({ where: { deletedAt: null } }),
-      this.prisma.category.count({ where: { isActive: true, deletedAt: null } }),
+      this.prisma.category.count({
+        where: { isActive: true, deletedAt: null },
+      }),
       this.prisma.brand.count({ where: { isActive: true, deletedAt: null } }),
       this.prisma.sizeGuide.count(),
-      this.prisma.product.count({
-        where: {
-          deletedAt: null,
-          variants: { none: { deletedAt: null } },
-          stock: { lte: 0 },
-        },
-      }).then(async (variantlessOutOfStock) => {
-        const variantOutOfStock = await this.prisma.productVariant.count({
-          where: { deletedAt: null, isActive: true, stock: { lte: 0 }, product: { deletedAt: null } },
-        });
-        return variantlessOutOfStock + variantOutOfStock;
-      }),
+      this.prisma.product
+        .count({
+          where: {
+            deletedAt: null,
+            variants: { none: { deletedAt: null } },
+            stock: { lte: 0 },
+          },
+        })
+        .then(async (variantlessOutOfStock) => {
+          const variantOutOfStock = await this.prisma.productVariant.count({
+            where: {
+              deletedAt: null,
+              isActive: true,
+              stock: { lte: 0 },
+              product: { deletedAt: null },
+            },
+          });
+          return variantlessOutOfStock + variantOutOfStock;
+        }),
       this.prisma.stockReservation.count({
         where: { status: 'ACTIVE', expiresAt: { gt: now } },
       }),
       this.prisma.purchase.count({ where: { status: 'PENDING' } }),
       this.prisma.purchaseReturn.count({ where: { status: 'PENDING' } }),
-      this.prisma.supplier.count({ where: { isActive: true, deletedAt: null } }),
+      this.prisma.supplier.count({
+        where: { isActive: true, deletedAt: null },
+      }),
       this.prisma.order.count({ where: { status: 'PENDING' } }),
       this.prisma.orderReturn.count({ where: { status: 'PENDING' } }),
-      this.prisma.payment.count({ where: { status: 'PENDING', type: 'PAYMENT' } }),
+      this.prisma.payment.count({
+        where: { status: 'PENDING', type: 'PAYMENT' },
+      }),
       this.prisma.cart.count({ where: { items: { some: {} } } }),
       this.prisma.wishlist.count({ where: { items: { some: {} } } }),
-      this.prisma.banner.count({ where: { isActive: true, OR: [{ startAt: null }, { startAt: { lte: now } }], AND: [{ OR: [{ endAt: null }, { endAt: { gte: now } }] }] } }),
+      this.prisma.banner.count({
+        where: {
+          isActive: true,
+          OR: [{ startAt: null }, { startAt: { lte: now } }],
+          AND: [{ OR: [{ endAt: null }, { endAt: { gte: now } }] }],
+        },
+      }),
       this.prisma.discount.count({
         where: {
           isActive: true,
@@ -103,7 +126,9 @@ export class GetSidebarSummaryService {
           ],
         },
       }),
-      this.prisma.activityLog.count({ where: { createdAt: { gte: last24Hours } } }),
+      this.prisma.activityLog.count({
+        where: { createdAt: { gte: last24Hours } },
+      }),
       this.prisma.notification.count({ where: { userId, isRead: false } }),
       this.prisma.emailLog.count({ where: { status: 'FAILED' } }),
     ]);

@@ -5,7 +5,7 @@ import { PrismaService } from '../../../infrastructure/database/prisma.service.j
 export class GetActivityLogsSummaryService {
   constructor(private readonly prisma: PrismaService) {}
 
-    async getActivityLogs() {
+  async getActivityLogs() {
     const [total, create, update, deleteCount, login] = await Promise.all([
       this.prisma.activityLog.count(),
       this.prisma.activityLog.count({ where: { type: 'CREATE' } }),

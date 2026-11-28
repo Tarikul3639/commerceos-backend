@@ -73,7 +73,9 @@ export class AdminSizeGuidesController {
   @Get('summary')
   @Permissions(Permission.PRODUCT_READ)
   @ApiOperation({ summary: 'Get full size guide summary' })
-  getSummary() { return this.getSizeGuidesSummaryService.getSizeGuides(); }
+  getSummary() {
+    return this.getSizeGuidesSummaryService.getSizeGuides();
+  }
 
   /** Get size guide details */
   @Get(':id')

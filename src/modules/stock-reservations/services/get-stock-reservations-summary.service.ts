@@ -5,7 +5,7 @@ import { PrismaService } from '../../../infrastructure/database/prisma.service.j
 export class GetStockReservationsSummaryService {
   constructor(private readonly prisma: PrismaService) {}
 
-    async getStockReservations() {
+  async getStockReservations() {
     const [total, active, consumed, expired, released] = await Promise.all([
       this.prisma.stockReservation.count(),
       this.prisma.stockReservation.count({ where: { status: 'ACTIVE' } }),

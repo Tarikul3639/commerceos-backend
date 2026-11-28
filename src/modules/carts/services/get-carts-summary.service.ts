@@ -5,7 +5,7 @@ import { PrismaService } from '../../../infrastructure/database/prisma.service.j
 export class GetCartsSummaryService {
   constructor(private readonly prisma: PrismaService) {}
 
-    async getCarts() {
+  async getCarts() {
     const [total, active, empty, items] = await Promise.all([
       this.prisma.cart.count(),
       this.prisma.cart.count({ where: { items: { some: {} } } }),

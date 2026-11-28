@@ -54,7 +54,9 @@ export class NotificationController {
   @Get('summary')
   @Permissions(Permission.NOTIFICATION_READ)
   @ApiOperation({ summary: 'Get full notification summary' })
-  getSummary() { return this.getNotificationsSummaryService.getNotifications(); }
+  getSummary() {
+    return this.getNotificationsSummaryService.getNotifications();
+  }
 
   @Get(':id')
   @Permissions(Permission.NOTIFICATION_READ)

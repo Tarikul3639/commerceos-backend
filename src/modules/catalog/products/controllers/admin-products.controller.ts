@@ -76,7 +76,9 @@ export class AdminProductsController {
   @Get('summary')
   @Permissions(Permission.PRODUCT_READ)
   @ApiOperation({ summary: 'Get full product summary' })
-  getSummary() { return this.getProductsSummaryService.getProducts(); }
+  getSummary() {
+    return this.getProductsSummaryService.getProducts();
+  }
 
   @Get(':productId/details')
   @Permissions(Permission.PRODUCT_READ)

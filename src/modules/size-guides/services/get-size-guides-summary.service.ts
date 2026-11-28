@@ -5,7 +5,7 @@ import { PrismaService } from '../../../infrastructure/database/prisma.service.j
 export class GetSizeGuidesSummaryService {
   constructor(private readonly prisma: PrismaService) {}
 
-    async getSizeGuides() {
+  async getSizeGuides() {
     const [total, used] = await Promise.all([
       this.prisma.sizeGuide.count(),
       this.prisma.sizeGuide.count({ where: { products: { some: {} } } }),

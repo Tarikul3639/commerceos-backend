@@ -99,15 +99,27 @@ export class AnalyticsController {
   }
 
   @Get('order-summary')
-  @ApiOperation({ summary: 'Get order summary for the selected analytics period' })
-  @ApiResponse({ status: 200, description: 'Order summary data', type: OrderSummaryResponseDto })
+  @ApiOperation({
+    summary: 'Get order summary for the selected analytics period',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Order summary data',
+    type: OrderSummaryResponseDto,
+  })
   getOrderSummary(@Query() query: AnalyticsQueryDto) {
     return this.getOrderSummaryService.execute(query);
   }
 
   @Get('product-performance')
-  @ApiOperation({ summary: 'Get wishlist, cart and order performance by product' })
-  @ApiResponse({ status: 200, description: 'Product performance data', type: ProductPerformanceResponseDto })
+  @ApiOperation({
+    summary: 'Get wishlist, cart and order performance by product',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Product performance data',
+    type: ProductPerformanceResponseDto,
+  })
   getProductPerformance(@Query() query: ProductPerformanceQueryDto) {
     return this.getProductPerformanceService.execute(query);
   }

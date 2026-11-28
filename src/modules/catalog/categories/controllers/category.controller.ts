@@ -87,7 +87,9 @@ export class CategoryController {
   @UseGuards(UserJwtAuthGuard, PermissionsGuard)
   @Permissions(Permission.CATEGORY_READ)
   @ApiOperation({ summary: 'Get full category summary' })
-  getSummary() { return this.getCategoriesSummaryService.getCategories(); }
+  getSummary() {
+    return this.getCategoriesSummaryService.getCategories();
+  }
 
   /**
    * Get a small list of active categories for storefront navigation

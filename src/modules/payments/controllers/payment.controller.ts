@@ -62,7 +62,9 @@ export class PaymentController {
   @Permissions(Permission.ORDER_READ)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get full payment summary' })
-  getSummary() { return this.getPaymentsSummaryService.getPayments(); }
+  getSummary() {
+    return this.getPaymentsSummaryService.getPayments();
+  }
 
   @Get(':id')
   @UseGuards(UserJwtAuthGuard, PermissionsGuard)

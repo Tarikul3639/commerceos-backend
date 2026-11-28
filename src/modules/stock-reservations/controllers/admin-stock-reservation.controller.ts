@@ -31,7 +31,9 @@ export class AdminStockReservationController {
   @Get('summary')
   @Permissions(Permission.STOCK_READ)
   @ApiOperation({ summary: 'Get full stock reservation summary' })
-  getSummary() { return this.getStockReservationsSummaryService.getStockReservations(); }
+  getSummary() {
+    return this.getStockReservationsSummaryService.getStockReservations();
+  }
 
   @Get()
   @Permissions(Permission.STOCK_READ)

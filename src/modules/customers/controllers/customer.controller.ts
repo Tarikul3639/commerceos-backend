@@ -94,7 +94,9 @@ export class CustomerController {
   @Get('summary')
   @Permissions(Permission.CUSTOMER_READ)
   @ApiOperation({ summary: 'Get full customer summary' })
-  getSummary() { return this.getCustomersSummaryService.getCustomers(); }
+  getSummary() {
+    return this.getCustomersSummaryService.getCustomers();
+  }
 
   @Get(':id')
   @Permissions(Permission.CUSTOMER_READ)

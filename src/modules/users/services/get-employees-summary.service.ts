@@ -5,7 +5,7 @@ import { PrismaService } from '../../../infrastructure/database/prisma.service.j
 export class GetEmployeesSummaryService {
   constructor(private readonly prisma: PrismaService) {}
 
-    async getEmployees() {
+  async getEmployees() {
     const where = { role: 'EMPLOYEE' as const, deletedAt: null };
     const [total, active, inactive, suspended] = await Promise.all([
       this.prisma.user.count({ where }),
