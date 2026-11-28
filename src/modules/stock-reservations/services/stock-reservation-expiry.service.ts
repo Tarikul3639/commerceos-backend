@@ -22,6 +22,7 @@ export class StockReservationExpiryService {
       where: {
         status: StockReservationStatus.ACTIVE,
         expiresAt: { lte: now },
+        checkout: { is: null },
       },
       select: { id: true },
       orderBy: { expiresAt: 'asc' },

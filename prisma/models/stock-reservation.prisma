@@ -21,8 +21,9 @@ model StockReservation {
   customerId String
   customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
-  items StockReservationItem[]
-  order Order?
+  items    StockReservationItem[]
+  order    Order?
+  checkout Checkout?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

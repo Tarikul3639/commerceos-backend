@@ -3,6 +3,11 @@ enum DiscountType {
   FIXED
 }
 
+enum DiscountUsageStatus {
+  RESERVED
+  CONSUMED
+}
+
 model Discount {
   id String @id @default(uuid())
 
@@ -15,6 +20,7 @@ model Discount {
   startsAt          DateTime?
   endsAt            DateTime?
   usageLimit        Int?
+  usedCount         Int          @default(0)
   isActive          Boolean      @default(true)
 
   createdById String
@@ -48,19 +54,25 @@ model DiscountCustomer {
 }
 
 model DiscountUsage {
-  id         String   @id @default(uuid())
+  id         String             @id @default(uuid())
   discountId String
   customerId String
-  orderId    String   @unique
-  discount   Discount @relation(fields: [discountId], references: [id], onDelete: Restrict)
-  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  order      Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  checkoutId String?            @unique
+  orderId    String?            @unique
+  status     DiscountUsageStatus @default(RESERVED)
+  discount   Discount           @relation(fields: [discountId], references: [id], onDelete: Restrict)
+  customer   Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  checkout   Checkout?          @relation(fields: [checkoutId], references: [id], onDelete: Restrict)
+  order      Order?             @relation(fields: [orderId], references: [id], onDelete: Restrict)
   amount     Decimal
-  createdAt  DateTime @default(now())
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
 
+  // Keeps the existing one-use-per-customer-per-coupon business rule.
   @@unique([discountId, customerId])
   @@index([discountId, createdAt])
   @@index([customerId])
+  @@index([status])
   @@map("discount_usages")
 }
 

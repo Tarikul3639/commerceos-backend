@@ -6,13 +6,17 @@ import {
 
 import { Prisma } from '../../../infrastructure/database/generated/prisma/client.js';
 import { StockReservationStatus } from '../../../infrastructure/database/generated/prisma/enums.js';
-import { ActivityModule, ActivityType } from '../../../infrastructure/database/generated/prisma/client.js';
+import {
+  ActivityModule,
+  ActivityType,
+} from '../../../infrastructure/database/generated/prisma/client.js';
 import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { getEffectiveProductPrice } from '../../catalog/products/utils/effective-product-price.util.js';
 import { CreateOrderDto } from '../dto/requests/create-order.dto.js';
 import { OrderResponseDto } from '../dto/responses/order-response.dto.js';
 import { mapOrderItem } from '../utils/order-item.mapper.js';
+import { allocateOrderDiscount } from '../utils/allocate-order-discount.util.js';
 import {
   mapOrderResponse,
   ORDER_RESPONSE_INCLUDE,
@@ -159,6 +163,13 @@ export class CreateOrderService {
     const promo = await this.calculatePromoDiscount(tx, dto, subtotal);
     const tax = new Prisma.Decimal(dto.tax ?? '0');
     const total = subtotal.minus(promo.amount).plus(tax);
+    const discountAllocations = allocateOrderDiscount(
+      orderItems.map((item) => ({
+        quantity: item.quantity,
+        unitPrice: item.unitPrice as Prisma.Decimal,
+      })),
+      promo.amount,
+    );
     this.validateOrderTotals(tax, total);
 
     const [orderNumber, shippingAddress] = await Promise.all([
@@ -180,7 +191,7 @@ export class CreateOrderService {
         }),
         subtotal,
         discount: promo.amount,
-        promoDiscount: promo.amount,
+        promoDiscount: new Prisma.Decimal(0),
         discountCode: promo.discountCode,
         discountId: promo.discountId,
         tax,
@@ -188,7 +199,12 @@ export class CreateOrderService {
         customerId: dto.customerId,
         userId,
         ...(reservation && { stockReservationId: reservation.id }),
-        orderItems: { create: orderItems },
+        orderItems: {
+          create: orderItems.map((item, index) => ({
+            ...item,
+            discountAllocated: discountAllocations[index],
+          })),
+        },
       },
       select: { id: true },
     });
@@ -200,6 +216,7 @@ export class CreateOrderService {
           customerId: dto.customerId,
           orderId: order.id,
           amount: promo.amount,
+          status: 'CONSUMED',
         },
       });
     }
@@ -328,7 +345,13 @@ export class CreateOrderService {
         reservedItem?.unitPrice ??
         getEffectiveProductPrice(product.sellingPrice, product.productDiscount);
 
-      const orderItem = mapOrderItem(item, product.options, variant, price);
+      const orderItem = mapOrderItem(
+        item,
+        product.options,
+        variant,
+        price,
+        product.name,
+      );
       subtotal = subtotal.plus(orderItem.subtotal as Prisma.Decimal);
       orderItems.push(orderItem);
 
@@ -417,21 +440,33 @@ export class CreateOrderService {
       );
     }
 
-    const [usedCount, customerUsed] = await Promise.all([
-      tx.discountUsage.count({ where: { discountId: promo.id } }),
-      tx.discountUsage.count({
-        where: { discountId: promo.id, customerId: dto.customerId },
-      }),
-    ]);
-
-    if (promo.usageLimit !== null && usedCount >= promo.usageLimit) {
-      throw new BadRequestException('Promo code usage limit has been reached');
-    }
-
-    if (customerUsed > 0) {
+    const customerUsage = await tx.discountUsage.findUnique({
+      where: {
+        discountId_customerId: {
+          discountId: promo.id,
+          customerId: dto.customerId,
+        },
+      },
+      select: { id: true },
+    });
+    if (customerUsage) {
       throw new BadRequestException(
         'Customer has already used this promo code',
       );
+    }
+
+    // Reserve the usage slot atomically; the surrounding order transaction
+    // rolls this counter back if order creation or usage recording fails.
+    const reserved = await tx.$queryRaw<Array<{ id: string }>>`
+      UPDATE "discounts"
+      SET "usedCount" = "usedCount" + 1, "updatedAt" = NOW()
+      WHERE "id" = ${promo.id}
+        AND "isActive" = TRUE
+        AND ("usageLimit" IS NULL OR "usedCount" < "usageLimit")
+      RETURNING "id"
+    `;
+    if (!reserved.length) {
+      throw new BadRequestException('Promo code usage limit has been reached');
     }
 
     if (subtotal.lessThan(promo.minOrderAmount)) {
@@ -452,6 +487,7 @@ export class CreateOrderService {
       amount = promo.maxDiscountAmount;
     }
     if (amount.greaterThan(subtotal)) amount = subtotal;
+    amount = amount.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
 
     return {
       discountId: promo.id,

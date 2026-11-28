@@ -3,6 +3,8 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class OrderItemResponseDto {
   @ApiProperty() id!: string;
   @ApiProperty() quantity!: number;
+  @ApiProperty() productName!: string;
+  @ApiProperty() discountAllocated!: string;
   @ApiProperty() unitPrice!: string;
   @ApiProperty() subtotal!: string;
   @ApiProperty() productId!: string;
@@ -64,6 +66,7 @@ export class OrderResponseDto {
   @ApiProperty({ example: 'ORD-20261127-000001' }) orderNumber!: string;
   @ApiProperty() subtotal!: string;
   @ApiProperty() discount!: string;
+  @ApiProperty() shippingFee!: string;
   @ApiProperty() promoDiscount!: string;
   @ApiPropertyOptional({ nullable: true }) discountCode!: string | null;
   @ApiProperty() tax!: string;

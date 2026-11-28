@@ -27,8 +27,9 @@ model Order {
   orderNumber String @unique
 
   subtotal       Decimal
-  discount       Decimal        @default(0)
-  promoDiscount  Decimal        @default(0)
+  discount       Decimal        @default(0) // Coupon discount
+  promoDiscount  Decimal        @default(0) // Product/promotion discount
+  shippingFee    Decimal        @default(0)
   discountCode   String?
   discountId     String?
   discountCoupon Discount?      @relation(fields: [discountId], references: [id], onDelete: SetNull)
@@ -54,6 +55,9 @@ model Order {
   shippingPostalCode    String?
   shippingCountry       String?
 
+  checkoutId String?   @unique
+  checkout   Checkout? @relation(fields: [checkoutId], references: [id], onDelete: SetNull)
+
   stockReservationId String?           @unique
   stockReservation   StockReservation? @relation(fields: [stockReservationId], references: [id], onDelete: SetNull)
 
@@ -74,9 +78,11 @@ model Order {
 model OrderItem {
   id String @id @default(uuid())
 
-  quantity  Int
-  unitPrice Decimal
-  subtotal  Decimal
+  quantity          Int
+  unitPrice         Decimal
+  subtotal          Decimal
+  productName       String
+  discountAllocated Decimal @default(0)
 
   orderId String
   order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)

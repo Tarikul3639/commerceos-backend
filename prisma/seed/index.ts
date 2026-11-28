@@ -11,6 +11,7 @@ import { seedProducts } from './product.seed.js';
 import { seedBanners } from './banners.js';
 import { seedSuppliers } from './supplier.seed.js';
 import { seedSettings } from './settings.seed.js';
+import { seedShipping } from './shipping.seed.js';
 import { seedOrderReturns } from './order-returns.seed.js';
 import { seedEmails } from './emails.seed.js';
 import { seedCarts } from './carts.seed.js';
@@ -49,8 +50,9 @@ async function main() {
   // // 10. Suppliers
   // await seedSuppliers();
 
-  // 11. Settings
+  // 11. General and checkout shipping settings
   await seedSettings();
+  await seedShipping();
 
   // 12. Order Returns test fixtures
   await seedOrderReturns();

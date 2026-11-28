@@ -6,6 +6,8 @@ import type {
 export class CustomerOrderItemResponseDto {
   id!: string;
   quantity!: number;
+  productName!: string;
+  discountAllocated!: string;
   unitPrice!: string;
   subtotal!: string;
   productId!: string;
@@ -23,6 +25,8 @@ export class CustomerOrderResponseDto {
   orderNumber!: string;
   subtotal!: string;
   discount!: string;
+  promoDiscount!: string;
+  shippingFee!: string;
   tax!: string;
   total!: string;
   paymentStatus!: PaymentStatus;

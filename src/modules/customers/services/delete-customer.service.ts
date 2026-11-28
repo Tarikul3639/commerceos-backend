@@ -35,6 +35,7 @@ export class DeleteCustomerService {
         _count: {
           select: {
             orders: true,
+            checkouts: true,
           },
         },
       },
@@ -44,7 +45,8 @@ export class DeleteCustomerService {
       throw new NotFoundException('Customer not found');
     }
 
-    if (customer._count.orders > 0) {
+    // Preserve checkout/payment-attempt history just like completed order history.
+    if (customer._count.orders > 0 || customer._count.checkouts > 0) {
       await this.prisma.$transaction(async (tx) => {
         const updated = await tx.customer.update({
           where: { id: customerId },
@@ -77,6 +79,7 @@ export class DeleteCustomerService {
               status: customer.status,
               deletedAt: customer.deletedAt,
               orderCount: customer._count.orders,
+              checkoutCount: customer._count.checkouts,
             },
             newValue: {
               status: updated.status,
@@ -105,6 +108,7 @@ export class DeleteCustomerService {
             email: customer.email,
             publicId: customer.publicId,
             orderCount: customer._count.orders,
+            checkoutCount: customer._count.checkouts,
           },
           newValue: 'Customer permanently deleted',
         },

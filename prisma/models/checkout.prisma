@@ -1,0 +1,79 @@
+/**
+ * ============================================================
+ * CHECKOUT & PAYMENT WEBHOOK MODELS
+ * ============================================================
+ */
+
+enum CheckoutStatus {
+  PAYMENT_PENDING
+  COMPLETED
+  EXPIRED
+  CANCELLED
+}
+
+model Checkout {
+  id     String         @id @default(uuid())
+  status CheckoutStatus @default(PAYMENT_PENDING)
+
+  paymentMethod   PaymentMethod
+  paymentProvider PaymentProvider
+
+  // Server-calculated totals snapshot.
+  subtotal      Decimal
+  promoDiscount Decimal @default(0) // Product/promotion discount.
+  discount      Decimal @default(0) // Coupon discount.
+  discountCode  String?
+  discountId    String?
+  shippingFee   Decimal @default(0)
+  tax           Decimal @default(0)
+  total         Decimal
+  currency      String  @default("BDT")
+
+  // Shipping details snapshot.
+  shippingRecipientName String
+  shippingPhone         String
+  shippingAddressLine   String
+  shippingArea          String?
+  shippingDistrictCity  String
+  shippingPostalCode    String?
+  shippingCountry       String  @default("Bangladesh")
+
+  // External Stripe Checkout Session reference.
+  sessionId String? @unique
+
+  expiresAt           DateTime
+  completedAt         DateTime?
+  expiredAt           DateTime?
+  recoveryEmailSentAt DateTime?
+  refundId             String?
+  refundedAt           DateTime?
+
+  customerId String
+  // Checkout attempts are financial/audit history; hard-deleting a customer must not cascade-delete them.
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  reservationId String           @unique
+  reservation   StockReservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+
+  order         Order?
+  discountUsage DiscountUsage?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, expiresAt])
+  @@index([customerId, createdAt])
+  @@map("checkouts")
+}
+
+model WebhookEvent {
+  id          String          @id @default(uuid())
+  provider    PaymentProvider
+  eventId     String
+  type        String
+  processedAt DateTime?
+  createdAt   DateTime        @default(now())
+
+  @@unique([provider, eventId])
+  @@map("webhook_events")
+}

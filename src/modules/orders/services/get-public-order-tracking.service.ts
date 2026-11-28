@@ -20,6 +20,7 @@ export class GetPublicOrderTrackingService {
         orderItems: {
           select: {
             quantity: true,
+            productName: true,
             unitPrice: true,
             variantColor: true,
             variantSize: true,
@@ -50,7 +51,7 @@ export class GetPublicOrderTrackingService {
       total: order.total.toString(),
       items: order.orderItems.map((item) => ({
         productId: item.product.id,
-        productName: item.product.name,
+        productName: item.productName,
         imageUrl: item.product.images[0]?.imageUrl ?? null,
         quantity: item.quantity,
         unitPrice: item.unitPrice.toString(),

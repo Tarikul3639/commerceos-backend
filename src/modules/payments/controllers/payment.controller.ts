@@ -4,7 +4,6 @@ import {
   Get,
   Param,
   Patch,
-  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -15,18 +14,14 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { CurrentCustomer } from '../../../common/decorators/current-customer.decorator.js';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator.js';
 import { Permissions } from '../../../common/decorators/permissions.decorator.js';
-import { CustomerJwtAuthGuard } from '../../../common/guards/customer-jwt-auth.guard.js';
 import { PermissionsGuard } from '../../../common/guards/permissions.guard.js';
 import { UserJwtAuthGuard } from '../../../common/guards/user-jwt-auth.guard.js';
 import { Permission } from '../../../infrastructure/database/generated/prisma/enums.js';
-import { CreatePaymentDto } from '../dto/requests/create-payment.dto.js';
 import { PaymentQueryDto } from '../dto/requests/payment-query.dto.js';
 import { UpdatePaymentStatusDto } from '../dto/requests/update-payment-status.dto.js';
 import { PaymentResponseDto } from '../dto/responses/payment-response.dto.js';
-import { CreatePaymentService } from '../services/create-payment.service.js';
 import { GetPaymentService } from '../services/get-payment.service.js';
 import { GetPaymentsService } from '../services/get-payments.service.js';
 import { UpdatePaymentStatusService } from '../services/update-payment-status.service.js';
@@ -35,40 +30,10 @@ import { UpdatePaymentStatusService } from '../services/update-payment-status.se
 @Controller('payments')
 export class PaymentController {
   constructor(
-    private readonly createPaymentService: CreatePaymentService,
     private readonly getPaymentService: GetPaymentService,
     private readonly getPaymentsService: GetPaymentsService,
     private readonly updatePaymentStatusService: UpdatePaymentStatusService,
   ) {}
-
-  @Post()
-  @UseGuards(CustomerJwtAuthGuard)
-  @ApiBearerAuth()
-  @ApiOperation({
-    summary: 'Create a payment',
-    description:
-      'Creates a payment for an order owned by the authenticated customer.',
-  })
-  @ApiResponse({
-    status: 201,
-    description: 'Payment created successfully.',
-    type: PaymentResponseDto,
-  })
-  @ApiResponse({ status: 400, description: 'Invalid payment request.' })
-  @ApiResponse({
-    status: 401,
-    description: 'Customer authentication required.',
-  })
-  @ApiResponse({
-    status: 403,
-    description: 'Order does not belong to the customer.',
-  })
-  create(
-    @Body() dto: CreatePaymentDto,
-    @CurrentCustomer('id') customerId: string,
-  ) {
-    return this.createPaymentService.execute(dto, customerId);
-  }
 
   @Get()
   @UseGuards(UserJwtAuthGuard, PermissionsGuard)

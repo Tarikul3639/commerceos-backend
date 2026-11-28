@@ -20,6 +20,8 @@ export function mapOrderItem(
   productOptions: ProductOption[],
   variant: SelectedVariant | undefined,
   unitPrice: Prisma.Decimal,
+  productName: string,
+  discountAllocated: Prisma.Decimal = new Prisma.Decimal(0),
 ): Prisma.OrderItemCreateWithoutOrderInput {
   const lineTotal = unitPrice.mul(item.quantity);
   const selectedOptions = (variant?.options ?? {}) as Record<string, string>;
@@ -40,8 +42,10 @@ export function mapOrderItem(
     variantSize:
       selectedValues.find(({ type }) => type === 'SIZE')?.label ?? null,
     quantity: item.quantity,
+    productName,
     unitPrice,
     subtotal: lineTotal,
+    discountAllocated,
     product: { connect: { id: item.productId } },
     ...(variant && { variant: { connect: { id: variant.id } } }),
   };

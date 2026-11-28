@@ -48,6 +48,7 @@ model Customer {
   emailVerificationTokens CustomerEmailVerificationToken[]
 
   orders            Order[]
+  checkouts         Checkout[]
   stockReservations StockReservation[]
   discountUsages    DiscountUsage[]
   eligibleDiscounts DiscountCustomer[]

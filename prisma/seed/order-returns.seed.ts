@@ -133,6 +133,7 @@ export async function seedOrderReturns(): Promise<void> {
         orderItems: {
           create: {
             quantity: 2,
+            productName: product.name,
             unitPrice: new Prisma.Decimal(500),
             subtotal: new Prisma.Decimal(1000),
             productId: product.id,

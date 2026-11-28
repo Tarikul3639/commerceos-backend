@@ -61,6 +61,81 @@ export class StockReservationReleaseService {
   }
 
   /**
+   * Re-acquires inventory for a provider-confirmed late payment.
+   * An ACTIVE hold is still counted in stock (even if its expiry job has not
+   * run yet), so it is only extended. EXPIRED/RELEASED holds decrement stock
+   * again with conditional updates; any shortage rolls back the whole tx.
+   */
+  async reacquireInTransaction(
+    tx: Prisma.TransactionClient,
+    reservationId: string,
+    expiresAt: Date,
+  ): Promise<boolean> {
+    const reservation = await tx.stockReservation.findUnique({
+      where: { id: reservationId },
+      select: { id: true, status: true, expiresAt: true },
+    });
+    if (!reservation)
+      throw new NotFoundException('Stock reservation not found');
+    if (reservation.status === StockReservationStatus.CONSUMED) return false;
+
+    if (reservation.status === StockReservationStatus.ACTIVE) {
+      const extended = await tx.stockReservation.updateMany({
+        where: {
+          id: reservationId,
+          status: StockReservationStatus.ACTIVE,
+        },
+        data: { expiresAt },
+      });
+      return extended.count === 1;
+    }
+
+    const reactivated = await tx.stockReservation.updateMany({
+      where: {
+        id: reservationId,
+        status: {
+          in: [StockReservationStatus.EXPIRED, StockReservationStatus.RELEASED],
+        },
+      },
+      data: {
+        status: StockReservationStatus.ACTIVE,
+        expiresAt,
+        releasedAt: null,
+      },
+    });
+    if (!reactivated.count) return false;
+
+    const items = await tx.stockReservationItem.findMany({
+      where: { reservationId },
+      select: { productId: true, variantId: true, quantity: true },
+    });
+    for (const item of items) {
+      const updated = item.variantId
+        ? await tx.productVariant.updateMany({
+            where: {
+              id: item.variantId,
+              productId: item.productId,
+              stock: { gte: item.quantity },
+            },
+            data: { stock: { decrement: item.quantity } },
+          })
+        : await tx.product.updateMany({
+            where: {
+              id: item.productId,
+              stock: { gte: item.quantity },
+            },
+            data: { stock: { decrement: item.quantity } },
+          });
+      if (updated.count !== 1) {
+        throw new ConflictException(
+          'Inventory is no longer available for this paid checkout',
+        );
+      }
+    }
+    return true;
+  }
+
+  /**
    * Cancels an order's reservation. Both ACTIVE and CONSUMED reservations
    * have already decremented inventory and must be restored; EXPIRED or
    * RELEASED reservations must not be restored a second time.
