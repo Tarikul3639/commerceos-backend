@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import { ConflictException } from '@nestjs/common';
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { vi } from 'vitest';
 
@@ -22,6 +23,7 @@ describe('HandleStripeCheckoutWebhookService', () => {
     amountTotal?: number;
     duplicate?: boolean;
     inventoryAvailable?: boolean;
+    inventoryConflict?: boolean;
     couponConflict?: boolean;
     sessionIdMissing?: boolean;
   }) => {
@@ -138,7 +140,13 @@ describe('HandleStripeCheckoutWebhookService', () => {
     const reservationRelease = {
       reacquireInTransaction: vi
         .fn()
-        .mockResolvedValue(options?.inventoryAvailable ?? true),
+        .mockImplementation(() =>
+          options?.inventoryConflict
+            ? Promise.reject(
+                new ConflictException('Inventory is no longer available'),
+              )
+            : Promise.resolve(options?.inventoryAvailable ?? true),
+        ),
       consumeInTransaction: vi.fn().mockResolvedValue(true),
       releaseInTransaction: vi.fn().mockResolvedValue(true),
     };
@@ -299,6 +307,28 @@ describe('HandleStripeCheckoutWebhookService', () => {
   it('refunds a late payment when reserved inventory cannot be reacquired', async () => {
     const { service, event, tx, stripeStrategy } = createFixture({
       inventoryAvailable: false,
+    });
+
+    await service.execute(event);
+
+    expect(stripeStrategy.refundPaymentIntent).toHaveBeenCalledWith(
+      'pi_test_123',
+      'checkout-1',
+    );
+    expect(tx.order.create).not.toHaveBeenCalled();
+    expect(tx.checkout.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: CheckoutStatus.CANCELLED,
+          refundId: 're_test_refund',
+        }),
+      }),
+    );
+  });
+
+  it('refunds a late payment when the inventory reacquisition update throws a conflict', async () => {
+    const { service, event, tx, stripeStrategy } = createFixture({
+      inventoryConflict: true,
     });
 
     await service.execute(event);

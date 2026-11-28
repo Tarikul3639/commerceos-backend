@@ -107,7 +107,11 @@ export class AdminCheckoutService {
 
     const claimedAt = new Date();
     const claimed = await this.prisma.checkout.updateMany({
-      where: { id, recoveryEmailSentAt: null },
+      where: {
+        id,
+        status: { in: [CheckoutStatus.EXPIRED, CheckoutStatus.CANCELLED] },
+        recoveryEmailSentAt: null,
+      },
       data: { recoveryEmailSentAt: claimedAt },
     });
     if (!claimed.count) {

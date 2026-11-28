@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import Stripe from 'stripe';
 import {
   ActivityModule,
@@ -192,12 +192,23 @@ export class HandleStripeCheckoutWebhookService {
           }
 
           // Late success is allowed only after inventory can be safely re-acquired.
-          const reacquired =
-            await this.reservationRelease.reacquireInTransaction(
+          let reacquired: boolean;
+          try {
+            reacquired = await this.reservationRelease.reacquireInTransaction(
               tx,
               current.reservationId,
               new Date(Date.now() + 5 * 60 * 1000),
             );
+          } catch (error) {
+            // Conditional stock updates throw ConflictException when another
+            // checkout consumed the released units; this is a refundable case.
+            if (error instanceof ConflictException) {
+              throw new LatePaymentSettlementUnavailableError(
+                'Inventory is unavailable',
+              );
+            }
+            throw error;
+          }
           if (!reacquired) {
             throw new LatePaymentSettlementUnavailableError(
               'Inventory is unavailable',
