@@ -64,9 +64,12 @@ export class LoginService {
     });
 
     if (user.lockedUntil && user.lockedUntil > new Date()) {
-      throw new UnauthorizedException(
-        `Account temporarily locked. Try again after ${user.lockedUntil.toISOString()}.`,
-      );
+      throw new UnauthorizedException({
+        message:
+          'Too many unsuccessful login attempts. Your account is temporarily locked.',
+        code: 'ACCOUNT_LOCKED',
+        lockedUntil: user.lockedUntil.toISOString(),
+      });
     }
 
     if (user.lockedUntil && user.lockedUntil <= new Date()) {
@@ -93,9 +96,12 @@ export class LoginService {
           where: { id: user.id },
           data: { lockedUntil },
         });
-        throw new UnauthorizedException(
-          `Too many failed attempts. Account locked until ${lockedUntil.toISOString()}.`,
-        );
+        throw new UnauthorizedException({
+          message:
+            'Too many unsuccessful login attempts. Your account is temporarily locked.',
+          code: 'ACCOUNT_LOCKED',
+          lockedUntil: lockedUntil.toISOString(),
+        });
       }
 
       throw new UnauthorizedException('Invalid email or password.');
