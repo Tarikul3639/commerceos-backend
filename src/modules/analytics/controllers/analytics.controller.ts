@@ -18,12 +18,14 @@ import { SalesPurchaseChartItemDto } from '../dto/responses/sales-purchase-chart
 import { TopProductItemDto } from '../dto/responses/top-products-response.dto.js';
 import { TopCustomerItemDto } from '../dto/responses/top-customers-response.dto.js';
 import { PurchaseSummaryResponseDto } from '../dto/responses/purchase-summary-response.dto.js';
+import { OrderSummaryResponseDto } from '../dto/responses/order-summary-response.dto.js';
 
 import { GetRevenueChartService } from '../services/get-revenue-chart.service.js';
 import { GetSalesPurchaseChartService } from '../services/get-sales-purchase-chart.service.js';
 import { GetTopProductsService } from '../services/get-top-products.service.js';
 import { GetTopCustomersService } from '../services/get-top-customers.service.js';
 import { GetPurchaseSummaryService } from '../services/get-purchase-summary.service.js';
+import { GetOrderSummaryService } from '../services/get-order-summary.service.js';
 
 @ApiTags('Analytics')
 @ApiBearerAuth()
@@ -37,6 +39,7 @@ export class AnalyticsController {
     private readonly getTopProductsService: GetTopProductsService,
     private readonly getTopCustomersService: GetTopCustomersService,
     private readonly getPurchaseSummaryService: GetPurchaseSummaryService,
+    private readonly getOrderSummaryService: GetOrderSummaryService,
   ) {}
 
   @Get('revenue-chart')
@@ -89,6 +92,13 @@ export class AnalyticsController {
   })
   getTopCustomers(@Query() query: AnalyticsQueryDto) {
     return this.getTopCustomersService.execute(query);
+  }
+
+  @Get('order-summary')
+  @ApiOperation({ summary: 'Get order summary for the selected analytics period' })
+  @ApiResponse({ status: 200, description: 'Order summary data', type: OrderSummaryResponseDto })
+  getOrderSummary(@Query() query: AnalyticsQueryDto) {
+    return this.getOrderSummaryService.execute(query);
   }
 
   @Get('purchase-summary')
