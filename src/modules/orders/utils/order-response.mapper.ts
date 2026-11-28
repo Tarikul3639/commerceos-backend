@@ -35,6 +35,7 @@ export function mapOrderResponse(order: OrderWithRelations): OrderResponseDto {
     total: order.total.toString(),
     paymentStatus: order.paymentStatus,
     status: order.status,
+    cancellationReason: order.cancellationReason,
     shippingRecipientName: order.shippingRecipientName,
     shippingPhone: order.shippingPhone,
     shippingAddressLine: order.shippingAddressLine,
@@ -70,6 +71,7 @@ export function mapOrderResponse(order: OrderWithRelations): OrderResponseDto {
       type: payment.type,
       transactionId: payment.transactionId,
       notes: payment.notes,
+      originalPaymentId: payment.originalPaymentId,
       createdAt: payment.createdAt,
     })),
     items: order.orderItems.map((item) => ({

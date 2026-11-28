@@ -13,6 +13,7 @@ import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
 import { PaymentStrategyFactory } from '../../payments/strategies/payment-strategy.factory.js';
 import { HandleCheckoutPaymentEventService } from '../services/handle-checkout-payment-event.service.js';
+import { UpdateRefundStatusService } from '../../payments/services/update-refund-status.service.js';
 
 @Controller('payments/webhooks')
 export class CheckoutWebhookController {
@@ -20,6 +21,7 @@ export class CheckoutWebhookController {
     private readonly paymentStrategyFactory: PaymentStrategyFactory,
     private readonly configService: ConfigService,
     private readonly webhookService: HandleCheckoutPaymentEventService,
+    private readonly refundStatusService: UpdateRefundStatusService,
   ) {}
 
   @Post('stripe')
@@ -52,7 +54,14 @@ export class CheckoutWebhookController {
       throw new BadRequestException('Invalid Stripe webhook signature.');
     }
 
-    if (event) await this.webhookService.execute(event);
+    if (event) {
+      await this.webhookService.execute(event);
+    } else {
+      const refundEvent = this.paymentStrategyFactory
+        .get('STRIPE')
+        .verifyRefundWebhookEvent(request.rawBody, signature, webhookSecret);
+      if (refundEvent) await this.refundStatusService.execute(refundEvent);
+    }
     return { received: true };
   }
 }

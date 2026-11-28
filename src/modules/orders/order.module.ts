@@ -56,6 +56,11 @@ import { StockReservationModule } from '../stock-reservations/stock-reservation.
     DecideOrderReturnService,
   ],
 
-  exports: [CreateOrderService, GetOrderService, GetOrdersService],
+  exports: [
+    CreateOrderService,
+    GetOrderService,
+    GetOrdersService,
+    CancelOrderService,
+  ],
 })
 export class OrderModule {}

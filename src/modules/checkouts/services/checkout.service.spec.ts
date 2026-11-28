@@ -59,7 +59,16 @@ describe('CheckoutService', () => {
       expiresAt: reservation.expiresAt,
       sessionId: null,
       order: null,
-      reservation,
+      customer: { email: 'customer@example.com' },
+      reservation: {
+        ...reservation,
+        items: reservation.items.map((item) => ({
+          ...item,
+          product: {
+            images: [{ imageUrl: 'https://cdn.example.com/product-1.jpg' }],
+          },
+        })),
+      },
     };
 
     const tx = {
@@ -110,6 +119,7 @@ describe('CheckoutService', () => {
       cartItem: {
         deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
+      // Order number generation still uses the database sequence query.
       $queryRaw: vi.fn().mockResolvedValue([{ value: 42n }]),
     };
 
@@ -220,7 +230,16 @@ describe('CheckoutService', () => {
     );
     expect(tx.order.create).not.toHaveBeenCalled();
     expect(tx.payment.create).not.toHaveBeenCalled();
-    expect(stripeStrategy.createStorefrontCheckoutSession).toHaveBeenCalled();
+    expect(stripeStrategy.createStorefrontCheckoutSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customerEmail: 'customer@example.com',
+        lineItems: [
+          expect.objectContaining({
+            imageUrl: 'https://cdn.example.com/product-1.jpg',
+          }),
+        ],
+      }),
+    );
     expect(prisma.checkout.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: { sessionId: 'cs_test_123' },

@@ -383,12 +383,13 @@ export class HandleCheckoutPaymentEventService {
       if (!paymentIntentId) {
         throw new Error('Late paid Checkout has no PaymentIntent to refund');
       }
-      const refundId = await this.paymentStrategyFactory
+      const refundResult = await this.paymentStrategyFactory
         .get(event.provider)
         .refundCapturedPayment(
           paymentIntentId,
           `commerceos-late-checkout-refund-${checkout.id}`,
         );
+      const refundId = refundResult.id;
       await this.prisma.$transaction(async (tx) => {
         const inserted = await tx.webhookEvent.createMany({
           data: [
@@ -451,12 +452,13 @@ export class HandleCheckoutPaymentEventService {
       );
     }
 
-    const refundId = await this.paymentStrategyFactory
+    const refundResult = await this.paymentStrategyFactory
       .get(event.provider)
       .refundCapturedPayment(
         paymentIntentId,
         `commerceos-late-checkout-refund-${checkoutId}`,
       );
+    const refundId = refundResult.id;
 
     await this.prisma.$transaction(async (tx) => {
       const inserted = await tx.webhookEvent.createMany({

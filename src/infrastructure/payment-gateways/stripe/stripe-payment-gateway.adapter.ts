@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import Stripe from 'stripe';
 import { StripeClient } from './stripe.client.js';
-import { toMinorUnits } from './stripe.mapper.js'
+import { toMinorUnits } from './stripe.mapper.js';
 import {
   CheckoutPaymentEvent,
   CheckoutPaymentSession,
@@ -14,7 +14,7 @@ import {
 export class StripePaymentGatewayAdapter implements PaymentStrategy {
   readonly provider = 'STRIPE' as const;
 
-  constructor(private readonly stripeClient: StripeClient) { }
+  constructor(private readonly stripeClient: StripeClient) {}
 
   assertConfigured(): void {
     this.stripeClient.getClient();
@@ -75,6 +75,7 @@ export class StripePaymentGatewayAdapter implements PaymentStrategy {
     const session = await stripe.checkout.sessions.create(
       {
         mode: 'payment',
+        ...(input.customerEmail ? { customer_email: input.customerEmail } : {}),
         line_items: lineItems,
         ...(discounts.length ? { discounts } : {}),
         client_reference_id: input.checkoutId,
@@ -152,14 +153,31 @@ export class StripePaymentGatewayAdapter implements PaymentStrategy {
     };
   }
 
+  verifyRefundWebhookEvent(
+    rawBody: Buffer,
+    signature: string,
+    webhookSecret: string,
+  ): { eventId: string; refundId: string; status: string } | null {
+    const event = this.stripeClient
+      .getClient()
+      .webhooks.constructEvent(rawBody, signature, webhookSecret);
+    if (event.type !== 'refund.updated') return null;
+    const refund = event.data.object;
+    return {
+      eventId: event.id,
+      refundId: refund.id,
+      status: refund.status ?? 'pending',
+    };
+  }
+
   async refundCapturedPayment(
     paymentReference: string,
     idempotencyKey: string,
-  ): Promise<string> {
+  ): Promise<{ id: string; status: string | null }> {
     const refund = await this.stripeClient
       .getClient()
       .refunds.create({ payment_intent: paymentReference }, { idempotencyKey });
-    return refund.id;
+    return { id: refund.id, status: refund.status };
   }
 
   private toApplicationSession(

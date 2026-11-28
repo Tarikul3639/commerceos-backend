@@ -98,6 +98,7 @@ export class GetCustomerOrdersService {
       total: order.total.toString(),
       paymentStatus: order.paymentStatus,
       status: order.status,
+      cancellationReason: order.cancellationReason,
       items: order.orderItems.map((item) => ({
         id: item.id,
         quantity: item.quantity,

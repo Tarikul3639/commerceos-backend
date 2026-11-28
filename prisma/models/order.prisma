@@ -40,6 +40,10 @@ model Order {
   paymentStatus PaymentStatus @default(PENDING)
   status        OrderStatus   @default(PENDING)
 
+  // Persist the current cancellation reason and pending refund-cancellation intent.
+  cancellationReason String? @db.Text
+  cancelAfterRefund  Boolean @default(false)
+
   customerId String
   customer   Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
 

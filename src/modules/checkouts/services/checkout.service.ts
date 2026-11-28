@@ -6,14 +6,14 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ActivityModule,
+  ActivityType,
   CheckoutStatus,
   DiscountUsageStatus,
   PaymentMethod,
   PaymentProvider,
   PaymentStatus,
   PaymentType,
-  ActivityModule,
-  ActivityType,
   Prisma,
 } from '../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
@@ -49,6 +49,7 @@ export class CheckoutService {
     dto: CreateCheckoutDto,
     customerId: string,
   ): Promise<CheckoutResponseDto> {
+    // Map frontend payment choice to internal method and provider pairing
     const paymentProvider =
       dto.paymentMethod === 'CASH'
         ? PaymentProvider.MANUAL
@@ -56,6 +57,7 @@ export class CheckoutService {
     const paymentMethod =
       dto.paymentMethod === 'CASH' ? PaymentMethod.CASH : PaymentMethod.CARD;
 
+    // Load cart, shipping address, and gateway status in parallel
     const [cart, address, gateway] = await Promise.all([
       this.prisma.cart.findUnique({
         where: { customerId },
@@ -79,6 +81,8 @@ export class CheckoutService {
     if (!gateway?.isEnabled) {
       throw new BadRequestException('Selected payment method is not enabled');
     }
+
+    // Fail early for online payments if storefront URL or gateway config is missing
     if (paymentProvider !== PaymentProvider.MANUAL) {
       if (!this.configService.get<string>('app.storefrontUrl')) {
         throw new BadRequestException(
@@ -88,12 +92,32 @@ export class CheckoutService {
       this.paymentStrategyFactory.get(paymentProvider).assertConfigured();
     }
 
+    // Check for an existing in-flight checkout for this customer
     const activeCheckout = await this.prisma.checkout.findFirst({
       where: {
         customerId,
         status: CheckoutStatus.PAYMENT_PENDING,
       },
-      include: { reservation: { include: { items: true } } },
+      include: {
+        customer: { select: { email: true } },
+        reservation: {
+          include: {
+            items: {
+              include: {
+                product: {
+                  include: {
+                    images: {
+                      orderBy: { sortOrder: 'asc' },
+                      take: 1,
+                      select: { imageUrl: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -104,6 +128,7 @@ export class CheckoutService {
         );
       }
 
+      // Compare cart contents, shipping snapshot, and checkout options to decide whether to resume
       const cartKeys = cart.items
         .map(
           (item) =>
@@ -136,11 +161,11 @@ export class CheckoutService {
         return this.resumeOrCreatePaymentSession(activeCheckout);
       }
 
-      // A changed cart/address/payment choice must close the old provider
-      // session before its stock and coupon holds can be reused.
+      // Cancel the stale checkout so its stock and discount holds can be released
       await this.cancelOwned(activeCheckout.id, customerId);
     }
 
+    // Reserve inventory before pricing and persisting the checkout snapshot
     const reservation = await this.stockReservationService.create({
       customerId,
       items: cart.items.map(({ productId, variantId, quantity }) => ({
@@ -151,10 +176,30 @@ export class CheckoutService {
       expiresInMinutes: CHECKOUT_EXPIRATION_MINUTES,
     });
 
-    // Reuse an orphaned reservation only if a previous Checkout write never completed.
+    // Reuse an orphaned reservation if a previous checkout write did not complete
     const existing = await this.prisma.checkout.findUnique({
       where: { reservationId: reservation.id },
-      include: { reservation: { include: { items: true } }, order: true },
+      include: {
+        customer: { select: { email: true } },
+        reservation: {
+          include: {
+            items: {
+              include: {
+                product: {
+                  include: {
+                    images: {
+                      orderBy: { sortOrder: 'asc' },
+                      take: 1,
+                      select: { imageUrl: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        order: true,
+      },
     });
     if (existing?.status === CheckoutStatus.PAYMENT_PENDING) {
       if (existing.expiresAt <= new Date()) {
@@ -175,6 +220,7 @@ export class CheckoutService {
 
     let checkoutId: string | undefined;
     try {
+      // Persist checkout totals, shipping snapshot, discount hold, and (for COD) order atomically
       const checkout = await this.prisma.$transaction(
         async (tx) => {
           const currentAddress = await tx.customerAddress.findFirst({
@@ -260,13 +306,34 @@ export class CheckoutService {
             });
           }
 
+          // COD orders are finalized immediately within the same transaction
           if (paymentProvider === PaymentProvider.MANUAL) {
             await this.completeCodCheckout(tx, checkout, reservation);
           }
 
           return tx.checkout.findUniqueOrThrow({
             where: { id: checkout.id },
-            include: { reservation: { include: { items: true } }, order: true },
+            include: {
+              customer: { select: { email: true } },
+              reservation: {
+                include: {
+                  items: {
+                    include: {
+                      product: {
+                        include: {
+                          images: {
+                            orderBy: { sortOrder: 'asc' },
+                            take: 1,
+                            select: { imageUrl: true },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              order: true,
+            },
           });
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
@@ -277,10 +344,10 @@ export class CheckoutService {
         return this.toResponse(checkout);
       }
 
+      // Create external payment session outside the DB transaction
       return this.createPaymentSession(checkout);
     } catch (error) {
-      // A transaction failure has no Checkout to resume, so release its hold.
-      // Provider/network failures keep the Checkout pending for an idempotent retry.
+      // Release the reservation only when no Checkout record was created to resume later
       if (!checkoutId) {
         await this.stockReservationReleaseService
           .release(reservation.id)
@@ -290,13 +357,36 @@ export class CheckoutService {
     }
   }
 
+  /**
+   * Fetches a customer-owned checkout and resumes or creates its payment session if pending.
+   */
   async getOwned(
     checkoutId: string,
     customerId: string,
   ): Promise<CheckoutResponseDto> {
     const checkout = await this.prisma.checkout.findFirst({
       where: { id: checkoutId, customerId },
-      include: { order: true, reservation: { include: { items: true } } },
+      include: {
+        customer: { select: { email: true } },
+        order: true,
+        reservation: {
+          include: {
+            items: {
+              include: {
+                product: {
+                  include: {
+                    images: {
+                      orderBy: { sortOrder: 'asc' },
+                      take: 1,
+                      select: { imageUrl: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     });
     if (!checkout) throw new NotFoundException('Checkout not found');
 
@@ -311,6 +401,10 @@ export class CheckoutService {
     return this.toResponse(checkout);
   }
 
+  /**
+   * Cancels an active customer-owned checkout, expires any gateway session,
+   * and releases reserved stock and discount usage.
+   */
   async cancelOwned(checkoutId: string, customerId: string) {
     const checkout = await this.prisma.checkout.findFirst({
       where: { id: checkoutId, customerId },
@@ -329,6 +423,8 @@ export class CheckoutService {
     const paymentStrategy = this.paymentStrategyFactory.get(
       checkout.paymentProvider,
     );
+
+    // Expire or inspect existing gateway session before cancelling locally
     if (checkout.sessionId) {
       try {
         await paymentStrategy.expireCheckoutSession(checkout.sessionId);
@@ -370,6 +466,9 @@ export class CheckoutService {
     return { cancelled };
   }
 
+  /**
+   * Resumes an existing payment session or creates one if none exists yet.
+   */
   private async resumeOrCreatePaymentSession(checkout: {
     id: string;
     status: CheckoutStatus;
@@ -383,18 +482,21 @@ export class CheckoutService {
     expiresAt: Date;
     sessionId: string | null;
     order?: { id: string } | null;
+    customer: { email: string };
     reservation: {
       items: Array<{
         productName: string;
         quantity: number;
         unitPrice: Prisma.Decimal;
         variantSku: string | null;
+        product: { images: Array<{ imageUrl: string }> };
       }>;
     };
   }): Promise<CheckoutResponseDto> {
     const paymentStrategy = this.paymentStrategyFactory.get(
       checkout.paymentProvider,
     );
+
     if (checkout.sessionId) {
       const state = await paymentStrategy.getCheckoutSessionState(
         checkout.sessionId,
@@ -410,6 +512,7 @@ export class CheckoutService {
         state.status === 'complete'
           ? null
           : await paymentStrategy.retrieveCheckoutSession(checkout.sessionId);
+
       return {
         id: checkout.id,
         status: checkout.status,
@@ -426,6 +529,9 @@ export class CheckoutService {
     return this.createPaymentSession(checkout);
   }
 
+  /**
+   * Creates a hosted storefront payment session and reconciles provider state on failure.
+   */
   private async createPaymentSession(checkout: {
     id: string;
     status: CheckoutStatus;
@@ -439,12 +545,14 @@ export class CheckoutService {
     expiresAt: Date;
     sessionId?: string | null;
     order?: { id: string } | null;
+    customer: { email: string };
     reservation: {
       items: Array<{
         productName: string;
         quantity: number;
         unitPrice: Prisma.Decimal;
         variantSku: string | null;
+        product: { images: Array<{ imageUrl: string }> };
       }>;
     };
   }): Promise<CheckoutResponseDto> {
@@ -452,6 +560,7 @@ export class CheckoutService {
       checkout.paymentProvider,
     );
     let createdSessionId: string | undefined;
+
     try {
       const storefrontUrl = this.configService.get<string>('app.storefrontUrl');
       if (!storefrontUrl) {
@@ -460,6 +569,7 @@ export class CheckoutService {
         );
       }
 
+      // Build success and cancellation callback URLs with checkout tracking params
       const successUrl = new URL('/checkout/success', storefrontUrl);
       successUrl.searchParams.set('checkout_id', checkout.id);
       successUrl.searchParams.set('session_id', '{CHECKOUT_SESSION_ID}');
@@ -469,11 +579,13 @@ export class CheckoutService {
 
       const session = await paymentStrategy.createStorefrontCheckoutSession({
         checkoutId: checkout.id,
+        customerEmail: checkout.customer.email,
         checkoutNumber: checkout.id,
         lineItems: checkout.reservation.items.map((item) => ({
           name: item.variantSku
             ? `${item.productName} · SKU: ${item.variantSku}`
             : item.productName,
+          imageUrl: item.product.images[0]?.imageUrl,
           quantity: item.quantity,
           unitPrice: item.unitPrice.toString(),
         })),
@@ -503,6 +615,7 @@ export class CheckoutService {
         expiresAt: checkout.expiresAt,
       };
     } catch (error) {
+      // Attempt best-effort cleanup or recovery if a session was created before the failure
       if (createdSessionId) {
         let sessionExpired = false;
         try {
@@ -514,8 +627,7 @@ export class CheckoutService {
               await paymentStrategy.getCheckoutSessionState(createdSessionId);
             sessionExpired = state.status === 'expired';
             if (state.status === 'complete') {
-              // The provider may have accepted payment before the local session ID
-              // write failed. Keep the Checkout recoverable for its webhook.
+              // Preserve the session ID so webhook processing can complete the checkout
               await this.prisma.checkout
                 .update({
                   where: { id: checkout.id },
@@ -524,7 +636,7 @@ export class CheckoutService {
                 .catch(() => undefined);
             }
           } catch {
-            // Keep the pending Checkout; a retry uses the same provider idempotency key.
+            // Leave checkout pending so a retry can reuse the idempotency key
           }
         }
 
@@ -536,6 +648,9 @@ export class CheckoutService {
     }
   }
 
+  /**
+   * Cancels a pending checkout by ID and releases its stock and discount reservations.
+   */
   private async cancelById(checkoutId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const transition = await tx.checkout.updateMany({
@@ -543,6 +658,7 @@ export class CheckoutService {
         data: { status: CheckoutStatus.CANCELLED, expiredAt: new Date() },
       });
       if (!transition.count) return;
+
       const checkout = await tx.checkout.findUniqueOrThrow({
         where: { id: checkoutId },
         select: { reservationId: true },
@@ -555,6 +671,10 @@ export class CheckoutService {
     });
   }
 
+  /**
+   * Finalizes a Cash on Delivery checkout by consuming reserved stock, creating the
+   * order and pending payment, consuming discount usage, clearing the cart, and logging audit data.
+   */
   private async completeCodCheckout(
     tx: Prisma.TransactionClient,
     checkout: { id: string; customerId: string; reservationId: string },
@@ -578,6 +698,7 @@ export class CheckoutService {
       throw new ConflictException('Stock reservation expired before checkout');
     }
 
+    // Fetch product and variant option snapshots needed to map order line items
     const productIds = [
       ...new Set(reservation.items.map((item) => item.productId)),
     ];
@@ -690,7 +811,7 @@ export class CheckoutService {
       where: { cart: { customerId: checkoutRecord.customerId } },
     });
 
-    // Persist the Order audit record in the same transaction as COD completion.
+    // Write the COD order creation audit entry inside the same transaction
     await this.createActivityLog.execute(
       {
         type: ActivityType.CREATE,
@@ -711,6 +832,9 @@ export class CheckoutService {
     );
   }
 
+  /**
+   * Validates eligibility and usage limits for a discount code and atomically increments usedCount.
+   */
   private async reserveDiscount(
     tx: Prisma.TransactionClient,
     customerId: string,
@@ -766,21 +890,26 @@ export class CheckoutService {
       );
     }
 
-    // Field-to-field usageLimit comparison must be atomic to avoid oversubscription.
-    const reserved = await tx.$queryRaw<Array<{ id: string }>>`
-      UPDATE "discounts"
-      SET "usedCount" = "usedCount" + 1, "updatedAt" = NOW()
-      WHERE "id" = ${discount.id}
-        AND "isActive" = TRUE
-        AND ("usageLimit" IS NULL OR "usedCount" < "usageLimit")
-      RETURNING "id"
-    `;
-    if (!reserved.length) {
+    // Use Prisma's conditional atomic update to prevent concurrent over-redemption.
+    // The field reference compares usageLimit with usedCount in the database.
+    const reserved = await tx.discount.updateMany({
+      where: {
+        id: discount.id,
+        isActive: true,
+        OR: [
+          { usageLimit: null },
+          { usedCount: { lt: tx.discount.fields.usageLimit } },
+        ],
+      },
+      data: { usedCount: { increment: 1 } },
+    });
+    if (reserved.count === 0) {
       throw new BadRequestException(
         'Discount code usage limit has been reached',
       );
     }
 
+    // Calculate discount amount, apply cap and subtotal floor, and round to 2 decimal places
     let amount =
       discount.type === 'PERCENTAGE'
         ? subtotal.mul(discount.value).div(100)
@@ -797,6 +926,9 @@ export class CheckoutService {
     return { id: discount.id, code: discount.code, amount };
   }
 
+  /**
+   * Computes the shipping fee for a normalized district/city and checks free-shipping thresholds.
+   */
   private async calculateShipping(
     tx: Prisma.TransactionClient,
     districtCity: string,
@@ -810,16 +942,22 @@ export class CheckoutService {
       tx.shippingZone.findUnique({ where: { districtCityKey: normalized } }),
       tx.shippingSettings.findUnique({ where: { id: 'default' } }),
     ]);
+
     if (!zone?.isActive) {
       throw new BadRequestException('Shipping is not available for this area');
     }
+
     const isFree =
       settings?.freeShippingThreshold !== null &&
       settings?.freeShippingThreshold !== undefined &&
       subtotal.greaterThanOrEqualTo(settings.freeShippingThreshold);
+
     return { fee: isFree ? new Prisma.Decimal(0) : zone.rate };
   }
 
+  /**
+   * Removes any RESERVED discount usage record for a checkout and decrements discount usedCount.
+   */
   private async releaseReservedDiscount(
     tx: Prisma.TransactionClient,
     checkoutId: string,
@@ -844,6 +982,9 @@ export class CheckoutService {
     }
   }
 
+  /**
+   * Maps a Checkout record into its public response DTO.
+   */
   private toResponse(checkout: {
     id: string;
     status: CheckoutStatus;

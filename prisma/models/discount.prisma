@@ -54,19 +54,19 @@ model DiscountCustomer {
 }
 
 model DiscountUsage {
-  id         String             @id @default(uuid())
+  id         String              @id @default(uuid())
   discountId String
   customerId String
-  checkoutId String?            @unique
-  orderId    String?            @unique
+  checkoutId String?             @unique
+  orderId    String?             @unique
   status     DiscountUsageStatus @default(RESERVED)
-  discount   Discount           @relation(fields: [discountId], references: [id], onDelete: Restrict)
-  customer   Customer           @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  checkout   Checkout?          @relation(fields: [checkoutId], references: [id], onDelete: Restrict)
-  order      Order?             @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  discount   Discount            @relation(fields: [discountId], references: [id], onDelete: Restrict)
+  customer   Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  checkout   Checkout?           @relation(fields: [checkoutId], references: [id], onDelete: Restrict)
+  order      Order?              @relation(fields: [orderId], references: [id], onDelete: Restrict)
   amount     Decimal
-  createdAt  DateTime           @default(now())
-  updatedAt  DateTime           @updatedAt
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
 
   // Keeps the existing one-use-per-customer-per-coupon business rule.
   @@unique([discountId, customerId])

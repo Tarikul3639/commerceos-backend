@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { StripeGatewayModule } from '../../infrastructure/payment-gateways/stripe/stripe-gateway.module.js';
 import { StripePaymentGatewayAdapter } from '../../infrastructure/payment-gateways/stripe/stripe-payment-gateway.adapter.js';
+import { OrderModule } from '../orders/order.module.js';
 import { PaymentController } from './controllers/payment.controller.js';
 import { RefundController } from './controllers/refund.controller.js';
 import { PaymentStrategyFactory } from './strategies/payment-strategy.factory.js';
@@ -10,9 +11,10 @@ import { GetPaymentService } from './services/get-payment.service.js';
 import { GetPaymentsService } from './services/get-payments.service.js';
 import { UpdatePaymentStatusService } from './services/update-payment-status.service.js';
 import { GetPaymentsSummaryService } from './services/get-payments-summary.service.js';
+import { UpdateRefundStatusService } from './services/update-refund-status.service.js';
 
 @Module({
-  imports: [StripeGatewayModule],
+  imports: [StripeGatewayModule, OrderModule],
   controllers: [PaymentController, RefundController],
   providers: [
     {
@@ -28,7 +30,12 @@ import { GetPaymentsSummaryService } from './services/get-payments-summary.servi
     GetPaymentsService,
     UpdatePaymentStatusService,
     GetPaymentsSummaryService,
+    UpdateRefundStatusService,
   ],
-  exports: [GetPaymentService, PaymentStrategyFactory],
+  exports: [
+    GetPaymentService,
+    PaymentStrategyFactory,
+    UpdateRefundStatusService,
+  ],
 })
 export class PaymentModule {}

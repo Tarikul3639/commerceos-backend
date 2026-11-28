@@ -31,6 +31,7 @@ export class CustomerOrderResponseDto {
   total!: string;
   paymentStatus!: PaymentStatus;
   status!: OrderStatus;
+  cancellationReason!: string | null;
   items!: CustomerOrderItemResponseDto[];
   createdAt!: Date;
   updatedAt!: Date;

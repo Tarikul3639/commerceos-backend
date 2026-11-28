@@ -1,8 +1,63 @@
 import { describe, expect, it, vi } from 'vitest';
+import type Stripe from 'stripe';
 import { StripeClient } from './stripe.client.js';
 import { StripePaymentGatewayAdapter } from './stripe-payment-gateway.adapter.js';
 
 describe('StripePaymentGatewayAdapter', () => {
+  it('passes the customer email and product images to the hosted Checkout Session', async () => {
+    const create = vi.fn().mockResolvedValue({
+      id: 'cs_test_123',
+      url: 'https://checkout.stripe.test/session',
+    });
+    const stripeClient = {
+      getClient: () => ({ checkout: { sessions: { create } } }),
+    } as unknown as StripeClient;
+    const adapter = new StripePaymentGatewayAdapter(stripeClient);
+
+    const result = await adapter.createStorefrontCheckoutSession({
+      checkoutId: 'checkout-1',
+      checkoutNumber: 'checkout-1',
+      customerEmail: 'customer@example.com',
+      lineItems: [
+        {
+          name: 'Test Product',
+          imageUrl: 'https://cdn.example.com/product-1.jpg',
+          quantity: 2,
+          unitPrice: '50.00',
+        },
+      ],
+      discountAmount: '0',
+      shippingFee: '0',
+      taxAmount: '0',
+      currency: 'BDT',
+      successUrl: 'https://store.example/checkout/success',
+      cancelUrl: 'https://store.example/checkout/cancel',
+      idempotencyKey: 'commerceos-checkout-checkout-1',
+    });
+
+    expect(result).toEqual({
+      sessionId: 'cs_test_123',
+      checkoutUrl: 'https://checkout.stripe.test/session',
+    });
+    const payload = create.mock.calls[0]?.[0] as
+      Stripe.Checkout.SessionCreateParams | undefined;
+    expect(payload).toMatchObject({
+      customer_email: 'customer@example.com',
+      line_items: [
+        {
+          price_data: {
+            product_data: {
+              images: ['https://cdn.example.com/product-1.jpg'],
+            },
+          },
+        },
+      ],
+    });
+    expect(create).toHaveBeenCalledWith(expect.any(Object), {
+      idempotencyKey: 'commerceos-checkout-checkout-1',
+    });
+  });
+
   it('verifies and normalizes a paid Checkout event without leaking Stripe payloads', () => {
     const session = {
       id: 'cs_test_123',

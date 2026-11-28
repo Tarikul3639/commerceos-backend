@@ -11,6 +11,7 @@ export interface CheckoutLineItem {
 
 export interface CreateStorefrontCheckoutSessionInput {
   checkoutId: string;
+  customerEmail?: string;
   checkoutNumber: string;
   lineItems: CheckoutLineItem[];
   discountAmount: string;
@@ -71,8 +72,13 @@ export interface PaymentStrategy {
     signature: string,
     webhookSecret: string,
   ): CheckoutPaymentEvent | null;
+  verifyRefundWebhookEvent(
+    rawBody: Buffer,
+    signature: string,
+    webhookSecret: string,
+  ): { eventId: string; refundId: string; status: string } | null;
   refundCapturedPayment(
     paymentReference: string,
     idempotencyKey: string,
-  ): Promise<string>;
+  ): Promise<{ id: string; status: string | null }>;
 }

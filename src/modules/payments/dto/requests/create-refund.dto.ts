@@ -11,6 +11,14 @@ export class CreateRefundDto {
   @IsNumberString()
   amount!: string;
 
+  @ApiProperty({
+    example: 'Customer requested cancellation',
+    maxLength: 500,
+  })
+  @IsString()
+  @MaxLength(500)
+  cancellationReason!: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

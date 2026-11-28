@@ -45,8 +45,8 @@ model Checkout {
   completedAt         DateTime?
   expiredAt           DateTime?
   recoveryEmailSentAt DateTime?
-  refundId             String?
-  refundedAt           DateTime?
+  refundId            String?
+  refundedAt          DateTime?
 
   customerId String
   // Checkout attempts are financial/audit history; hard-deleting a customer must not cascade-delete them.

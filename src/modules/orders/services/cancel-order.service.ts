@@ -37,6 +37,11 @@ export class CancelOrderService {
     cancelOrderDto: CancelOrderDto,
     userId: string,
   ) {
+    const cancellationReason = cancelOrderDto.reason?.trim();
+    if (!cancellationReason) {
+      throw new BadRequestException('Cancellation reason is required');
+    }
+
     try {
       return await this.prisma.$transaction(
         async (tx) => {
@@ -53,19 +58,26 @@ export class CancelOrderService {
             throw new NotFoundException('Order not found');
           }
 
-          const paidPayment = await tx.payment.findFirst({
+          const paidPayments = await tx.payment.findMany({
             where: {
               orderId,
               type: PaymentType.PAYMENT,
               status: PaymentStatus.PAID,
             },
-            select: { id: true },
+            select: { id: true, amount: true },
           });
 
-          if (order.paymentStatus === PaymentStatus.PAID || paidPayment) {
+          if (
+            order.paymentStatus !== PaymentStatus.REFUNDED &&
+            (order.paymentStatus === PaymentStatus.PAID || paidPayments.length)
+          ) {
             throw new BadRequestException(
-              'Paid orders cannot be cancelled until refund settlement is supported',
+              'Paid orders must be fully refunded and settled before cancellation',
             );
+          }
+
+          if (order.paymentStatus === PaymentStatus.REFUNDED) {
+            await this.assertAllPaymentsRefunded(tx, paidPayments);
           }
 
           if (
@@ -82,9 +94,8 @@ export class CancelOrderService {
             where: { id: orderId, status: order.status },
             data: {
               status: OrderStatus.CANCELLED,
-              ...(cancelOrderDto.reason !== undefined && {
-                cancellationReason: cancelOrderDto.reason,
-              }),
+              cancellationReason,
+              cancelAfterRefund: false,
             },
           });
 
@@ -94,26 +105,7 @@ export class CancelOrderService {
             );
           }
 
-          if (order.stockReservationId) {
-            await this.stockReservationReleaseService.cancelInTransaction(
-              tx,
-              order.stockReservationId,
-            );
-          } else {
-            for (const item of order.orderItems) {
-              if (item.variantId) {
-                await tx.productVariant.update({
-                  where: { id: item.variantId },
-                  data: { stock: { increment: item.quantity } },
-                });
-              } else {
-                await tx.product.update({
-                  where: { id: item.productId },
-                  data: { stock: { increment: item.quantity } },
-                });
-              }
-            }
-          }
+          await this.restoreInventory(tx, order);
 
           const cancelledOrder = await tx.order.findUniqueOrThrow({
             where: { id: orderId },
@@ -131,7 +123,7 @@ export class CancelOrderService {
               oldValue: { status: order.status },
               newValue: {
                 status: OrderStatus.CANCELLED,
-                reason: cancelOrderDto.reason ?? null,
+                reason: cancellationReason,
                 stockRestored: order.orderItems.map((item) => ({
                   productId: item.productId,
                   variantId: item.variantId,
@@ -159,6 +151,153 @@ export class CancelOrderService {
       }
 
       throw error;
+    }
+  }
+
+  /**
+   * Complete a refund-requested cancellation inside the refund settlement
+   * transaction. It is safe to call after each refund; it only transitions
+   * once every captured payment has a fully settled refund.
+   */
+  async cancelAfterRefundInTransaction(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    userId: string | null,
+  ): Promise<boolean> {
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      include: {
+        orderItems: {
+          select: { productId: true, variantId: true, quantity: true },
+        },
+      },
+    });
+
+    if (!order || !order.cancelAfterRefund || !order.cancellationReason) {
+      return false;
+    }
+
+    if (order.status === OrderStatus.CANCELLED) return true;
+    if (
+      order.status === OrderStatus.SHIPPED ||
+      order.status === OrderStatus.DELIVERED
+    ) {
+      return false;
+    }
+
+    const paidPayments = await tx.payment.findMany({
+      where: {
+        orderId,
+        type: PaymentType.PAYMENT,
+        status: PaymentStatus.PAID,
+      },
+      select: { id: true, amount: true },
+    });
+
+    if (!paidPayments.length) return false;
+    await this.assertAllPaymentsRefunded(tx, paidPayments);
+
+    const changed = await tx.order.updateMany({
+      where: {
+        id: orderId,
+        status: order.status,
+        cancelAfterRefund: true,
+      },
+      data: {
+        status: OrderStatus.CANCELLED,
+        paymentStatus: PaymentStatus.REFUNDED,
+        cancellationReason: order.cancellationReason,
+        cancelAfterRefund: false,
+      },
+    });
+
+    if (!changed.count) return false;
+
+    await this.restoreInventory(tx, order);
+
+    await this.createActivityLogService.execute(
+      {
+        type: ActivityType.CANCEL,
+        module: ActivityModule.ORDER,
+        action: 'CANCEL_ORDER',
+        description: `Order ${orderId} was automatically cancelled after its refunds settled`,
+        entityType: 'Order',
+        entityId: orderId,
+        userId,
+        oldValue: { status: order.status },
+        newValue: {
+          status: OrderStatus.CANCELLED,
+          reason: order.cancellationReason,
+          cancellationTrigger: 'REFUND_SETTLED',
+          stockRestored: order.orderItems.map((item) => ({
+            productId: item.productId,
+            variantId: item.variantId,
+            quantity: item.quantity,
+          })),
+        },
+      },
+      tx,
+    );
+
+    return true;
+  }
+
+  private async assertAllPaymentsRefunded(
+    tx: Prisma.TransactionClient,
+    payments: Array<{ id: string; amount: Prisma.Decimal }>,
+  ) {
+    for (const payment of payments) {
+      const refunds = await tx.payment.aggregate({
+        where: {
+          originalPaymentId: payment.id,
+          type: PaymentType.REFUND,
+          status: PaymentStatus.PAID,
+        },
+        _sum: { amount: true },
+      });
+
+      if (
+        (refunds._sum.amount ?? new Prisma.Decimal(0)).lessThan(payment.amount)
+      ) {
+        throw new BadRequestException(
+          'Every paid transaction must be fully refunded and settled before cancellation',
+        );
+      }
+    }
+  }
+
+  private async restoreInventory(
+    tx: Prisma.TransactionClient,
+    order: {
+      id: string;
+      stockReservationId: string | null;
+      orderItems: Array<{
+        productId: string;
+        variantId: string | null;
+        quantity: number;
+      }>;
+    },
+  ) {
+    if (order.stockReservationId) {
+      await this.stockReservationReleaseService.cancelInTransaction(
+        tx,
+        order.stockReservationId,
+      );
+      return;
+    }
+
+    for (const item of order.orderItems) {
+      if (item.variantId) {
+        await tx.productVariant.update({
+          where: { id: item.variantId },
+          data: { stock: { increment: item.quantity } },
+        });
+      } else {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { stock: { increment: item.quantity } },
+        });
+      }
     }
   }
 }

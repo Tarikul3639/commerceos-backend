@@ -1,13 +1,13 @@
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
-
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
 
 export class CancelOrderDto {
-  @ApiPropertyOptional({
+  @ApiProperty({
     example: 'Customer requested cancellation',
+    maxLength: 500,
   })
-  @IsOptional()
   @IsString()
   @IsNotEmpty()
-  reason?: string;
+  @MaxLength(500)
+  reason!: string;
 }

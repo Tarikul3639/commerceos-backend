@@ -58,6 +58,7 @@ export class OrderPaymentResponseDto {
   @ApiProperty() type!: string;
   @ApiPropertyOptional({ nullable: true }) transactionId!: string | null;
   @ApiPropertyOptional({ nullable: true }) notes!: string | null;
+  @ApiPropertyOptional({ nullable: true }) originalPaymentId!: string | null;
   @ApiProperty() createdAt!: Date;
 }
 
@@ -73,6 +74,8 @@ export class OrderResponseDto {
   @ApiProperty() total!: string;
   @ApiProperty() paymentStatus!: string;
   @ApiProperty() status!: string;
+  @ApiPropertyOptional({ nullable: true })
+  cancellationReason!: string | null;
   @ApiPropertyOptional({ nullable: true }) shippingRecipientName!:
     string | null;
   @ApiPropertyOptional({ nullable: true }) shippingPhone!: string | null;
