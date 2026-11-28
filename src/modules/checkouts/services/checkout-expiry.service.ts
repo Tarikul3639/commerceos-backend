@@ -4,7 +4,7 @@ import {
   DiscountUsageStatus,
 } from '../../../infrastructure/database/generated/prisma/enums.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
-import { StripeStrategy } from '../../../infrastructure/payment-gateways/stripe/stripe.strategy.js';
+import { PaymentStrategyFactory } from '../../payments/strategies/payment-strategy.factory.js';
 import { StockReservationReleaseService } from '../../stock-reservations/services/stock-reservation-release.service.js';
 
 const EXPIRY_BATCH_SIZE = 100;
@@ -13,7 +13,7 @@ const EXPIRY_BATCH_SIZE = 100;
 export class CheckoutExpiryService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly stripeStrategy: StripeStrategy,
+    private readonly paymentStrategyFactory: PaymentStrategyFactory,
     private readonly reservationRelease: StockReservationReleaseService,
   ) {}
 
@@ -32,7 +32,7 @@ export class CheckoutExpiryService {
           status: CheckoutStatus.PAYMENT_PENDING,
           expiresAt: { lte: now },
         },
-        select: { id: true, sessionId: true },
+        select: { id: true, sessionId: true, paymentProvider: true },
         orderBy: { id: 'asc' },
         take: EXPIRY_BATCH_SIZE,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -44,13 +44,13 @@ export class CheckoutExpiryService {
         // Do not release stock while Stripe still has an open or paid session.
         if (candidate.sessionId) {
           try {
-            await this.stripeStrategy.expireCheckoutSession(
-              candidate.sessionId,
-            );
+            await this.paymentStrategyFactory
+              .get(candidate.paymentProvider)
+              .expireCheckoutSession(candidate.sessionId);
           } catch {
-            const state = await this.stripeStrategy.getCheckoutSessionState(
-              candidate.sessionId,
-            );
+            const state = await this.paymentStrategyFactory
+              .get(candidate.paymentProvider)
+              .getCheckoutSessionState(candidate.sessionId);
             if (state.status !== 'expired') continue;
           }
         }

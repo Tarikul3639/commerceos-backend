@@ -9,7 +9,7 @@ import { CheckoutService } from '../services/checkout.service.js';
 @ApiBearerAuth()
 @UseGuards(CustomerJwtAuthGuard)
 @Controller('auth/customer/checkouts')
-export class StorefrontCheckoutController {
+export class CheckoutController {
   constructor(private readonly checkoutService: CheckoutService) {}
 
   @Post()

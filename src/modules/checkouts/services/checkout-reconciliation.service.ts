@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { CheckoutStatus } from '../../../infrastructure/database/generated/prisma/enums.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
-import { StripeStrategy } from '../../../infrastructure/payment-gateways/stripe/stripe.strategy.js';
-import { HandleStripeCheckoutWebhookService } from './handle-stripe-checkout-webhook.service.js';
+import { PaymentStrategyFactory } from '../../payments/strategies/payment-strategy.factory.js';
+import { HandleCheckoutPaymentEventService } from './handle-checkout-payment-event.service.js';
 
 const RECONCILIATION_BATCH_SIZE = 100;
 
@@ -12,8 +12,8 @@ export class CheckoutReconciliationService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly stripeStrategy: StripeStrategy,
-    private readonly webhookService: HandleStripeCheckoutWebhookService,
+    private readonly paymentStrategyFactory: PaymentStrategyFactory,
+    private readonly webhookService: HandleCheckoutPaymentEventService,
   ) {}
 
   /**
@@ -32,7 +32,7 @@ export class CheckoutReconciliationService {
           sessionId: { not: null },
           expiresAt: { lte: new Date() },
         },
-        select: { id: true, sessionId: true },
+        select: { id: true, sessionId: true, paymentProvider: true },
         orderBy: { id: 'asc' },
         take: RECONCILIATION_BATCH_SIZE,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -43,12 +43,14 @@ export class CheckoutReconciliationService {
       for (const checkout of checkouts) {
         if (!checkout.sessionId) continue;
         try {
-          const session =
-            await this.stripeStrategy.retrieveCheckoutSessionDetails(
-              checkout.sessionId,
-            );
+          const strategy = this.paymentStrategyFactory.get(
+            checkout.paymentProvider,
+          );
+          const session = await strategy.retrieveCheckoutSessionSnapshot(
+            checkout.sessionId,
+          );
           if (
-            session.payment_status === 'paid' ||
+            session.paymentStatus === 'paid' ||
             session.status === 'expired'
           ) {
             await this.webhookService.reconcileSession(session);

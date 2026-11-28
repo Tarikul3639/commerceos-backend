@@ -1,8 +1,11 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { vi } from 'vitest';
-import { CheckoutStatus } from '../../../infrastructure/database/generated/prisma/enums.js';
+import {
+  CheckoutStatus,
+  PaymentProvider,
+} from '../../../infrastructure/database/generated/prisma/enums.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
-import { StripeStrategy } from '../../../infrastructure/payment-gateways/stripe/stripe.strategy.js';
+import { PaymentStrategyFactory } from '../../payments/strategies/payment-strategy.factory.js';
 import { StockReservationReleaseService } from '../../stock-reservations/services/stock-reservation-release.service.js';
 import { CheckoutExpiryService } from './checkout-expiry.service.js';
 
@@ -31,9 +34,13 @@ describe('CheckoutExpiryService', () => {
     };
     const prisma = {
       checkout: {
-        findMany: vi
-          .fn()
-          .mockResolvedValue([{ id: 'checkout-1', sessionId: null }]),
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'checkout-1',
+            sessionId: null,
+            paymentProvider: PaymentProvider.STRIPE,
+          },
+        ]),
       },
       $transaction: vi.fn((callback: (transaction: never) => unknown) =>
         callback(tx as never),
@@ -43,13 +50,16 @@ describe('CheckoutExpiryService', () => {
       expireCheckoutSession: vi.fn(),
       getCheckoutSessionState: vi.fn(),
     };
+    const paymentStrategyFactory = {
+      get: vi.fn().mockReturnValue(stripeStrategy),
+    };
     const reservationRelease = {
       releaseInTransaction: vi.fn().mockResolvedValue(true),
     };
 
     const service = new CheckoutExpiryService(
       prisma as unknown as PrismaService,
-      stripeStrategy as unknown as StripeStrategy,
+      paymentStrategyFactory as unknown as PaymentStrategyFactory,
       reservationRelease as unknown as StockReservationReleaseService,
     );
 
@@ -83,9 +93,13 @@ describe('CheckoutExpiryService', () => {
   it('does not release stock when Stripe reports a completed paid session', async () => {
     const prisma = {
       checkout: {
-        findMany: vi
-          .fn()
-          .mockResolvedValue([{ id: 'checkout-1', sessionId: 'cs_paid' }]),
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'checkout-1',
+            sessionId: 'cs_paid',
+            paymentProvider: PaymentProvider.STRIPE,
+          },
+        ]),
       },
       $transaction: vi.fn(),
     };
@@ -98,19 +112,25 @@ describe('CheckoutExpiryService', () => {
         paymentStatus: 'paid',
       }),
     };
+    const paymentStrategyFactory = {
+      get: vi.fn().mockReturnValue(stripeStrategy),
+    };
     const reservationRelease = {
       releaseInTransaction: vi.fn(),
     };
 
     const service = new CheckoutExpiryService(
       prisma as unknown as PrismaService,
-      stripeStrategy as unknown as StripeStrategy,
+      paymentStrategyFactory as unknown as PaymentStrategyFactory,
       reservationRelease as unknown as StockReservationReleaseService,
     );
 
     const result = await service.processExpired();
 
     expect(result).toEqual({ scannedCount: 1, expiredCount: 0 });
+    expect(paymentStrategyFactory.get).toHaveBeenCalledWith(
+      PaymentProvider.STRIPE,
+    );
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(reservationRelease.releaseInTransaction).not.toHaveBeenCalled();
   });

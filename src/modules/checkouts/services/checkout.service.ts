@@ -18,7 +18,7 @@ import {
 } from '../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
-import { StripeStrategy } from '../../../infrastructure/payment-gateways/stripe/stripe.strategy.js';
+import { PaymentStrategyFactory } from '../../payments/strategies/payment-strategy.factory.js';
 import { StockReservationService } from '../../stock-reservations/services/stock-reservation.service.js';
 import { StockReservationReleaseService } from '../../stock-reservations/services/stock-reservation-release.service.js';
 import { generateOrderNumber } from '../../orders/utils/order-number.generator.js';
@@ -36,7 +36,7 @@ export class CheckoutService {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly createActivityLog: CreateActivityLogService,
-    private readonly stripeStrategy: StripeStrategy,
+    private readonly paymentStrategyFactory: PaymentStrategyFactory,
     private readonly stockReservationService: StockReservationService,
     private readonly stockReservationReleaseService: StockReservationReleaseService,
   ) {}
@@ -79,13 +79,13 @@ export class CheckoutService {
     if (!gateway?.isEnabled) {
       throw new BadRequestException('Selected payment method is not enabled');
     }
-    if (paymentProvider === PaymentProvider.STRIPE) {
+    if (paymentProvider !== PaymentProvider.MANUAL) {
       if (!this.configService.get<string>('app.storefrontUrl')) {
         throw new BadRequestException(
-          'STOREFRONT_URL must be configured to start Stripe Checkout.',
+          'STOREFRONT_URL must be configured to start online checkout.',
         );
       }
-      this.stripeStrategy.assertConfigured();
+      this.paymentStrategyFactory.get(paymentProvider).assertConfigured();
     }
 
     const activeCheckout = await this.prisma.checkout.findFirst({
@@ -133,7 +133,7 @@ export class CheckoutService {
           (dto.discountCode?.trim().toUpperCase() ?? null);
 
       if (sameCart && sameShippingAddress && sameCheckoutOptions) {
-        return this.resumeOrCreateStripeSession(activeCheckout);
+        return this.resumeOrCreatePaymentSession(activeCheckout);
       }
 
       // A changed cart/address/payment choice must close the old provider
@@ -170,7 +170,7 @@ export class CheckoutService {
           'A checkout is already in progress. Cancel it before changing payment or discount options.',
         );
       }
-      return this.resumeOrCreateStripeSession(existing);
+      return this.resumeOrCreatePaymentSession(existing);
     }
 
     let checkoutId: string | undefined;
@@ -213,7 +213,7 @@ export class CheckoutService {
             throw new BadRequestException('Checkout total cannot be negative');
           }
           if (
-            paymentProvider === PaymentProvider.STRIPE &&
+            paymentProvider !== PaymentProvider.MANUAL &&
             total.lessThanOrEqualTo(0)
           ) {
             throw new BadRequestException(
@@ -277,7 +277,7 @@ export class CheckoutService {
         return this.toResponse(checkout);
       }
 
-      return this.createStripeSession(checkout);
+      return this.createPaymentSession(checkout);
     } catch (error) {
       // A transaction failure has no Checkout to resume, so release its hold.
       // Provider/network failures keep the Checkout pending for an idempotent retry.
@@ -306,7 +306,7 @@ export class CheckoutService {
           'This checkout has expired. Please start a new checkout.',
         );
       }
-      return this.resumeOrCreateStripeSession(checkout);
+      return this.resumeOrCreatePaymentSession(checkout);
     }
     return this.toResponse(checkout);
   }
@@ -314,18 +314,26 @@ export class CheckoutService {
   async cancelOwned(checkoutId: string, customerId: string) {
     const checkout = await this.prisma.checkout.findFirst({
       where: { id: checkoutId, customerId },
-      select: { id: true, sessionId: true, status: true },
+      select: {
+        id: true,
+        sessionId: true,
+        paymentProvider: true,
+        status: true,
+      },
     });
     if (!checkout) throw new NotFoundException('Checkout not found');
     if (checkout.status !== CheckoutStatus.PAYMENT_PENDING) {
       return { cancelled: false };
     }
 
+    const paymentStrategy = this.paymentStrategyFactory.get(
+      checkout.paymentProvider,
+    );
     if (checkout.sessionId) {
       try {
-        await this.stripeStrategy.expireCheckoutSession(checkout.sessionId);
+        await paymentStrategy.expireCheckoutSession(checkout.sessionId);
       } catch (error) {
-        const state = await this.stripeStrategy.getCheckoutSessionState(
+        const state = await paymentStrategy.getCheckoutSessionState(
           checkout.sessionId,
         );
         if (state.status !== 'expired') {
@@ -362,7 +370,7 @@ export class CheckoutService {
     return { cancelled };
   }
 
-  private async resumeOrCreateStripeSession(checkout: {
+  private async resumeOrCreatePaymentSession(checkout: {
     id: string;
     status: CheckoutStatus;
     paymentProvider: PaymentProvider;
@@ -384,8 +392,11 @@ export class CheckoutService {
       }>;
     };
   }): Promise<CheckoutResponseDto> {
+    const paymentStrategy = this.paymentStrategyFactory.get(
+      checkout.paymentProvider,
+    );
     if (checkout.sessionId) {
-      const state = await this.stripeStrategy.getCheckoutSessionState(
+      const state = await paymentStrategy.getCheckoutSessionState(
         checkout.sessionId,
       );
       if (state.status === 'expired') {
@@ -398,9 +409,7 @@ export class CheckoutService {
       const checkoutUrl =
         state.status === 'complete'
           ? null
-          : await this.stripeStrategy.retrieveCheckoutSession(
-              checkout.sessionId,
-            );
+          : await paymentStrategy.retrieveCheckoutSession(checkout.sessionId);
       return {
         id: checkout.id,
         status: checkout.status,
@@ -414,10 +423,10 @@ export class CheckoutService {
       };
     }
 
-    return this.createStripeSession(checkout);
+    return this.createPaymentSession(checkout);
   }
 
-  private async createStripeSession(checkout: {
+  private async createPaymentSession(checkout: {
     id: string;
     status: CheckoutStatus;
     paymentMethod: PaymentMethod;
@@ -439,12 +448,15 @@ export class CheckoutService {
       }>;
     };
   }): Promise<CheckoutResponseDto> {
+    const paymentStrategy = this.paymentStrategyFactory.get(
+      checkout.paymentProvider,
+    );
     let createdSessionId: string | undefined;
     try {
       const storefrontUrl = this.configService.get<string>('app.storefrontUrl');
       if (!storefrontUrl) {
         throw new BadRequestException(
-          'STOREFRONT_URL must be configured to start Stripe Checkout.',
+          'STOREFRONT_URL must be configured to start online checkout.',
         );
       }
 
@@ -455,26 +467,24 @@ export class CheckoutService {
       const cancelUrl = new URL('/checkout/cancel', storefrontUrl);
       cancelUrl.searchParams.set('checkout_id', checkout.id);
 
-      const session = await this.stripeStrategy.createStorefrontCheckoutSession(
-        {
-          checkoutId: checkout.id,
-          checkoutNumber: checkout.id,
-          lineItems: checkout.reservation.items.map((item) => ({
-            name: item.variantSku
-              ? `${item.productName} · SKU: ${item.variantSku}`
-              : item.productName,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice.toString(),
-          })),
-          discountAmount: checkout.discount.toString(),
-          shippingFee: checkout.shippingFee.toString(),
-          taxAmount: checkout.tax.toString(),
-          currency: checkout.currency,
-          successUrl: successUrl.toString(),
-          cancelUrl: cancelUrl.toString(),
-          idempotencyKey: `commerceos-checkout-${checkout.id}`,
-        },
-      );
+      const session = await paymentStrategy.createStorefrontCheckoutSession({
+        checkoutId: checkout.id,
+        checkoutNumber: checkout.id,
+        lineItems: checkout.reservation.items.map((item) => ({
+          name: item.variantSku
+            ? `${item.productName} · SKU: ${item.variantSku}`
+            : item.productName,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice.toString(),
+        })),
+        discountAmount: checkout.discount.toString(),
+        shippingFee: checkout.shippingFee.toString(),
+        taxAmount: checkout.tax.toString(),
+        currency: checkout.currency,
+        successUrl: successUrl.toString(),
+        cancelUrl: cancelUrl.toString(),
+        idempotencyKey: `commerceos-checkout-${checkout.id}`,
+      });
 
       createdSessionId = session.sessionId;
       await this.prisma.checkout.update({
@@ -496,17 +506,15 @@ export class CheckoutService {
       if (createdSessionId) {
         let sessionExpired = false;
         try {
-          await this.stripeStrategy.expireCheckoutSession(createdSessionId);
+          await paymentStrategy.expireCheckoutSession(createdSessionId);
           sessionExpired = true;
         } catch {
           try {
             const state =
-              await this.stripeStrategy.getCheckoutSessionState(
-                createdSessionId,
-              );
+              await paymentStrategy.getCheckoutSessionState(createdSessionId);
             sessionExpired = state.status === 'expired';
             if (state.status === 'complete') {
-              // Stripe may have accepted payment before the local session ID
+              // The provider may have accepted payment before the local session ID
               // write failed. Keep the Checkout recoverable for its webhook.
               await this.prisma.checkout
                 .update({
@@ -516,7 +524,7 @@ export class CheckoutService {
                 .catch(() => undefined);
             }
           } catch {
-            // Keep the pending Checkout; a retry uses the same Stripe idempotency key.
+            // Keep the pending Checkout; a retry uses the same provider idempotency key.
           }
         }
 

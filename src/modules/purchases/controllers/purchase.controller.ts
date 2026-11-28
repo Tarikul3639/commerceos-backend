@@ -21,29 +21,29 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
-import { CreatePurchaseDto } from './dto/requests/create-purchase.dto.js';
-import { UpdatePurchaseDto } from './dto/requests/update-purchase.dto.js';
-import { PurchaseQueryDto } from './dto/requests/purchase-query.dto.js';
-import { ReceivePurchaseDto } from './dto/requests/receive-purchase.dto.js';
-import { CancelPurchaseDto } from './dto/requests/cancel-purchase.dto.js';
+import { CreatePurchaseDto } from '../dto/requests/create-purchase.dto.js';
+import { UpdatePurchaseDto } from '../dto/requests/update-purchase.dto.js';
+import { PurchaseQueryDto } from '../dto/requests/purchase-query.dto.js';
+import { ReceivePurchaseDto } from '../dto/requests/receive-purchase.dto.js';
+import { CancelPurchaseDto } from '../dto/requests/cancel-purchase.dto.js';
 
-import { PurchaseResponseDto } from './dto/responses/purchase-response.dto.js';
+import { PurchaseResponseDto } from '../dto/responses/purchase-response.dto.js';
 
-import { CreatePurchaseService } from './services/create-purchase.service.js';
-import { GetPurchaseService } from './services/get-purchase.service.js';
-import { GetPurchasesService } from './services/get-purchases.service.js';
-import { GetPurchasesSummaryService } from './services/get-purchases-summary.service.js';
-import { UpdatePurchaseService } from './services/update-purchase.service.js';
-import { ReceivePurchaseService } from './services/receive-purchase.service.js';
-import { CancelPurchaseService } from './services/cancel-purchase.service.js';
-import { DeletePurchaseService } from './services/delete-purchase.service.js';
+import { CreatePurchaseService } from '../services/create-purchase.service.js';
+import { GetPurchaseService } from '../services/get-purchase.service.js';
+import { GetPurchasesService } from '../services/get-purchases.service.js';
+import { GetPurchasesSummaryService } from '../services/get-purchases-summary.service.js';
+import { UpdatePurchaseService } from '../services/update-purchase.service.js';
+import { ReceivePurchaseService } from '../services/receive-purchase.service.js';
+import { CancelPurchaseService } from '../services/cancel-purchase.service.js';
+import { DeletePurchaseService } from '../services/delete-purchase.service.js';
 
-import { UserJwtAuthGuard } from '../../common/guards/user-jwt-auth.guard.js';
-import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
-import { RolesGuard } from '../../common/guards/roles.guard.js';
-import { PermissionsGuard } from '../../common/guards/permissions.guard.js';
-import { Permissions } from '../../common/decorators/permissions.decorator.js';
-import { Permission } from '../../infrastructure/database/generated/prisma/enums.js';
+import { UserJwtAuthGuard } from '../../../common/guards/user-jwt-auth.guard.js';
+import { CurrentUser } from '../../../common/decorators/current-user.decorator.js';
+import { RolesGuard } from '../../../common/guards/roles.guard.js';
+import { PermissionsGuard } from '../../../common/guards/permissions.guard.js';
+import { Permissions } from '../../../common/decorators/permissions.decorator.js';
+import { Permission } from '../../../infrastructure/database/generated/prisma/enums.js';
 
 @ApiTags('Purchases')
 @ApiBearerAuth()

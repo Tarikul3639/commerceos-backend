@@ -3,7 +3,7 @@ import { Module } from '@nestjs/common';
 import { UserJwtAuthGuard } from '../../common/guards/user-jwt-auth.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { PermissionsGuard } from '../../common/guards/permissions.guard.js';
-import { PurchaseController } from './purchase.controller.js';
+import { PurchaseController } from './controllers/purchase.controller.js';
 import { CancelPurchaseService } from './services/cancel-purchase.service.js';
 import { CreatePurchaseService } from './services/create-purchase.service.js';
 import { DeletePurchaseService } from './services/delete-purchase.service.js';

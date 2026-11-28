@@ -1,20 +1,21 @@
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
-import Stripe from 'stripe';
 import {
   ActivityModule,
   ActivityType,
   CheckoutStatus,
   DiscountUsageStatus,
-  PaymentMethod,
-  PaymentProvider,
   PaymentStatus,
   PaymentType,
   Prisma,
 } from '../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
-import { StripeStrategy } from '../../../infrastructure/payment-gateways/stripe/stripe.strategy.js';
-import { toStripeMinorUnits } from '../../../infrastructure/payment-gateways/stripe/stripe.mapper.js';
+import { PaymentStrategyFactory } from '../../payments/strategies/payment-strategy.factory.js';
+import {
+  CheckoutPaymentEvent,
+  CheckoutPaymentSession,
+} from '../../payments/strategies/payment-strategy.interface.js';
+import { toMinorUnits } from '../../payments/utils/money.util.js';
 import { StockReservationReleaseService } from '../../stock-reservations/services/stock-reservation-release.service.js';
 import { generateOrderNumber } from '../../orders/utils/order-number.generator.js';
 import { mapOrderItem } from '../../orders/utils/order-item.mapper.js';
@@ -23,61 +24,48 @@ import { allocateOrderDiscount } from '../../orders/utils/allocate-order-discoun
 class LatePaymentSettlementUnavailableError extends Error {}
 
 @Injectable()
-export class HandleStripeCheckoutWebhookService {
-  private readonly logger = new Logger(HandleStripeCheckoutWebhookService.name);
+export class HandleCheckoutPaymentEventService {
+  private readonly logger = new Logger(HandleCheckoutPaymentEventService.name);
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly stripeStrategy: StripeStrategy,
+    private readonly paymentStrategyFactory: PaymentStrategyFactory,
     private readonly createActivityLog: CreateActivityLogService,
     private readonly reservationRelease: StockReservationReleaseService,
   ) {}
 
-  /**
-   * Reuses the exact webhook completion path when Stripe reconciliation finds
-   * a paid/expired session whose original webhook was not delivered.
-   */
-  async reconcileSession(session: Stripe.Checkout.Session): Promise<void> {
-    const eventType =
-      session.payment_status === 'paid'
-        ? 'checkout.session.async_payment_succeeded'
-        : 'checkout.session.expired';
-    const event = {
-      id: `reconcile_${session.id}_${session.payment_status ?? session.status}`,
-      type: eventType,
-      data: { object: session },
-    } as Stripe.Event;
-    await this.execute(event);
+  /** Reconciled provider sessions use the same normalized settlement path as webhooks. */
+  async reconcileSession(session: CheckoutPaymentSession): Promise<void> {
+    await this.execute({
+      id: `reconcile_${session.id}_${session.paymentStatus ?? session.status}`,
+      provider: session.provider,
+      paymentMethod: session.paymentMethod,
+      type:
+        session.paymentStatus === 'paid'
+          ? 'PAYMENT_SUCCEEDED'
+          : 'SESSION_EXPIRED',
+      session,
+    });
   }
 
-  async execute(event: Stripe.Event): Promise<void> {
-    switch (event.type) {
-      case 'checkout.session.completed':
-      case 'checkout.session.async_payment_succeeded':
-        await this.handlePaidSession(event);
-        return;
-      case 'checkout.session.async_payment_failed':
-      case 'checkout.session.expired':
-        await this.handleUnsuccessfulSession(event);
-        return;
-      default:
-        this.logger.debug(`Ignoring unsupported Stripe event: ${event.type}`);
+  async execute(event: CheckoutPaymentEvent): Promise<void> {
+    if (event.type === 'PAYMENT_SUCCEEDED') {
+      await this.handlePaidSession(event);
+      return;
     }
+    await this.handleUnsuccessfulSession(event);
   }
 
-  private async handlePaidSession(event: Stripe.Event): Promise<void> {
-    const session = event.data.object as Stripe.Checkout.Session;
-    const checkoutId = session.metadata?.checkoutId;
-    const paymentIntentId =
-      typeof session.payment_intent === 'string'
-        ? session.payment_intent
-        : session.payment_intent?.id;
+  private async handlePaidSession(event: CheckoutPaymentEvent): Promise<void> {
+    const session = event.session;
+    const checkoutId = session.checkoutId;
+    const paymentIntentId = session.paymentIntentId ?? undefined;
 
     if (
       !checkoutId ||
       session.mode !== 'payment' ||
-      session.payment_status !== 'paid' ||
-      session.amount_total === null ||
+      session.paymentStatus !== 'paid' ||
+      session.amountTotalMinor === null ||
       !session.currency
     ) {
       return;
@@ -88,6 +76,7 @@ export class HandleStripeCheckoutWebhookService {
       select: {
         id: true,
         sessionId: true,
+        paymentProvider: true,
         total: true,
         currency: true,
         status: true,
@@ -97,11 +86,12 @@ export class HandleStripeCheckoutWebhookService {
     });
     if (
       !checkout ||
+      checkout.paymentProvider !== event.provider ||
       (checkout.sessionId && checkout.sessionId !== session.id) ||
-      session.client_reference_id !== checkout.id
+      session.clientReferenceId !== checkout.id
     ) {
       this.logger.warn(
-        `Stripe event ${event.id} did not match a stored Checkout`,
+        `Payment event ${event.id} did not match a stored Checkout`,
       );
       return;
     }
@@ -112,11 +102,11 @@ export class HandleStripeCheckoutWebhookService {
     }
 
     if (
-      session.amount_total !== toStripeMinorUnits(checkout.total.toString()) ||
+      session.amountTotalMinor !== toMinorUnits(checkout.total.toString()) ||
       session.currency.toLowerCase() !== checkout.currency.toLowerCase()
     ) {
       this.logger.error(
-        `Stripe amount/currency mismatch for Checkout ${checkout.id}; refunding captured payment`,
+        `Provider amount/currency mismatch for Checkout ${checkout.id}; refunding captured payment`,
       );
       await this.refundInvalidPaidSession(
         event,
@@ -134,7 +124,7 @@ export class HandleStripeCheckoutWebhookService {
           const inserted = await tx.webhookEvent.createMany({
             data: [
               {
-                provider: PaymentProvider.STRIPE,
+                provider: event.provider,
                 eventId: event.id,
                 type: event.type,
                 processedAt: new Date(),
@@ -308,8 +298,8 @@ export class HandleStripeCheckoutWebhookService {
               orderId: order.id,
               amount: current.total,
               currency: current.currency,
-              method: PaymentMethod.CARD,
-              provider: PaymentProvider.STRIPE,
+              method: event.paymentMethod,
+              provider: event.provider,
               status: PaymentStatus.PAID,
               type: PaymentType.PAYMENT,
               ...(paymentIntentId ? { transactionId: paymentIntentId } : {}),
@@ -389,19 +379,21 @@ export class HandleStripeCheckoutWebhookService {
         throw error;
 
       // Never create an Order when inventory or a one-use coupon cannot be honored.
-      // Stripe's idempotency key makes refund retries safe after webhook redelivery.
+      // provider idempotency key makes refund retries safe after webhook redelivery.
       if (!paymentIntentId) {
         throw new Error('Late paid Checkout has no PaymentIntent to refund');
       }
-      const refundId = await this.stripeStrategy.refundPaymentIntent(
-        paymentIntentId,
-        checkout.id,
-      );
+      const refundId = await this.paymentStrategyFactory
+        .get(event.provider)
+        .refundCapturedPayment(
+          paymentIntentId,
+          `commerceos-late-checkout-refund-${checkout.id}`,
+        );
       await this.prisma.$transaction(async (tx) => {
         const inserted = await tx.webhookEvent.createMany({
           data: [
             {
-              provider: PaymentProvider.STRIPE,
+              provider: event.provider,
               eventId: event.id,
               type: event.type,
               processedAt: new Date(),
@@ -447,7 +439,7 @@ export class HandleStripeCheckoutWebhookService {
   }
 
   private async refundInvalidPaidSession(
-    event: Stripe.Event,
+    event: CheckoutPaymentEvent,
     checkoutId: string,
     discountId: string | null,
     paymentIntentId: string | undefined,
@@ -459,16 +451,18 @@ export class HandleStripeCheckoutWebhookService {
       );
     }
 
-    const refundId = await this.stripeStrategy.refundPaymentIntent(
-      paymentIntentId,
-      checkoutId,
-    );
+    const refundId = await this.paymentStrategyFactory
+      .get(event.provider)
+      .refundCapturedPayment(
+        paymentIntentId,
+        `commerceos-late-checkout-refund-${checkoutId}`,
+      );
 
     await this.prisma.$transaction(async (tx) => {
       const inserted = await tx.webhookEvent.createMany({
         data: [
           {
-            provider: PaymentProvider.STRIPE,
+            provider: event.provider,
             eventId: event.id,
             type: event.type,
             processedAt: new Date(),
@@ -512,13 +506,15 @@ export class HandleStripeCheckoutWebhookService {
     });
 
     this.logger.warn(
-      `Refunded mismatched paid Checkout ${checkoutId}; Stripe refund ${refundId}`,
+      `Refunded mismatched paid Checkout ${checkoutId}; provider refund ${refundId}`,
     );
   }
 
-  private async handleUnsuccessfulSession(event: Stripe.Event): Promise<void> {
-    const session = event.data.object as Stripe.Checkout.Session;
-    const checkoutId = session.metadata?.checkoutId;
+  private async handleUnsuccessfulSession(
+    event: CheckoutPaymentEvent,
+  ): Promise<void> {
+    const session = event.session;
+    const checkoutId = session.checkoutId;
     if (!checkoutId) return;
 
     const checkout = await this.prisma.checkout.findUnique({
@@ -526,19 +522,25 @@ export class HandleStripeCheckoutWebhookService {
       select: {
         id: true,
         sessionId: true,
+        paymentProvider: true,
         status: true,
         discountId: true,
         reservationId: true,
       },
     });
-    if (!checkout || (checkout.sessionId && checkout.sessionId !== session.id))
+    if (
+      !checkout ||
+      checkout.paymentProvider !== event.provider ||
+      (checkout.sessionId && checkout.sessionId !== session.id)
+    ) {
       return;
+    }
 
     await this.prisma.$transaction(async (tx) => {
       const inserted = await tx.webhookEvent.createMany({
         data: [
           {
-            provider: PaymentProvider.STRIPE,
+            provider: event.provider,
             eventId: event.id,
             type: event.type,
             processedAt: new Date(),
@@ -588,11 +590,13 @@ export class HandleStripeCheckoutWebhookService {
     }
   }
 
-  private async recordDuplicateSafeEvent(event: Stripe.Event): Promise<void> {
+  private async recordDuplicateSafeEvent(
+    event: CheckoutPaymentEvent,
+  ): Promise<void> {
     await this.prisma.webhookEvent.createMany({
       data: [
         {
-          provider: PaymentProvider.STRIPE,
+          provider: event.provider,
           eventId: event.id,
           type: event.type,
           processedAt: new Date(),

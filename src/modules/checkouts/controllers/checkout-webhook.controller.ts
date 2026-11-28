@@ -11,16 +11,15 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
-import Stripe from 'stripe';
-import { StripeClient } from '../../../infrastructure/payment-gateways/stripe/stripe.client.js';
-import { HandleStripeCheckoutWebhookService } from '../services/handle-stripe-checkout-webhook.service.js';
+import { PaymentStrategyFactory } from '../../payments/strategies/payment-strategy.factory.js';
+import { HandleCheckoutPaymentEventService } from '../services/handle-checkout-payment-event.service.js';
 
 @Controller('payments/webhooks')
-export class StripeCheckoutWebhookController {
+export class CheckoutWebhookController {
   constructor(
-    private readonly stripeClient: StripeClient,
+    private readonly paymentStrategyFactory: PaymentStrategyFactory,
     private readonly configService: ConfigService,
-    private readonly webhookService: HandleStripeCheckoutWebhookService,
+    private readonly webhookService: HandleCheckoutPaymentEventService,
   ) {}
 
   @Post('stripe')
@@ -44,16 +43,16 @@ export class StripeCheckoutWebhookController {
       );
     }
 
-    let event: Stripe.Event;
+    let event;
     try {
-      event = this.stripeClient
-        .getClient()
-        .webhooks.constructEvent(request.rawBody, signature, webhookSecret);
+      event = this.paymentStrategyFactory
+        .get('STRIPE')
+        .verifyWebhookEvent(request.rawBody, signature, webhookSecret);
     } catch {
       throw new BadRequestException('Invalid Stripe webhook signature.');
     }
 
-    await this.webhookService.execute(event);
+    if (event) await this.webhookService.execute(event);
     return { received: true };
   }
 }

@@ -1,4 +1,3 @@
-import Stripe from 'stripe';
 import { ConflictException } from '@nestjs/common';
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { vi } from 'vitest';
@@ -13,13 +12,14 @@ import {
   PaymentProvider,
 } from '../../../infrastructure/database/generated/prisma/enums.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
-import { StripeStrategy } from '../../../infrastructure/payment-gateways/stripe/stripe.strategy.js';
+import { PaymentStrategyFactory } from '../../payments/strategies/payment-strategy.factory.js';
+import type { CheckoutPaymentEvent } from '../../payments/strategies/payment-strategy.interface.js';
 import { StockReservationReleaseService } from '../../stock-reservations/services/stock-reservation-release.service.js';
-import { HandleStripeCheckoutWebhookService } from './handle-stripe-checkout-webhook.service.js';
+import { HandleCheckoutPaymentEventService } from './handle-checkout-payment-event.service.js';
 
-describe('HandleStripeCheckoutWebhookService', () => {
+describe('HandleCheckoutPaymentEventService', () => {
   const createFixture = (options?: {
-    paymentStatus?: Stripe.Checkout.Session.PaymentStatus;
+    paymentStatus?: string;
     amountTotal?: number;
     duplicate?: boolean;
     inventoryAvailable?: boolean;
@@ -29,6 +29,7 @@ describe('HandleStripeCheckoutWebhookService', () => {
   }) => {
     const checkout = {
       id: 'checkout-1',
+      paymentProvider: PaymentProvider.STRIPE,
       status: CheckoutStatus.PAYMENT_PENDING,
       sessionId: options?.sessionIdMissing ? null : 'cs_test_123',
       customerId: 'customer-1',
@@ -62,12 +63,11 @@ describe('HandleStripeCheckoutWebhookService', () => {
         ],
       },
     };
-
     const tx = {
       webhookEvent: {
-        createMany: vi.fn().mockResolvedValue({
-          count: options?.duplicate ? 0 : 1,
-        }),
+        createMany: vi
+          .fn()
+          .mockResolvedValue({ count: options?.duplicate ? 0 : 1 }),
       },
       checkout: {
         findUnique: vi.fn().mockResolvedValue(checkout),
@@ -77,18 +77,10 @@ describe('HandleStripeCheckoutWebhookService', () => {
       product: {
         findMany: vi.fn().mockResolvedValue([{ id: 'product-1', options: [] }]),
       },
-      productVariant: {
-        findMany: vi.fn().mockResolvedValue([]),
-      },
-      order: {
-        create: vi.fn().mockResolvedValue({ id: 'order-1' }),
-      },
-      payment: {
-        create: vi.fn().mockResolvedValue({ id: 'payment-1' }),
-      },
-      cartItem: {
-        deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
-      },
+      productVariant: { findMany: vi.fn().mockResolvedValue([]) },
+      order: { create: vi.fn().mockResolvedValue({ id: 'order-1' }) },
+      payment: { create: vi.fn().mockResolvedValue({ id: 'payment-1' }) },
+      cartItem: { deleteMany: vi.fn().mockResolvedValue({ count: 1 }) },
       $queryRaw: vi.fn().mockResolvedValue([{ value: 42n }]),
       discountUsage: {
         findUnique: vi.fn().mockResolvedValue(
@@ -116,12 +108,12 @@ describe('HandleStripeCheckoutWebhookService', () => {
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
     };
-
     const prisma = {
       checkout: {
         findUnique: vi.fn().mockResolvedValue({
           id: checkout.id,
           sessionId: checkout.sessionId,
+          paymentProvider: checkout.paymentProvider,
           total: checkout.total,
           currency: checkout.currency,
           status: checkout.status,
@@ -133,9 +125,11 @@ describe('HandleStripeCheckoutWebhookService', () => {
         callback(tx as never),
       ),
     };
-
-    const stripeStrategy = {
-      refundPaymentIntent: vi.fn().mockResolvedValue('re_test_refund'),
+    const paymentStrategy = {
+      refundCapturedPayment: vi.fn().mockResolvedValue('re_test_refund'),
+    };
+    const paymentStrategyFactory = {
+      get: vi.fn().mockReturnValue(paymentStrategy),
     };
     const reservationRelease = {
       reacquireInTransaction: vi
@@ -150,50 +144,38 @@ describe('HandleStripeCheckoutWebhookService', () => {
       consumeInTransaction: vi.fn().mockResolvedValue(true),
       releaseInTransaction: vi.fn().mockResolvedValue(true),
     };
-
-    const createActivityLog = {
-      execute: vi.fn().mockResolvedValue({}),
-    };
-    const service = new HandleStripeCheckoutWebhookService(
+    const createActivityLog = { execute: vi.fn().mockResolvedValue({}) };
+    const service = new HandleCheckoutPaymentEventService(
       prisma as unknown as PrismaService,
-      stripeStrategy as unknown as StripeStrategy,
+      paymentStrategyFactory as unknown as PaymentStrategyFactory,
       createActivityLog as never,
       reservationRelease as unknown as StockReservationReleaseService,
     );
-
-    const event = {
+    const event: CheckoutPaymentEvent = {
       id: 'evt_checkout_123',
-      type: 'checkout.session.completed',
-      data: {
-        object: {
-          id: 'cs_test_123',
-          client_reference_id: checkout.id,
-          mode: 'payment',
-          metadata: { checkoutId: checkout.id },
-          amount_total: options?.amountTotal ?? 10000,
-          currency: 'bdt',
-          payment_status: options?.paymentStatus ?? 'paid',
-          payment_intent: 'pi_test_123',
-        },
+      provider: 'STRIPE',
+      type: 'PAYMENT_SUCCEEDED',
+      paymentMethod: 'CARD',
+      session: {
+        id: 'cs_test_123',
+        provider: 'STRIPE',
+        paymentMethod: 'CARD',
+        clientReferenceId: checkout.id,
+        checkoutId: checkout.id,
+        mode: 'payment',
+        status: 'complete',
+        amountTotalMinor: options?.amountTotal ?? 10000,
+        currency: 'bdt',
+        paymentStatus: options?.paymentStatus ?? 'paid',
+        paymentIntentId: 'pi_test_123',
       },
-    } as unknown as Stripe.Event;
-
-    return {
-      service,
-      event,
-      checkout,
-      tx,
-      prisma,
-      stripeStrategy,
-      reservationRelease,
     };
+    return { service, event, tx, prisma, paymentStrategy, reservationRelease };
   };
 
-  it('creates the Order, OrderItems and PAID Payment only after a verified paid event', async () => {
+  it('creates the Order, OrderItems and PAID Payment after a verified paid event', async () => {
     const { service, event, tx, reservationRelease } = createFixture();
-
     await service.execute(event);
-
     expect(reservationRelease.reacquireInTransaction).toHaveBeenCalledWith(
       expect.anything(),
       'reservation-1',
@@ -229,26 +211,22 @@ describe('HandleStripeCheckoutWebhookService', () => {
     expect(tx.cartItem.deleteMany).toHaveBeenCalled();
   });
 
-  it('ignores a completed session that Stripe has not marked paid', async () => {
+  it('ignores a completed session that the provider has not marked paid', async () => {
     const { service, event, prisma } = createFixture({
       paymentStatus: 'unpaid',
     });
-
     await service.execute(event);
-
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('refunds a paid session whose amount does not match the Checkout snapshot', async () => {
-    const { service, event, tx, stripeStrategy } = createFixture({
+    const { service, event, tx, paymentStrategy } = createFixture({
       amountTotal: 9999,
     });
-
     await service.execute(event);
-
-    expect(stripeStrategy.refundPaymentIntent).toHaveBeenCalledWith(
+    expect(paymentStrategy.refundCapturedPayment).toHaveBeenCalledWith(
       'pi_test_123',
-      'checkout-1',
+      'commerceos-late-checkout-refund-checkout-1',
     );
     expect(tx.order.create).not.toHaveBeenCalled();
     expect(tx.checkout.updateMany).toHaveBeenCalledWith(
@@ -261,11 +239,9 @@ describe('HandleStripeCheckoutWebhookService', () => {
     );
   });
 
-  it('settles a valid paid session when saving the Stripe session ID raced with its webhook', async () => {
+  it('settles when saving the session ID raced with the webhook', async () => {
     const { service, event, tx } = createFixture({ sessionIdMissing: true });
-
     await service.execute(event);
-
     expect(tx.checkout.update).toHaveBeenCalledWith({
       where: { id: 'checkout-1' },
       data: { sessionId: 'cs_test_123' },
@@ -273,25 +249,21 @@ describe('HandleStripeCheckoutWebhookService', () => {
     expect(tx.order.create).toHaveBeenCalled();
   });
 
-  it('does not create a second Order for a duplicate webhook event', async () => {
+  it('does not create a second Order for a duplicate event', async () => {
     const { service, event, tx } = createFixture({ duplicate: true });
-
     await service.execute(event);
-
     expect(tx.order.create).not.toHaveBeenCalled();
     expect(tx.payment.create).not.toHaveBeenCalled();
   });
 
   it('refunds a late payment if its one-use coupon is held by a newer checkout', async () => {
-    const { service, event, tx, stripeStrategy, reservationRelease } =
+    const { service, event, tx, paymentStrategy, reservationRelease } =
       createFixture({ couponConflict: true });
-
     await service.execute(event);
-
     expect(reservationRelease.reacquireInTransaction).not.toHaveBeenCalled();
-    expect(stripeStrategy.refundPaymentIntent).toHaveBeenCalledWith(
+    expect(paymentStrategy.refundCapturedPayment).toHaveBeenCalledWith(
       'pi_test_123',
-      'checkout-1',
+      'commerceos-late-checkout-refund-checkout-1',
     );
     expect(tx.order.create).not.toHaveBeenCalled();
     expect(tx.checkout.updateMany).toHaveBeenCalledWith(
@@ -305,15 +277,13 @@ describe('HandleStripeCheckoutWebhookService', () => {
   });
 
   it('refunds a late payment when reserved inventory cannot be reacquired', async () => {
-    const { service, event, tx, stripeStrategy } = createFixture({
+    const { service, event, tx, paymentStrategy } = createFixture({
       inventoryAvailable: false,
     });
-
     await service.execute(event);
-
-    expect(stripeStrategy.refundPaymentIntent).toHaveBeenCalledWith(
+    expect(paymentStrategy.refundCapturedPayment).toHaveBeenCalledWith(
       'pi_test_123',
-      'checkout-1',
+      'commerceos-late-checkout-refund-checkout-1',
     );
     expect(tx.order.create).not.toHaveBeenCalled();
     expect(tx.checkout.updateMany).toHaveBeenCalledWith(
@@ -326,16 +296,14 @@ describe('HandleStripeCheckoutWebhookService', () => {
     );
   });
 
-  it('refunds a late payment when the inventory reacquisition update throws a conflict', async () => {
-    const { service, event, tx, stripeStrategy } = createFixture({
+  it('refunds a late payment when inventory reacquisition throws a conflict', async () => {
+    const { service, event, tx, paymentStrategy } = createFixture({
       inventoryConflict: true,
     });
-
     await service.execute(event);
-
-    expect(stripeStrategy.refundPaymentIntent).toHaveBeenCalledWith(
+    expect(paymentStrategy.refundCapturedPayment).toHaveBeenCalledWith(
       'pi_test_123',
-      'checkout-1',
+      'commerceos-late-checkout-refund-checkout-1',
     );
     expect(tx.order.create).not.toHaveBeenCalled();
     expect(tx.checkout.updateMany).toHaveBeenCalledWith(
@@ -348,20 +316,14 @@ describe('HandleStripeCheckoutWebhookService', () => {
     );
   });
 
-  it('releases inventory and reserved coupon after an asynchronous payment failure', async () => {
+  it('releases inventory and coupon holds after an asynchronous payment failure', async () => {
     const { service, event, tx, reservationRelease } = createFixture();
-    (event as unknown as { type: string }).type =
-      'checkout.session.async_payment_failed';
-    (event.data.object as Stripe.Checkout.Session).payment_status = 'unpaid';
-
+    event.type = 'PAYMENT_FAILED';
+    event.session.paymentStatus = 'unpaid';
     await service.execute(event);
-
     expect(tx.checkout.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
-          id: 'checkout-1',
-          status: CheckoutStatus.PAYMENT_PENDING,
-        },
+        where: { id: 'checkout-1', status: CheckoutStatus.PAYMENT_PENDING },
         data: expect.objectContaining({ status: CheckoutStatus.EXPIRED }),
       }),
     );

@@ -54,7 +54,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { AnalyticsModule } from './modules/analytics/analytics.module.js';
 import { StockModule } from './modules/inventory/stocks/stock.module.js';
 import { StockReservationModule } from './modules/stock-reservations/stock-reservation.module.js';
-import { PaymentModule } from './modules/payments/payment.module.js';
+import { PaymentModule } from './modules/payments/payments.module.js';
 import { CheckoutsModule } from './modules/checkouts/checkouts.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 

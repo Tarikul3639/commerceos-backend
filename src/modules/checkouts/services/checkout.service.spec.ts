@@ -8,7 +8,7 @@ import {
   PaymentStatus,
 } from '../../../infrastructure/database/generated/prisma/enums.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
-import { StripeStrategy } from '../../../infrastructure/payment-gateways/stripe/stripe.strategy.js';
+import { PaymentStrategyFactory } from '../../payments/strategies/payment-strategy.factory.js';
 import { StockReservationService } from '../../stock-reservations/services/stock-reservation.service.js';
 import { StockReservationReleaseService } from '../../stock-reservations/services/stock-reservation-release.service.js';
 import { CheckoutService } from './checkout.service.js';
@@ -166,6 +166,9 @@ describe('CheckoutService', () => {
       }),
       expireCheckoutSession: vi.fn().mockResolvedValue(undefined),
     };
+    const paymentStrategyFactory = {
+      get: vi.fn().mockReturnValue(stripeStrategy),
+    };
     const configService = {
       get: vi.fn().mockReturnValue('https://store.example'),
     };
@@ -177,7 +180,7 @@ describe('CheckoutService', () => {
       prisma as unknown as PrismaService,
       configService as never,
       createActivityLog as never,
-      stripeStrategy as unknown as StripeStrategy,
+      paymentStrategyFactory as unknown as PaymentStrategyFactory,
       stockReservationService as unknown as StockReservationService,
       stockReservationReleaseService as unknown as StockReservationReleaseService,
     );
