@@ -12,6 +12,7 @@ import { Permissions } from '../../../common/decorators/permissions.decorator.js
 import { Permission } from '../../../infrastructure/database/generated/prisma/enums.js';
 
 import { AnalyticsQueryDto } from '../dto/requests/analytics-query.dto.js';
+import { ProductPerformanceQueryDto } from '../dto/requests/product-performance-query.dto.js';
 
 import { RevenueChartItemDto } from '../dto/responses/revenue-chart-response.dto.js';
 import { SalesPurchaseChartItemDto } from '../dto/responses/sales-purchase-chart-response.dto.js';
@@ -19,6 +20,7 @@ import { TopProductItemDto } from '../dto/responses/top-products-response.dto.js
 import { TopCustomerItemDto } from '../dto/responses/top-customers-response.dto.js';
 import { PurchaseSummaryResponseDto } from '../dto/responses/purchase-summary-response.dto.js';
 import { OrderSummaryResponseDto } from '../dto/responses/order-summary-response.dto.js';
+import { ProductPerformanceResponseDto } from '../dto/responses/product-performance-response.dto.js';
 
 import { GetRevenueChartService } from '../services/get-revenue-chart.service.js';
 import { GetSalesPurchaseChartService } from '../services/get-sales-purchase-chart.service.js';
@@ -26,6 +28,7 @@ import { GetTopProductsService } from '../services/get-top-products.service.js';
 import { GetTopCustomersService } from '../services/get-top-customers.service.js';
 import { GetPurchaseSummaryService } from '../services/get-purchase-summary.service.js';
 import { GetOrderSummaryService } from '../services/get-order-summary.service.js';
+import { GetProductPerformanceService } from '../services/get-product-performance.service.js';
 
 @ApiTags('Analytics')
 @ApiBearerAuth()
@@ -40,6 +43,7 @@ export class AnalyticsController {
     private readonly getTopCustomersService: GetTopCustomersService,
     private readonly getPurchaseSummaryService: GetPurchaseSummaryService,
     private readonly getOrderSummaryService: GetOrderSummaryService,
+    private readonly getProductPerformanceService: GetProductPerformanceService,
   ) {}
 
   @Get('revenue-chart')
@@ -99,6 +103,13 @@ export class AnalyticsController {
   @ApiResponse({ status: 200, description: 'Order summary data', type: OrderSummaryResponseDto })
   getOrderSummary(@Query() query: AnalyticsQueryDto) {
     return this.getOrderSummaryService.execute(query);
+  }
+
+  @Get('product-performance')
+  @ApiOperation({ summary: 'Get wishlist, cart and order performance by product' })
+  @ApiResponse({ status: 200, description: 'Product performance data', type: ProductPerformanceResponseDto })
+  getProductPerformance(@Query() query: ProductPerformanceQueryDto) {
+    return this.getProductPerformanceService.execute(query);
   }
 
   @Get('purchase-summary')

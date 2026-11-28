@@ -8,6 +8,7 @@ import { GetTopProductsService } from './services/get-top-products.service.js';
 import { GetTopCustomersService } from './services/get-top-customers.service.js';
 import { GetPurchaseSummaryService } from './services/get-purchase-summary.service.js';
 import { GetOrderSummaryService } from './services/get-order-summary.service.js';
+import { GetProductPerformanceService } from './services/get-product-performance.service.js';
 
 @Module({
   controllers: [AnalyticsController],
@@ -19,6 +20,7 @@ import { GetOrderSummaryService } from './services/get-order-summary.service.js'
     GetTopCustomersService,
     GetPurchaseSummaryService,
     GetOrderSummaryService,
+    GetProductPerformanceService,
   ],
 
   exports: [GetPurchaseSummaryService],
