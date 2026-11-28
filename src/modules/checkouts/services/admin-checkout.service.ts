@@ -179,6 +179,8 @@ export class AdminCheckoutService {
         subject: 'Complete your checkout',
         template: 'checkout/abandoned-checkout',
         context: {
+          appName: this.configService.getOrThrow<string>('app.name'),
+          year: new Date().getFullYear(),
           customerName: checkout.customer.name,
           recoveryUrl: recoveryUrl.toString(),
           checkoutId: checkout.id,
