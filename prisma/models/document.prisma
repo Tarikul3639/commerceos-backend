@@ -1,0 +1,58 @@
+enum DocumentType {
+  INVOICE
+  PACKING_SLIP
+  SHIPPING_LABEL
+  DELIVERY_SLIP
+  PAYMENT_RECEIPT
+  RETURN_SLIP
+  REFUND_RECEIPT
+}
+
+enum DocumentStatus {
+  GENERATING
+  GENERATED
+  FAILED
+}
+
+model Document {
+  id             String         @id @default(uuid())
+  documentNumber String         @unique
+  type           DocumentType
+  status         DocumentStatus @default(GENERATING)
+  version        Int            @default(1)
+
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  paymentId String?
+  payment   Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  orderReturnId String?
+  orderReturn   OrderReturn? @relation(fields: [orderReturnId], references: [id], onDelete: SetNull)
+
+  // Immutable source data used to render this exact document version.
+  snapshot Json
+
+  fileName        String?
+  mimeType        String  @default("application/pdf")
+  fileSize        BigInt?
+  storageProvider String  @default("LOCAL")
+  storageKey      String?
+  checksum        String?
+  errorMessage    String? @db.Text
+
+  generatedById String?
+  generatedBy   User?   @relation("DocumentGeneratedBy", fields: [generatedById], references: [id], onDelete: SetNull)
+
+  generatedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([orderId, type, version])
+  @@index([type, status])
+  @@index([orderId, createdAt])
+  @@index([paymentId])
+  @@index([orderReturnId])
+  @@index([generatedById])
+  @@map("documents")
+}

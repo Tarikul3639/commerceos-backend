@@ -59,6 +59,8 @@ model Payment {
   originalPayment   Payment?  @relation("PaymentRefunds", fields: [originalPaymentId], references: [id], onDelete: Restrict)
   refunds           Payment[] @relation("PaymentRefunds")
 
+  documents Document[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

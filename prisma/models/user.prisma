@@ -153,6 +153,8 @@ model User {
   createdBanners Banner[] @relation("BannerCreatedBy")
   updatedBanners Banner[] @relation("BannerUpdatedBy")
 
+  generatedDocuments Document[] @relation("DocumentGeneratedBy")
+
   // Activity Logs
   activityLogs ActivityLog[]
 

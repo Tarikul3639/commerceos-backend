@@ -8,6 +8,10 @@
       {
         "include": "infrastructure/messaging/email/templates/**/*",
         "outDir": "dist/src"
+      },
+      {
+        "include": "modules/documents/templates/*.hbs",
+        "outDir": "dist/src"
       }
     ],
     "watchAssets": true

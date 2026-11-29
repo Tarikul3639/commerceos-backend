@@ -1,0 +1,182 @@
+<html lang='en'>
+  <head>
+    <meta charset='utf-8' />
+    <title>Invoice</title>
+
+    <!-- Print pagination and table header rules -->
+    <style>
+      @media print {
+        tr,
+        section,
+        .panel,
+        .status {
+          break-inside: avoid;
+        }
+
+        thead {
+          display: table-header-group;
+        }
+      }
+    </style>
+
+    <!-- A4 page margins for printed/PDF invoices -->
+    <style>
+      @page {
+        size: A4;
+        margin: 14mm;
+      }
+    </style>
+  </head>
+
+  <body style='margin: 0; background: #fff; color: #1e293b; font: 12px/1.55 Arial, Helvetica, sans-serif;'>
+    <main class='document' style='width: 100%; max-width: 794px; margin: 0 auto;'>
+      <!-- Document header: brand identity, invoice number, order number, and issue date -->
+      <header class='header' style='display: flex; justify-content: space-between; gap: 24px; border-bottom: 2px solid #1e293b; padding-bottom: 22px;'>
+        <div>
+          <div class='brand' style='font-size: 24px; font-weight: 800; color: #0f172a;'>
+            CommerceOS
+          </div>
+          <div class='eyebrow muted' style='color: #64748b; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;'>
+            Commerce made simple
+          </div>
+        </div>
+
+        <div class='right' style='text-align: right;'>
+          <h1 style='font-size: 28px; line-height: 1.2; margin: 0; color: #0f172a;'>
+            Invoice
+          </h1>
+          <div class='meta' style='font-size: 11px; margin-top: 5px; color: #64748b;'>
+            {{documentNumber}}
+          </div>
+          <div class='meta' style='font-size: 11px; margin-top: 5px; color: #64748b;'>
+            Order {{orderNumber}}
+          </div>
+          <div class='meta' style='font-size: 11px; margin-top: 5px; color: #64748b;'>
+            {{createdAt}}
+          </div>
+        </div>
+      </header>
+
+      <!-- Billing and shipping address details -->
+      <section class='grid' style='display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding: 28px 0;'>
+        <!-- Customer billing details -->
+        <div>
+          <p class='section-title' style='font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #64748b; margin: 0 0 8px;'>
+            Bill to
+          </p>
+          <div class='strong' style='font-weight: 700; color: #0f172a;'>
+            {{customer.name}}
+          </div>
+          <div class='small' style='font-size: 11px; color: #475569; margin-top: 4px;'>
+            {{customer.email}}
+          </div>
+          <div class='small' style='font-size: 11px; color: #475569; margin-top: 4px;'>
+            {{#if customer.phone}}{{customer.phone}}{{else}}—{{/if}}
+          </div>
+        </div>
+
+        <!-- Delivery recipient and shipping address -->
+        <div>
+          <p class='section-title' style='font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #64748b; margin: 0 0 8px;'>
+            Ship to
+          </p>
+          <div class='strong' style='font-weight: 700; color: #0f172a;'>
+            {{#if shipping.recipientName}}{{shipping.recipientName}}{{else}}{{customer.name}}{{/if}}
+          </div>
+          <div class='small' style='font-size: 11px; color: #475569; margin-top: 4px;'>
+            {{shipping.address}}{{#if shipping.country}}, {{shipping.country}}{{/if}}
+          </div>
+          <div class='small' style='font-size: 11px; color: #475569; margin-top: 4px;'>
+            {{#if shipping.phone}}{{shipping.phone}}{{else}}—{{/if}}
+          </div>
+        </div>
+      </section>
+
+      <!-- Purchased line items table -->
+      <table style='width: 100%; border-collapse: collapse; font-size: 11px;' width='100%'>
+        <thead>
+          <tr>
+            <th style='background: #f1f5f9; text-align: left; text-transform: uppercase; letter-spacing: 0.5px; color: #475569; font-size: 10px; padding: 11px 10px;' align='left'>
+              Product
+            </th>
+            <th class='end' style='background: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px; color: #475569; font-size: 10px; padding: 11px 10px; text-align: right;' align='right'>
+              Unit price
+            </th>
+            <th class='center' style='background: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px; color: #475569; font-size: 10px; padding: 11px 10px; text-align: center;' align='center'>
+              Qty
+            </th>
+            <th class='end' style='background: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px; color: #475569; font-size: 10px; padding: 11px 10px; text-align: right;' align='right'>
+              Amount
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {{#each items}}
+            <tr>
+              <td style='padding: 13px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top;' valign='top'>
+                <div class='strong' style='font-weight: 700; color: #0f172a;'>
+                  {{name}}
+                </div>
+                {{#if variant}}
+                  <div class='small' style='font-size: 11px; color: #475569; margin-top: 4px;'>
+                    {{variant}}
+                  </div>
+                {{/if}}
+                {{#if sku}}
+                  <div class='small' style='font-size: 11px; color: #475569; margin-top: 4px;'>
+                    SKU: {{sku}}
+                  </div>
+                {{/if}}
+              </td>
+              <td class='end' style='padding: 13px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; text-align: right;' valign='top' align='right'>
+                {{money unitPrice}}
+              </td>
+              <td class='center' style='padding: 13px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; text-align: center;' valign='top' align='center'>
+                {{quantity}}
+              </td>
+              <td class='end strong' style='padding: 13px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; font-weight: 700; color: #0f172a; text-align: right;' valign='top' align='right'>
+                {{money subtotal}}
+              </td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+
+      <!-- Order pricing breakdown and grand total -->
+      <section class='totals' style='width: 270px; margin: 24px 0 0 auto;'>
+        <div class='total-row' style='display: flex; justify-content: space-between; padding: 5px 0;'>
+          <span class='muted' style='color: #64748b;'>Subtotal</span>
+          <span>{{money totals.subtotal}}</span>
+        </div>
+        <div class='total-row' style='display: flex; justify-content: space-between; padding: 5px 0;'>
+          <span class='muted' style='color: #64748b;'>Discount</span>
+          <span>−{{money totals.discount}}</span>
+        </div>
+        <div class='total-row' style='display: flex; justify-content: space-between; padding: 5px 0;'>
+          <span class='muted' style='color: #64748b;'>Promotion</span>
+          <span>−{{money totals.promoDiscount}}</span>
+        </div>
+        <div class='total-row' style='display: flex; justify-content: space-between; padding: 5px 0;'>
+          <span class='muted' style='color: #64748b;'>Shipping</span>
+          <span>{{money totals.shippingFee}}</span>
+        </div>
+        <div class='total-row' style='display: flex; justify-content: space-between; padding: 5px 0;'>
+          <span class='muted' style='color: #64748b;'>Tax</span>
+          <span>{{money totals.tax}}</span>
+        </div>
+        <div class='total-row grand' style='display: flex; justify-content: space-between; margin-top: 8px; padding-top: 12px; border-top: 1px solid #1e293b; font-size: 15px; font-weight: 800;'>
+          <span>Total</span>
+          <span>{{money totals.total}}</span>
+        </div>
+      </section>
+
+      <!-- Invoice footer notice -->
+      <footer class='footer' style='border-top: 1px solid #e2e8f0; margin-top: 48px; padding-top: 16px; text-align: center; font-size: 10px; color: #64748b;'>
+        <div class='strong' style='font-weight: 700; color: #0f172a;'>
+          Thank you for your purchase!
+        </div>
+        This is a computer-generated invoice.
+      </footer>
+    </main>
+  </body>
+</html>

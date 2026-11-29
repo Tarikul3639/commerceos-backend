@@ -1,0 +1,152 @@
+<html lang='en'>
+  <head>
+    <meta charset='utf-8' />
+    <title>Refund Receipt</title>
+
+    <!-- Print pagination and table header rules -->
+    <style>
+      @media print {
+        tr,
+        section,
+        .panel,
+        .status {
+          break-inside: avoid;
+        }
+
+        thead {
+          display: table-header-group;
+        }
+      }
+    </style>
+
+    <!-- A4 page margins for printed/PDF receipts -->
+    <style>
+      @page {
+        size: A4;
+        margin: 14mm;
+      }
+    </style>
+  </head>
+
+  <body style='margin: 0; background: #fff; color: #1e293b; font: 12px/1.55 Arial, Helvetica, sans-serif;'>
+    <main class='document' style='width: 100%; max-width: 794px; margin: 0 auto;'>
+      <!-- Receipt header: brand identity, document reference, order number, and issue date -->
+      <header class='header' style='display: flex; justify-content: space-between; gap: 24px; border-bottom: 2px solid #1e293b; padding-bottom: 22px;'>
+        <div>
+          <div class='brand' style='font-size: 24px; font-weight: 800; color: #0f172a;'>
+            CommerceOS
+          </div>
+          <div class='eyebrow muted' style='color: #64748b; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;'>
+            Refund confirmation
+          </div>
+        </div>
+
+        <div class='right' style='text-align: right;'>
+          <h1 style='font-size: 28px; line-height: 1.2; margin: 0; color: #0f172a;'>
+            Refund Receipt
+          </h1>
+          <div class='meta' style='font-size: 11px; margin-top: 5px; color: #64748b;'>
+            {{documentNumber}}
+          </div>
+          <div class='meta' style='font-size: 11px; margin-top: 5px; color: #64748b;'>
+            Order {{orderNumber}}
+          </div>
+          <div class='meta' style='font-size: 11px; margin-top: 5px; color: #64748b;'>
+            {{createdAt}}
+          </div>
+        </div>
+      </header>
+
+      <!-- Highlighted refund status banner and formatted refund total -->
+      <section class='status refund' style='padding: 18px; border-radius: 6px; margin: 24px 0; border: 1px solid #fde68a; background: #fffbeb;'>
+        <div class='eyebrow' style='font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;'>
+          Refund completed
+        </div>
+        <div class='amount' style='font-size: 28px; font-weight: 800; margin: 8px 0; color: #0f172a;'>
+          {{#if payment}}{{payment.currency}} {{money payment.amount}}{{else}}—{{/if}}
+        </div>
+        <div class='strong' style='font-weight: 700; color: #0f172a;'>
+          Refund successfully settled
+        </div>
+      </section>
+
+      <!-- Recipient and order address summary -->
+      <section class='grid' style='display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding: 28px 0;'>
+        <!-- Customer contact details -->
+        <div>
+          <p class='section-title' style='font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #64748b; margin: 0 0 8px;'>
+            Refund issued to
+          </p>
+          <div class='strong' style='font-weight: 700; color: #0f172a;'>
+            {{customer.name}}
+          </div>
+          <div class='small' style='font-size: 11px; color: #475569; margin-top: 4px;'>
+            {{customer.email}}
+          </div>
+          <div class='small' style='font-size: 11px; color: #475569; margin-top: 4px;'>
+            {{#if customer.phone}}{{customer.phone}}{{else}}—{{/if}}
+          </div>
+        </div>
+
+        <!-- Associated shipping/order address with customer fallbacks -->
+        <div>
+          <p class='section-title' style='font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #64748b; margin: 0 0 8px;'>
+            Order address
+          </p>
+          <div class='strong' style='font-weight: 700; color: #0f172a;'>
+            {{#if shipping.recipientName}}{{shipping.recipientName}}{{else}}{{customer.name}}{{/if}}
+          </div>
+          <div class='small' style='font-size: 11px; color: #475569; margin-top: 4px;'>
+            {{shipping.address}}{{#if shipping.country}}, {{shipping.country}}{{/if}}
+          </div>
+          <div class='small' style='font-size: 11px; color: #475569; margin-top: 4px;'>
+            {{#if shipping.phone}}{{shipping.phone}}{{else if customer.phone}}{{customer.phone}}{{else}}—{{/if}}
+          </div>
+        </div>
+      </section>
+
+      <!-- Payment method, gateway provider, transaction reference, and settlement timestamp -->
+      <section class='panel' style='padding: 18px; border: 1px solid #e2e8f0; border-radius: 6px; margin: 24px 0;'>
+        <h2 style='font-size: 14px; margin: 0 0 16px;'>Refund transaction details</h2>
+        <div class='grid' style='display: grid; grid-template-columns: 1fr 1fr; gap: 32px; padding: 0;'>
+          <div>
+            <div class='muted' style='color: #64748b;'>Payment method</div>
+            <b>{{#if payment}}{{payment.method}}{{else}}—{{/if}}</b>
+          </div>
+          <div>
+            <div class='muted' style='color: #64748b;'>Payment provider</div>
+            <b>{{#if payment}}{{payment.provider}}{{else}}—{{/if}}</b>
+          </div>
+          <div>
+            <div class='muted' style='color: #64748b;'>Refund transaction ID</div>
+            <b>{{#if payment.transactionId}}{{payment.transactionId}}{{else}}Not provided{{/if}}</b>
+          </div>
+          <div>
+            <div class='muted' style='color: #64748b;'>Refund date</div>
+            <b>{{#if payment}}{{payment.createdAt}}{{else}}—{{/if}}</b>
+          </div>
+        </div>
+      </section>
+
+      <!-- Original order total vs. net refunded amount -->
+      <section style='border-top: 1px solid #e2e8f0; padding-top: 16px;'>
+        <div class='total-row' style='display: flex; justify-content: space-between; padding: 5px 0;'>
+          <span class='muted' style='color: #64748b;'>Original order total</span>
+          <b>{{money totals.total}}</b>
+        </div>
+        <div class='total-row grand' style='display: flex; justify-content: space-between; margin-top: 8px; padding-top: 12px; border-top: 1px solid #1e293b; font-size: 15px; font-weight: 800;'>
+          <span>Refunded amount</span>
+          <span>{{#if payment}}{{payment.currency}} {{money payment.amount}}{{else}}—{{/if}}</span>
+        </div>
+      </section>
+
+      <!-- Receipt footer notice -->
+      <footer class='footer' style='border-top: 1px solid #e2e8f0; margin-top: 48px; padding-top: 16px; text-align: center; font-size: 10px; color: #64748b;'>
+        <div class='strong' style='font-weight: 700; color: #0f172a;'>
+          Your refund has been processed.
+        </div>
+        This is a computer-generated refund receipt.
+      </footer>
+    </main>
+  </body>
+</html>

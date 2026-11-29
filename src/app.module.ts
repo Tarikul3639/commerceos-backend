@@ -35,6 +35,7 @@ import { PurchaseModule } from './modules/purchases/purchase.module.js';
 import { PurchaseReturnModule } from './modules/purchase-return/purchase-return.module.js';
 import { SupplierModule } from './modules/suppliers/supplier.module.js';
 import { OrderModule } from './modules/orders/order.module.js';
+import { DocumentsModule } from './modules/documents/documents.module.js';
 import { CartModule } from './modules/carts/cart.module.js';
 import { WishlistModule } from './modules/wishlists/wishlist.module.js';
 import { BannerModule } from './modules/banners/banner.module.js';
@@ -97,11 +98,11 @@ import { SearchModule } from './modules/search/search.module.js';
     PaymentModule,
     CheckoutsModule,
     SearchModule,
+    DocumentsModule,
 
     AuthModule,
     UsersModule,
     PermissionsModule,
-
     CustomerModule,
 
     CatalogModule,

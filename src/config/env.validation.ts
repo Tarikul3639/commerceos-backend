@@ -6,6 +6,7 @@ const envValidationSchema = Joi.object({
     .default('development'),
   PORT: Joi.number().default(5000),
   REQUEST_TIMEOUT_MS: Joi.number().integer().positive().default(120_000),
+  DOCUMENT_STORAGE_PATH: Joi.string().optional(),
   API_PREFIX: Joi.string().required(),
   API_VERSION: Joi.number().required(),
   APP_VERSION: Joi.string().required(),
