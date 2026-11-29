@@ -90,10 +90,28 @@ export class CancelOrderService {
             );
           }
 
+          const nextPaymentStatus =
+            order.paymentStatus === PaymentStatus.PENDING
+              ? PaymentStatus.CANCELLED
+              : order.paymentStatus;
+
+          // A cancelled unpaid order must no longer have collectible pending payments.
+          if (order.paymentStatus === PaymentStatus.PENDING) {
+            await tx.payment.updateMany({
+              where: {
+                orderId,
+                type: PaymentType.PAYMENT,
+                status: PaymentStatus.PENDING,
+              },
+              data: { status: PaymentStatus.CANCELLED },
+            });
+          }
+
           const cancelled = await tx.order.updateMany({
             where: { id: orderId, status: order.status },
             data: {
               status: OrderStatus.CANCELLED,
+              paymentStatus: nextPaymentStatus,
               cancellationReason,
               cancelAfterRefund: false,
             },
@@ -120,9 +138,13 @@ export class CancelOrderService {
               entityType: 'Order',
               entityId: orderId,
               userId,
-              oldValue: { status: order.status },
+              oldValue: {
+                status: order.status,
+                paymentStatus: order.paymentStatus,
+              },
               newValue: {
                 status: OrderStatus.CANCELLED,
+                paymentStatus: nextPaymentStatus,
                 reason: cancellationReason,
                 stockRestored: order.orderItems.map((item) => ({
                   productId: item.productId,

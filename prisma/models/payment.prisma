@@ -85,8 +85,26 @@ model PaymentGateway {
   // Non-secret settings only; keep credentials in environment variables.
   settings Json?
 
+  balanceSnapshots PaymentGatewayBalanceSnapshot[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("payment_gateway_configs")
+}
+
+model PaymentGatewayBalanceSnapshot {
+  id              String          @id @default(uuid())
+  gatewayId       String
+  provider        PaymentProvider
+  currency        String          @db.VarChar(3)
+  availableAmount Decimal         @db.Decimal(20, 8)
+  pendingAmount   Decimal         @db.Decimal(20, 8)
+  fetchedAt       DateTime        @default(now())
+
+  gateway PaymentGateway @relation(fields: [gatewayId], references: [id], onDelete: Cascade)
+
+  @@index([gatewayId, fetchedAt])
+  @@index([provider, fetchedAt])
+  @@map("payment_gateway_balance_snapshots")
 }
