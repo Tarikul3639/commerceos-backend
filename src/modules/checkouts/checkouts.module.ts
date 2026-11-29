@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { EmailModule } from '../../infrastructure/messaging/email/email.module.js';
 import { PaymentModule } from '../payments/payments.module.js';
 import { StockReservationModule } from '../stock-reservations/stock-reservation.module.js';
+import { MessagingModule } from '../messaging/messaging.module.js';
 import { CheckoutController } from './controllers/checkout.controller.js';
 import { CheckoutWebhookController } from './controllers/checkout-webhook.controller.js';
 import { AdminCheckoutController } from './controllers/admin-checkout.controller.js';
@@ -14,7 +14,7 @@ import { CheckoutReconciliationProcessor } from './processors/checkout-reconcili
 import { CheckoutReconciliationService } from './services/checkout-reconciliation.service.js';
 
 @Module({
-  imports: [PaymentModule, StockReservationModule, EmailModule],
+  imports: [PaymentModule, StockReservationModule, MessagingModule],
   controllers: [
     CheckoutController,
     CheckoutWebhookController,

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CheckoutStatus } from '../../../infrastructure/database/generated/prisma/enums.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
-import { EmailService } from '../../../infrastructure/messaging/email/email.service.js';
+import { CreateMessageService } from '../../messaging/services/create-message.service.js';
 import { AdminCheckoutService } from './admin-checkout.service.js';
 
 describe('AdminCheckoutService', () => {
@@ -20,7 +20,7 @@ describe('AdminCheckoutService', () => {
 
     service = new AdminCheckoutService(
       prisma,
-      {} as EmailService,
+      {} as CreateMessageService,
       { get: vi.fn() } as never,
     );
   });

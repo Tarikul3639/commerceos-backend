@@ -1,4 +1,3 @@
-
 /** Base error for application-level messaging failures. */
 export class MessagingError extends Error {
   constructor(

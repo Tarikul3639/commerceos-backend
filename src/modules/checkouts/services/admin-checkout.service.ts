@@ -10,14 +10,17 @@ import {
   Prisma,
 } from '../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
-import { EmailService } from '../../../infrastructure/messaging/email/email.service.js';
+import { CreateMessageService } from '../../messaging/services/create-message.service.js';
+import { MessageChannel } from '../../messaging/core/enums/message-channel.enum.js';
+import { MessageType } from '../../messaging/core/enums/message-type.enum.js';
+import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 import { CheckoutQueryDto } from '../dto/requests/checkout-query.dto.js';
 
 @Injectable()
 export class AdminCheckoutService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly emailService: EmailService,
+    private readonly createMessage: CreateMessageService,
     private readonly configService: ConfigService,
   ) {}
 
@@ -174,19 +177,26 @@ export class AdminCheckoutService {
     try {
       const recoveryUrl = new URL('/checkout', storefrontUrl);
       recoveryUrl.searchParams.set('recovery', checkout.id);
-      await this.emailService.sendMail({
-        to: checkout.customer.email,
-        subject: 'Complete your checkout',
-        template: 'checkout/abandoned-checkout',
-        context: {
+      const message = await this.createMessage.execute({
+        channel: MessageChannel.EMAIL,
+        type: MessageType.TRANSACTIONAL,
+        recipient: {
+          type: RecipientType.EXTERNAL,
+          name: checkout.customer.name,
+          email: checkout.customer.email,
+        },
+        templateKey: 'email.checkout.abandoned',
+        templateVariables: {
           appName: this.configService.getOrThrow<string>('app.name'),
           year: new Date().getFullYear(),
           customerName: checkout.customer.name,
           recoveryUrl: recoveryUrl.toString(),
           checkoutId: checkout.id,
         },
+        context: { entityType: 'CHECKOUT', entityId: checkout.id },
+        idempotencyKey: `checkout-recovery:${checkout.id}`,
       });
-      return { sent: true, sentAt: claimedAt };
+      return { queued: true, messageId: message.id, queuedAt: claimedAt };
     } catch (error) {
       await this.prisma.checkout.updateMany({
         where: { id, recoveryEmailSentAt: claimedAt },

@@ -30,10 +30,27 @@ import { OrderCancelledHandler } from './events/handlers/order-cancelled.handler
 import { PaymentSuccessfulHandler } from './events/handlers/payment-successful.handler.js';
 import { PaymentFailedHandler } from './events/handlers/payment-failed.handler.js';
 import { LowStockHandler } from './events/handlers/low-stock.handler.js';
+import { MessagesController } from './management/controllers/messages.controller.js';
+import { NotificationsController } from './management/controllers/notifications.controller.js';
+import { GetMessagesService } from './management/services/get-messages.service.js';
+import { GetMessageByIdService } from './management/services/get-message-by-id.service.js';
+import { GetMessageSummaryService } from './management/services/get-message-summary.service.js';
+import { GetNotificationsService } from './management/services/get-notifications.service.js';
+import { GetNotificationByIdService } from './management/services/get-notification-by-id.service.js';
+import { GetNotificationSummaryService } from './management/services/get-notification-summary.service.js';
+import { MarkNotificationReadService } from './management/services/mark-notification-read.service.js';
+import { MarkAllNotificationsReadService } from './management/services/mark-all-notifications-read.service.js';
+import { DeleteNotificationService } from './management/services/delete-notification.service.js';
+import { CreateNotificationService } from './management/services/create-notification.service.js';
 
 @Module({
   imports: [DatabaseModule, MessagingInfrastructureModule],
-  controllers: [MessagingController, MessagingWebhookController],
+  controllers: [
+    MessagingController,
+    MessagingWebhookController,
+    MessagesController,
+    NotificationsController,
+  ],
   providers: [
     TemplateResolver,
     ResolveRecipientService,
@@ -57,13 +74,23 @@ import { LowStockHandler } from './events/handlers/low-stock.handler.js';
     PaymentSuccessfulHandler,
     PaymentFailedHandler,
     LowStockHandler,
+    GetMessagesService,
+    GetMessageByIdService,
+    GetMessageSummaryService,
+    GetNotificationsService,
+    GetNotificationByIdService,
+    GetNotificationSummaryService,
+    MarkNotificationReadService,
+    MarkAllNotificationsReadService,
+    DeleteNotificationService,
+    CreateNotificationService,
     {
       provide: MESSAGING_STRATEGIES,
       useFactory: (
-        emailStrategy: EmailStrategy,
-        systemNotificationStrategy: SystemNotificationStrategy,
-        whatsAppStrategy: WhatsAppStrategy,
-      ) => [emailStrategy, systemNotificationStrategy, whatsAppStrategy],
+        email: EmailStrategy,
+        system: SystemNotificationStrategy,
+        whatsapp: WhatsAppStrategy,
+      ) => [email, system, whatsapp],
       inject: [EmailStrategy, SystemNotificationStrategy, WhatsAppStrategy],
     },
     MessagingStrategyFactory,
@@ -76,6 +103,7 @@ import { LowStockHandler } from './events/handlers/low-stock.handler.js';
     MessageStatusService,
     RetryMessageService,
     MessagingEventPublisher,
+    CreateNotificationService,
   ],
 })
 export class MessagingModule {}

@@ -12,7 +12,10 @@ import {
   CustomerStatus,
 } from '../../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
-import { EmailService } from '../../../../infrastructure/messaging/email/email.service.js';
+import { CreateMessageService } from '../../../messaging/services/create-message.service.js';
+import { MessageChannel } from '../../../messaging/core/enums/message-channel.enum.js';
+import { MessageType } from '../../../messaging/core/enums/message-type.enum.js';
+import { RecipientType } from '../../../messaging/core/enums/recipient-type.enum.js';
 
 import { CustomerTokenService } from './token.service.js';
 
@@ -22,7 +25,7 @@ export class CustomerVerifyEmailService {
     private readonly prismaService: PrismaService,
     private readonly configService: ConfigService,
     private readonly tokenService: CustomerTokenService,
-    private readonly mailService: EmailService,
+    private readonly createMessage: CreateMessageService,
   ) {}
 
   /**
@@ -77,12 +80,25 @@ export class CustomerVerifyEmailService {
       this.configService.getOrThrow<string>('app.storefrontUrl');
     const verificationUrl = `${frontendUrl}/verify-email?token=${token}`;
 
-    await this.mailService.sendVerifyEmail(customer.email, {
-      appName: this.configService.getOrThrow<string>('app.name'),
-      name: customer.name,
-      verificationUrl,
-      expireIn: expiresIn,
-      year: new Date().getFullYear(),
+    await this.createMessage.execute({
+      channel: MessageChannel.EMAIL,
+      type: MessageType.AUTHENTICATION,
+      recipient: {
+        type: RecipientType.CUSTOMER,
+        id: customer.id,
+        name: customer.name,
+        email: customer.email,
+      },
+      templateKey: 'email.auth.verify-email',
+      templateVariables: {
+        appName: this.configService.getOrThrow<string>('app.name'),
+        name: customer.name,
+        verificationUrl,
+        expireIn: expiresIn,
+        year: new Date().getFullYear(),
+      },
+      context: { entityType: 'CUSTOMER', entityId: customer.id },
+      idempotencyKey: `customer-email-verification:${customer.id}:${tokenHash}`,
     });
   }
 

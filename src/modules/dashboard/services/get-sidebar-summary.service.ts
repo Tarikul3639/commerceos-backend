@@ -25,7 +25,7 @@ export interface SidebarSummary {
   discounts: number;
   activityLogs: number;
   notifications: number;
-  emails: number;
+  messages: number;
 }
 
 @Injectable()
@@ -60,7 +60,7 @@ export class GetSidebarSummaryService {
       activeDiscounts,
       recentActivityLogs,
       unreadNotifications,
-      failedEmails,
+      failedMessages,
     ] = await Promise.all([
       this.prisma.user.count({ where: { status: 'ACTIVE', deletedAt: null } }),
       this.prisma.user.count({
@@ -131,7 +131,7 @@ export class GetSidebarSummaryService {
       }),
       this.prisma.notification.count({ where: { userId, isRead: false } }),
       this.prisma.message.count({
-        where: { channel: 'EMAIL', status: 'FAILED' },
+        where: { status: 'FAILED' },
       }),
     ]);
 
@@ -158,7 +158,7 @@ export class GetSidebarSummaryService {
       discounts: activeDiscounts,
       activityLogs: recentActivityLogs,
       notifications: unreadNotifications,
-      emails: failedEmails,
+      messages: failedMessages,
     };
   }
 }

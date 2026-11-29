@@ -8,7 +8,10 @@ import {
   UserStatus,
 } from '../../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
-import { EmailService } from '../../../../infrastructure/messaging/email/email.service.js';
+import { CreateMessageService } from '../../../messaging/services/create-message.service.js';
+import { MessageChannel } from '../../../messaging/core/enums/message-channel.enum.js';
+import { MessageType } from '../../../messaging/core/enums/message-type.enum.js';
+import { RecipientType } from '../../../messaging/core/enums/recipient-type.enum.js';
 
 import { TokenService } from './token.service.js';
 
@@ -18,7 +21,7 @@ export class VerifyEmailService {
     private readonly prismaService: PrismaService,
     private readonly configService: ConfigService,
     private readonly tokenService: TokenService,
-    private readonly mailService: EmailService,
+    private readonly createMessage: CreateMessageService,
   ) {}
 
   /**
@@ -109,12 +112,25 @@ export class VerifyEmailService {
       this.configService.getOrThrow<string>('app.frontendUrl');
     const verificationUrl = `${frontendUrl}/verify-email?token=${token}`;
 
-    await this.mailService.sendVerifyEmail(user.email, {
-      appName: this.configService.getOrThrow<string>('app.name'),
-      name: user.name,
-      verificationUrl,
-      expireIn: expiresIn,
-      year: new Date().getFullYear(),
+    await this.createMessage.execute({
+      channel: MessageChannel.EMAIL,
+      type: MessageType.AUTHENTICATION,
+      recipient: {
+        type: RecipientType.USER,
+        id: user.id,
+        name: user.name,
+        email: user.email,
+      },
+      templateKey: 'email.auth.verify-email',
+      templateVariables: {
+        appName: this.configService.getOrThrow<string>('app.name'),
+        name: user.name,
+        verificationUrl,
+        expireIn: expiresIn,
+        year: new Date().getFullYear(),
+      },
+      context: { entityType: 'USER', entityId: user.id },
+      idempotencyKey: `user-email-verification:${user.id}:${tokenHash}`,
     });
   }
 

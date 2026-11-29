@@ -15,7 +15,6 @@ export interface RegisteredEmailTemplate {
   version: number;
 }
 
-/** Canonical keys and metadata for the built-in transactional email templates. */
 export const EMAIL_TEMPLATE_REGISTRY = {
   'email.auth.verify-email': {
     key: 'email.auth.verify-email',
@@ -71,6 +70,24 @@ export const EMAIL_TEMPLATE_REGISTRY = {
     ],
     description:
       'Welcome a new user and provide the secure password setup link.',
+    version: 1,
+  },
+  'email.checkout.abandoned': {
+    key: 'email.checkout.abandoned',
+    file: 'checkout/abandoned-checkout.hbs',
+    channel: MessageChannel.EMAIL,
+    type: MessageType.TRANSACTIONAL,
+    status: TemplateStatus.ACTIVE,
+    locale: 'en',
+    subject: 'Complete your checkout',
+    requiredVariables: [
+      'appName',
+      'customerName',
+      'recoveryUrl',
+      'checkoutId',
+      'year',
+    ],
+    description: 'Invite a customer to resume an abandoned checkout.',
     version: 1,
   },
   'email.orders.order-confirmation': {
