@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { MessageChannel } from '../../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
+import { MessageStatus } from '../../core/enums/message-status.enum.js';
+import { RecipientType } from '../../core/enums/recipient-type.enum.js';
 import { NotificationQueryDto } from '../dto/notification-query.dto.js';
+import { mapMessageToNotification } from './notification.mapper.js';
 
 @Injectable()
 export class GetNotificationsService {
@@ -10,23 +14,40 @@ export class GetNotificationsService {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const where = {
-      userId,
-      ...(query.type !== undefined && { type: query.type }),
-      ...(query.isRead !== undefined && { isRead: query.isRead === 'true' }),
+      channel: MessageChannel.SYSTEM,
+      recipientType: RecipientType.USER,
+      recipientId: userId,
+      deletedAt: null,
+      ...(query.isRead !== undefined && {
+        status:
+          query.isRead === 'true'
+            ? MessageStatus.READ
+            : { not: MessageStatus.READ },
+      }),
     };
-    const [data, total, unreadCount] = await this.prisma.$transaction([
-      this.prisma.notification.findMany({
+    const inboxWhere = {
+      channel: MessageChannel.SYSTEM,
+      recipientType: RecipientType.USER,
+      recipientId: userId,
+      deletedAt: null,
+    };
+
+    const [messages, total, unreadCount] = await this.prisma.$transaction([
+      this.prisma.message.findMany({
         where,
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      this.prisma.notification.count({ where }),
-      this.prisma.notification.count({ where: { userId, isRead: false } }),
+      this.prisma.message.count({ where }),
+      this.prisma.message.count({
+        where: { ...inboxWhere, status: { not: MessageStatus.READ } },
+      }),
     ]);
     const totalPages = Math.ceil(total / limit);
+
     return {
-      data,
+      data: messages.map(mapMessageToNotification),
       meta: {
         page,
         limit,

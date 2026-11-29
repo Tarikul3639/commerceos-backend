@@ -2,8 +2,8 @@
  * ============================================================
  * MESSAGING
  * ============================================================
- * Message delivery records are independent from in-app Notification
- * records. This model has no relation or shared table with Notification.
+ * A Message is the canonical record for every delivery channel.
+ * SYSTEM messages also act as the staff member's in-app inbox item.
  */
 
 enum MessageChannel {
@@ -49,8 +49,28 @@ enum RecipientType {
   EXTERNAL
 }
 
+model MessagingChannelSetting {
+  channel   MessageChannel @id
+  enabled   Boolean        @default(true)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@map("messaging_channel_settings")
+}
+
+model MessagingTemplateSetting {
+  key       String   @id
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("messaging_template_settings")
+}
+
 /**
  * Provider-neutral message record shared by every delivery channel.
+ * SYSTEM messages use subject/text as the inbox title/body, status/readAt
+ * for read state, and link/deletedAt for inbox navigation/soft deletion.
  */
 model Message {
   id                  String           @id @default(uuid())
@@ -70,6 +90,8 @@ model Message {
   preview             String?
   text                String?
   html                String?
+  link                String?
+  deletedAt           DateTime?
   provider            String?
   providerMessageId   String?
   idempotencyKey      String?          @unique

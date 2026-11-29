@@ -1,8 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  Prisma,
-  MessageChannel,
-} from '../../../../infrastructure/database/generated/prisma/client.js';
+import { Prisma } from '../../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
 import { GetMessagesDto } from '../dto/get-messages.dto.js';
 
@@ -14,16 +11,26 @@ export class GetMessagesService {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const search = query.search?.trim();
-    const where: Prisma.MessageWhereInput = {
-      ...(query.channel && { channel: query.channel }),
-      ...(query.status && { status: query.status }),
-      ...((query.fromDate || query.toDate) && {
-        createdAt: {
-          ...(query.fromDate && { gte: new Date(query.fromDate) }),
-          ...(query.toDate && { lte: new Date(query.toDate) }),
-        },
-      }),
-      ...(search && {
+    const recipient = query.recipient?.trim();
+    const templateKey = query.templateKey?.trim();
+
+    const filters: Prisma.MessageWhereInput[] = [];
+    if (recipient) {
+      filters.push({
+        OR: [
+          { recipientName: { contains: recipient, mode: 'insensitive' } },
+          { recipientEmail: { contains: recipient, mode: 'insensitive' } },
+          { recipientPhone: { contains: recipient, mode: 'insensitive' } },
+        ],
+      });
+    }
+    if (templateKey) {
+      filters.push({
+        templateKey: { contains: templateKey, mode: 'insensitive' },
+      });
+    }
+    if (search) {
+      filters.push({
         OR: [
           { recipientName: { contains: search, mode: 'insensitive' } },
           { recipientEmail: { contains: search, mode: 'insensitive' } },
@@ -33,7 +40,19 @@ export class GetMessagesService {
           { entityType: { contains: search, mode: 'insensitive' } },
           { entityId: { contains: search, mode: 'insensitive' } },
         ],
+      });
+    }
+
+    const where: Prisma.MessageWhereInput = {
+      ...(query.channel && { channel: query.channel }),
+      ...(query.status && { status: query.status }),
+      ...((query.fromDate || query.toDate) && {
+        createdAt: {
+          ...(query.fromDate && { gte: new Date(query.fromDate) }),
+          ...(query.toDate && { lte: new Date(query.toDate) }),
+        },
       }),
+      ...(filters.length > 0 && { AND: filters }),
     };
 
     const [messages, total] = await this.prisma.$transaction([

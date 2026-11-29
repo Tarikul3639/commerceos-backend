@@ -110,6 +110,7 @@ export class CreateMessageService {
             ) as Prisma.InputJsonValue)
           : Prisma.JsonNull,
         subject: payload.subject,
+        link: payload.link,
         preview: payload.templateKey
           ? 'Template: ' + payload.templateKey
           : (payload.text ?? payload.html ?? '')

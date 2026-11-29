@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { NotificationType } from '../../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
 import { MessageChannel } from '../../core/enums/message-channel.enum.js';
 import { MessageType } from '../../core/enums/message-type.enum.js';
@@ -47,11 +46,7 @@ export class CreateNotificationService {
   ) {
     return this.createMessage.execute({
       channel: MessageChannel.SYSTEM,
-      type:
-        input.type === NotificationType.ERROR ||
-        input.type === NotificationType.WARNING
-          ? MessageType.ALERT
-          : MessageType.NOTIFICATION,
+      type: MessageType.NOTIFICATION,
       recipient: {
         type: RecipientType.USER,
         id: input.userId,
@@ -60,20 +55,16 @@ export class CreateNotificationService {
       },
       subject: input.title,
       text: input.message,
+      link: input.link,
       context: {
         entityType: input.entityType,
         entityId: input.entityId,
-      },
-      metadata: {
-        ...(input.link !== undefined && { link: input.link }),
-        ...(input.type !== undefined && { notificationType: input.type }),
       },
       idempotencyKey: input.idempotencyKey,
     });
   }
 
   private async createMessageRecipients(excludeUserId?: string) {
-    // Resolve recipients through the messaging application service's database boundary.
     return this.prisma.user.findMany({
       where: {
         status: 'ACTIVE',

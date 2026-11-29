@@ -1,43 +1,34 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import {
-  MessageChannel,
-  MessageStatus,
-} from '../../../../infrastructure/database/generated/prisma/client.js';
+import { MessageChannel } from '../../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
+import { MessageStatus } from '../../core/enums/message-status.enum.js';
+import { RecipientType } from '../../core/enums/recipient-type.enum.js';
+import { mapMessageToNotification } from './notification.mapper.js';
 
 @Injectable()
 export class MarkNotificationReadService {
   constructor(private readonly prisma: PrismaService) {}
 
   async execute(id: string, userId: string) {
-    const notification = await this.prisma.notification.findFirst({
-      where: { id, userId },
-    });
-    if (!notification) throw new NotFoundException('Notification not found');
+    const where = {
+      id,
+      channel: MessageChannel.SYSTEM,
+      recipientType: RecipientType.USER,
+      recipientId: userId,
+      deletedAt: null,
+    };
+    const message = await this.prisma.message.findFirst({ where });
+    if (!message) throw new NotFoundException('Notification not found');
 
-    const now = new Date();
-    const updated = await this.prisma.notification.update({
-      where: { id },
-      data: { isRead: true },
-    });
+    if (message.status !== 'READ') {
+      await this.prisma.message.updateMany({
+        where: { ...where, status: { not: MessageStatus.READ } },
+        data: { status: MessageStatus.READ, readAt: new Date() },
+      });
+    }
 
-    // The System strategy stores the Notification ID as the provider message ID.
-    // Keep the independent Message audit row's lifecycle in sync without an FK.
-    await this.prisma.message.updateMany({
-      where: {
-        channel: MessageChannel.SYSTEM,
-        provider: 'system',
-        providerMessageId: id,
-        status: {
-          in: [
-            MessageStatus.ACCEPTED,
-            MessageStatus.SENT,
-            MessageStatus.DELIVERED,
-          ],
-        },
-      },
-      data: { status: MessageStatus.READ, readAt: now },
-    });
-    return updated;
+    const updated = await this.prisma.message.findFirst({ where });
+    if (!updated) throw new NotFoundException('Notification not found');
+    return mapMessageToNotification(updated);
   }
 }

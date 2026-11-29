@@ -159,9 +159,6 @@ model User {
   // Activity Logs
   activityLogs ActivityLog[]
 
-  // Notifications
-  notifications Notification[]
-
   // Messages initiated by this user
   triggeredMessages Message[]
 

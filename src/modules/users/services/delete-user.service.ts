@@ -55,7 +55,6 @@ export class DeleteUserService {
             approvedPurchaseReturns: true,
 
             activityLogs: true,
-            notifications: true,
             triggeredMessages: true,
           },
         },

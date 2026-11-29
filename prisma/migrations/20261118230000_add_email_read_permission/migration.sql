@@ -1,1 +1,0 @@
-ALTER TYPE "Permission" ADD VALUE 'EMAIL_READ';

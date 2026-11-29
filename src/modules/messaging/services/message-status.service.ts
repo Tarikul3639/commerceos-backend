@@ -20,8 +20,9 @@ export class MessageStatusService {
   }
 
   markAccepted(messageId: string, result: MessageResult) {
-    return this.prisma.message.update({
-      where: { id: messageId },
+    // Do not let a concurrent inbox read/cancel overwrite its terminal state.
+    return this.prisma.message.updateMany({
+      where: { id: messageId, status: MessageStatus.PROCESSING },
       data: {
         status: result.status,
         provider: result.provider,

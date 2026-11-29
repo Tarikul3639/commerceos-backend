@@ -15,16 +15,28 @@ import { RecipientType } from '../core/enums/recipient-type.enum.js';
 import type { MessagePayload } from '../core/interfaces/message-payload.interface.js';
 import { MessagingStrategyFactory } from '../strategies/messaging-strategy.factory.js';
 import { MessageStatusService } from './message-status.service.js';
+import { MessagePreferenceService } from './message-preference.service.js';
 
+/**
+ * Claims queued or pending messages, executes channel-specific delivery strategies,
+ * records attempt telemetry, and schedules exponential retries on transient failures.
+ */
 @Injectable()
 export class DispatchMessageService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly strategyFactory: MessagingStrategyFactory,
     private readonly messageStatus: MessageStatusService,
+    private readonly preferences: MessagePreferenceService,
   ) {}
 
+  /**
+   * Processes a single message delivery attempt for the specified message ID.
+   *
+   * @param messageId - Target message identifier to dispatch.
+   */
   async execute(messageId: string) {
+    // Load the message and exit early if it does not exist or has already reached a terminal state
     const message = await this.prisma.message.findUnique({
       where: { id: messageId },
     });
@@ -37,13 +49,41 @@ export class DispatchMessageService {
       MessageStatus.CANCELLED,
     ];
     if (terminalStatuses.includes(message.status)) return message;
-    if (message.attemptCount >= message.maxAttempts)
+
+    // Cancel delivery if the target channel or template is currently disabled in settings
+    const channelEnabled = await this.preferences.isChannelEnabled(
+      message.channel as MessageChannel,
+    );
+    const templateEnabled =
+      !message.templateKey ||
+      (await this.preferences.isTemplateEnabled(message.templateKey));
+    if (!channelEnabled || !templateEnabled) {
+      await this.prisma.message.updateMany({
+        where: { id: messageId, status: message.status },
+        data: {
+          status: MessageStatus.CANCELLED,
+          lastError: !channelEnabled
+            ? 'Delivery channel is disabled in Messaging Settings.'
+            : 'Message template is disabled in Messaging Settings.',
+        },
+      });
+      return this.prisma.message.findUniqueOrThrow({
+        where: { id: messageId },
+      });
+    }
+
+    // Enforce retry attempt limits and hold messages scheduled for a future timestamp
+    if (message.attemptCount >= message.maxAttempts) {
       throw new InvalidMessageError(
         'The message has exhausted its delivery attempts.',
-        { messageId },
+        {
+          messageId,
+        },
       );
+    }
     if (message.scheduledAt && message.scheduledAt > new Date()) return message;
 
+    // Atomically claim the message for PROCESSING and create a corresponding attempt record
     const attemptNumber = message.attemptCount + 1;
     const attempt = await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.message.updateMany({
@@ -69,6 +109,7 @@ export class DispatchMessageService {
         where: { id: messageId },
       });
 
+    // Reconstruct the normalized delivery payload from the persisted message record
     const payload: MessagePayload = {
       channel: message.channel as MessageChannel,
       type: message.type as MessageType,
@@ -95,6 +136,7 @@ export class DispatchMessageService {
     };
 
     try {
+      // Send via the channel provider strategy and record attempt completion alongside message status
       const result = await this.strategyFactory
         .get(payload.channel)
         .send(payload);
@@ -116,6 +158,7 @@ export class DispatchMessageService {
         this.messageStatus.markAccepted(messageId, result),
       ]);
     } catch (error: unknown) {
+      // Compute exponential backoff delay (capped at maxRetryDelayMs) for retryable failures
       const retryable = error instanceof DeliveryError && error.retryable;
       const errorMessage =
         error instanceof Error
@@ -131,6 +174,7 @@ export class DispatchMessageService {
       const nextRetryAt = new Date(Date.now() + retryDelay);
       const shouldRetry = retryable && attemptNumber < message.maxAttempts;
 
+      // Persist failed attempt details and transition message to RETRYING or FAILED
       await this.prisma.$transaction([
         this.prisma.messageAttempt.update({
           where: { id: attempt.id },

@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import {
   ActivityModule,
   ActivityType,
-  NotificationType,
   Prisma,
 } from '../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
@@ -79,11 +78,6 @@ export class CreateActivityLogService {
         {
           title: data.action.replaceAll('_', ' '),
           message: data.description ?? `${data.action} completed`,
-          type:
-            data.type === ActivityType.DELETE ||
-            data.type === ActivityType.REJECT
-              ? NotificationType.WARNING
-              : NotificationType.INFO,
           entityType: data.module,
           ...(data.entityId !== undefined && { entityId: data.entityId }),
           link: moduleLinks[data.module] ?? '/dashboard/activity-logs',

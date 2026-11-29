@@ -18,6 +18,8 @@ export interface MessagePayload {
   subject?: string;
   text?: string;
   html?: string;
+  /** Destination used by staff-facing SYSTEM inbox messages. */
+  link?: string;
   context?: MessageContext;
   /** Stable caller-generated key used to prevent duplicate dispatch. */
   idempotencyKey?: string;

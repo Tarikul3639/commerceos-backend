@@ -32,6 +32,20 @@ export class GetMessagesDto {
   @MaxLength(160)
   search?: string;
 
+  @ApiPropertyOptional({
+    description: 'Filter by recipient name, email or phone',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  recipient?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by exact template key' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  templateKey?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsDateString()

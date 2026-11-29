@@ -31,10 +31,15 @@ import { PaymentSuccessfulHandler } from './events/handlers/payment-successful.h
 import { PaymentFailedHandler } from './events/handlers/payment-failed.handler.js';
 import { LowStockHandler } from './events/handlers/low-stock.handler.js';
 import { MessagesController } from './management/controllers/messages.controller.js';
+import { MessageSettingsController } from './management/controllers/message-settings.controller.js';
+import { MessageTemplatesController } from './management/controllers/message-templates.controller.js';
 import { NotificationsController } from './management/controllers/notifications.controller.js';
 import { GetMessagesService } from './management/services/get-messages.service.js';
 import { GetMessageByIdService } from './management/services/get-message-by-id.service.js';
 import { GetMessageSummaryService } from './management/services/get-message-summary.service.js';
+import { GetMessageTemplatesService } from './management/services/get-message-templates.service.js';
+import { UpdateMessageSettingsService } from './management/services/update-message-settings.service.js';
+import { UpdateMessageTemplateService } from './management/services/update-message-template.service.js';
 import { GetNotificationsService } from './management/services/get-notifications.service.js';
 import { GetNotificationByIdService } from './management/services/get-notification-by-id.service.js';
 import { GetNotificationSummaryService } from './management/services/get-notification-summary.service.js';
@@ -49,6 +54,8 @@ import { CreateNotificationService } from './management/services/create-notifica
     MessagingController,
     MessagingWebhookController,
     MessagesController,
+    MessageSettingsController,
+    MessageTemplatesController,
     NotificationsController,
   ],
   providers: [
@@ -77,6 +84,9 @@ import { CreateNotificationService } from './management/services/create-notifica
     GetMessagesService,
     GetMessageByIdService,
     GetMessageSummaryService,
+    GetMessageTemplatesService,
+    UpdateMessageSettingsService,
+    UpdateMessageTemplateService,
     GetNotificationsService,
     GetNotificationByIdService,
     GetNotificationSummaryService,
@@ -94,7 +104,6 @@ import { CreateNotificationService } from './management/services/create-notifica
       inject: [EmailStrategy, SystemNotificationStrategy, WhatsAppStrategy],
     },
     MessagingStrategyFactory,
-    // Meta webhook registration remains disabled until signature verification is implemented.
     { provide: MESSAGE_WEBHOOK_PROVIDERS, useValue: [] },
   ],
   exports: [

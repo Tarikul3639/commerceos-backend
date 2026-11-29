@@ -2,20 +2,13 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsBooleanString,
-  IsEnum,
   IsInt,
   IsOptional,
   IsPositive,
   Max,
 } from 'class-validator';
-import { NotificationType } from '../../../../infrastructure/database/generated/prisma/client.js';
 
 export class NotificationQueryDto {
-  @ApiPropertyOptional({ enum: NotificationType })
-  @IsOptional()
-  @IsEnum(NotificationType)
-  type?: NotificationType;
-
   @ApiPropertyOptional({ example: false })
   @IsOptional()
   @IsBooleanString()
