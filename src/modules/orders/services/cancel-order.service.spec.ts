@@ -43,6 +43,7 @@ describe('CancelOrderService', () => {
       },
     };
     const prisma = {
+      order: { findUnique: vi.fn().mockResolvedValue(null) },
       $transaction: vi.fn((callback: (transaction: never) => unknown) =>
         callback(tx as never),
       ),
@@ -55,6 +56,10 @@ describe('CancelOrderService', () => {
         prisma as unknown as PrismaService,
         activityLog as never,
         stockReservationRelease as never,
+        {
+          getOrThrow: vi.fn().mockReturnValue('https://store.example.com'),
+        } as never,
+        { orderCancelled: vi.fn() } as never,
       ),
       tx,
       activityLog,

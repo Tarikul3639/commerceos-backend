@@ -25,9 +25,10 @@ import { GetPublicOrderTrackingService } from './services/get-public-order-track
 import { UpdateOrderStatusService } from './services/update-order-status.service.js';
 import { GetOrdersSummaryService } from './services/get-orders-summary.service.js';
 import { StockReservationModule } from '../stock-reservations/stock-reservation.module.js';
+import { MessagingModule } from '../messaging/messaging.module.js';
 
 @Module({
-  imports: [PassportModule, StockReservationModule],
+  imports: [PassportModule, StockReservationModule, MessagingModule],
   controllers: [
     OrderController,
     OrderReturnController,

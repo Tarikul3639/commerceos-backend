@@ -9,9 +9,6 @@ vi.mock('../../../infrastructure/database/prisma.service.js', () => ({
 vi.mock('../../../common/utils/password.util.js', () => ({
   hashPassword: vi.fn().mockResolvedValue('hashed-password'),
 }));
-vi.mock('../../../infrastructure/messaging/email/email.service.js', () => ({
-  EmailService: class EmailService {},
-}));
 vi.mock('../../activity-logs/services/create-activity-log.service.js', () => ({
   CreateActivityLogService: class CreateActivityLogService {},
 }));
@@ -21,7 +18,7 @@ import { ConfigService } from '@nestjs/config';
 
 import { Role } from '../../../infrastructure/database/generated/prisma/enums.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
-import { EmailService } from '../../../infrastructure/messaging/email/email.service.js';
+
 import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
 import { CreateUserService } from './create-user.service.js';
 import { CreateUserDto } from '../dto/requests/create-user.dto.js';
@@ -32,7 +29,7 @@ describe('CreateUserService', () => {
     const service = new CreateUserService(
       prisma as unknown as PrismaService,
       { getOrThrow: vi.fn() } as unknown as ConfigService,
-      {} as EmailService,
+      {} as never,
       {} as never,
       {} as CreateActivityLogService,
     );
@@ -84,7 +81,7 @@ describe('CreateUserService', () => {
         return values[key];
       }),
     };
-    const mail = { sendWelcomeEmail: vi.fn() };
+    const messagingEvents = { userRegistered: vi.fn() };
     const token = {
       generateRandomToken: vi.fn().mockReturnValue('setup-token'),
       hashToken: vi.fn().mockReturnValue('hashed-setup-token'),
@@ -93,7 +90,7 @@ describe('CreateUserService', () => {
     const service = new CreateUserService(
       prisma as unknown as PrismaService,
       config as unknown as ConfigService,
-      mail as unknown as EmailService,
+      messagingEvents as never,
       token as never,
       activity as unknown as CreateActivityLogService,
     );
@@ -121,11 +118,15 @@ describe('CreateUserService', () => {
         }) as unknown as Record<string, unknown>,
       }),
     );
-    expect(mail.sendWelcomeEmail).toHaveBeenCalledWith(
-      'employee@example.com',
+    expect(messagingEvents.userRegistered).toHaveBeenCalledWith(
       expect.objectContaining({
-        passwordSetupUrl:
-          'https://admin.example.com/reset-password?token=setup-token',
+        recipient: expect.objectContaining({
+          email: 'employee@example.com',
+        }) as unknown as Record<string, unknown>,
+        templateVariables: expect.objectContaining({
+          passwordSetupUrl:
+            'https://admin.example.com/reset-password?token=setup-token',
+        }) as unknown as Record<string, unknown>,
       }),
     );
   });

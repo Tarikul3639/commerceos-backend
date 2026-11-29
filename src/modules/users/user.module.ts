@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../infrastructure/database/database.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { EmailModule } from '../../infrastructure/messaging/email/email.module.js';
+import { MessagingModule } from '../messaging/messaging.module.js';
 
 // Controller
 import { UserController } from './controllers/user.controller.js';
@@ -19,7 +20,7 @@ import { DeleteUserService } from './services/delete-user.service.js';
 import { RestoreUserService } from './services/restore-user.service.js';
 
 @Module({
-  imports: [DatabaseModule, AuthModule, EmailModule],
+  imports: [DatabaseModule, AuthModule, EmailModule, MessagingModule],
 
   controllers: [UserController],
 

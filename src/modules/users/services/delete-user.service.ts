@@ -56,7 +56,7 @@ export class DeleteUserService {
 
             activityLogs: true,
             notifications: true,
-            triggeredEmails: true,
+            triggeredMessages: true,
           },
         },
       },

@@ -130,7 +130,9 @@ export class GetSidebarSummaryService {
         where: { createdAt: { gte: last24Hours } },
       }),
       this.prisma.notification.count({ where: { userId, isRead: false } }),
-      this.prisma.emailLog.count({ where: { status: 'FAILED' } }),
+      this.prisma.message.count({
+        where: { channel: 'EMAIL', status: 'FAILED' },
+      }),
     ]);
 
     return {

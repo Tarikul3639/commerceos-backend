@@ -8,6 +8,7 @@ import type { StringValue } from 'ms';
 // Common Modules
 import { DatabaseModule } from '../../infrastructure/database/database.module.js';
 import { EmailModule } from '../../infrastructure/messaging/email/email.module.js';
+import { MessagingModule } from '../messaging/messaging.module.js';
 
 // Customer Authentication
 import { CustomerJwtStrategy } from '../../common/strategies/customer-jwt.strategy.js';
@@ -52,6 +53,7 @@ import { CustomerDeleteAccountService } from './customer/services/delete-account
 @Module({
   imports: [
     EmailModule,
+    MessagingModule,
     DatabaseModule,
     PassportModule,
 

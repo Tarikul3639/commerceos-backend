@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 import {
   Prisma,
@@ -13,6 +14,8 @@ import {
 } from '../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
+import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
+import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 import {
   ActivityModule,
   ActivityType,
@@ -27,6 +30,8 @@ export class CancelOrderService {
     private readonly prisma: PrismaService,
     private readonly createActivityLogService: CreateActivityLogService,
     private readonly stockReservationReleaseService: StockReservationReleaseService,
+    private readonly configService: ConfigService,
+    private readonly messagingEvents: MessagingEventPublisher,
   ) {}
 
   /**
@@ -43,7 +48,7 @@ export class CancelOrderService {
     }
 
     try {
-      return await this.prisma.$transaction(
+      const cancelledOrder = await this.prisma.$transaction(
         async (tx) => {
           const order = await tx.order.findUnique({
             where: { id: orderId },
@@ -160,6 +165,42 @@ export class CancelOrderService {
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
+
+      const order = await this.prisma.order.findUnique({
+        where: { id: orderId },
+        include: {
+          customer: {
+            select: { id: true, name: true, email: true, phone: true },
+          },
+        },
+      });
+      if (order) {
+        this.messagingEvents.orderCancelled({
+          recipient: {
+            type: RecipientType.CUSTOMER,
+            id: order.customer.id,
+            name: order.customer.name,
+            email: order.customer.email,
+            phone: order.customer.phone ?? undefined,
+          },
+          templateVariables: {
+            appName: this.configService.getOrThrow<string>('app.name'),
+            customerName: order.customer.name,
+            orderNumber: order.orderNumber,
+            supportUrl:
+              this.configService.getOrThrow<string>('app.storefrontUrl'),
+            year: new Date().getFullYear(),
+          },
+          context: {
+            eventName: 'order.cancelled',
+            entityType: 'Order',
+            entityId: order.id,
+          },
+          idempotencyKey: `order-cancelled:${order.id}`,
+        });
+      }
+
+      return cancelledOrder;
     } catch (error) {
       if (
         typeof error === 'object' &&

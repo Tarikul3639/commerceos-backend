@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { EmailStatus } from '../../../../infrastructure/database/generated/prisma/client.js';
+import { MessageStatus } from '../../../../infrastructure/database/generated/prisma/client.js';
 
 export class EmailLogResponseDto {
   @ApiProperty() id!: string;
@@ -10,7 +10,7 @@ export class EmailLogResponseDto {
       'Safe template or message summary; rendered content is never exposed.',
   })
   preview!: string;
-  @ApiProperty({ enum: EmailStatus }) status!: EmailStatus;
+  @ApiProperty({ enum: MessageStatus }) status!: MessageStatus;
   @ApiProperty() attemptCount!: number;
   @ApiPropertyOptional({ nullable: true }) sentAt!: Date | null;
   @ApiPropertyOptional({ nullable: true }) entityType!: string | null;

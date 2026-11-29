@@ -1,9 +1,8 @@
 /**
  * ============================================================
- * NOTIFICATIONS & EMAIL LOGS
+ * NOTIFICATIONS
  * ============================================================
  */
-
 enum NotificationType {
   INFO
   SUCCESS
@@ -11,87 +10,23 @@ enum NotificationType {
   ERROR
 }
 
-enum EmailStatus {
-  PENDING
-  SENT
-  FAILED
-}
-
 model Notification {
-  id String @id @default(uuid())
-
-  title   String
-  message String
-
-  type NotificationType @default(INFO)
-
-  // Indicates whether the notification has been read
-  isRead Boolean @default(false)
-
-  // Optional URL or frontend path related to this notification
-  link String?
-
-  // The related entity type
+  id         String           @id @default(uuid())
+  title      String
+  message    String
+  type       NotificationType @default(INFO)
+  isRead     Boolean          @default(false)
+  link       String?
   entityType ActivityModule?
-
-  // The related entity ID
-  entityId String?
-
-  userId String
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  entityId   String?
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
 
   @@index([userId])
   @@index([isRead])
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("notifications")
-}
-
-model EmailLog {
-  id String @id @default(uuid())
-
-  // Email address of the recipient
-  to String
-
-  // Subject of the email
-  subject String
-
-  // Email content
-  body String
-
-  status EmailStatus @default(PENDING)
-
-  // Error message if sending the email fails
-  errorMessage String?
-
-  // The timestamp when the email was successfully sent
-  sentAt DateTime?
-
-  // The related entity type
-  entityType String?
-
-  // The related entity ID
-  entityId String?
-
-  // Number of times the email sending was attempted
-  attemptCount Int @default(0)
-
-  // The user who triggered this email
-  triggeredById String?
-
-  triggeredBy User? @relation(fields: [triggeredById], references: [id], onDelete: SetNull)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([to])
-  @@index([status])
-  @@index([triggeredById])
-  @@index([entityType, entityId])
-  @@index([createdAt])
-  @@map("email_logs")
 }

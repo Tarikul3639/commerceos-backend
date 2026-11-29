@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ConfigService } from '@nestjs/config';
 import { ConfigModule } from '@nestjs/config';
 import { APP_INTERCEPTOR } from '@nestjs/core';
@@ -58,10 +59,12 @@ import { StockReservationModule } from './modules/stock-reservations/stock-reser
 import { PaymentModule } from './modules/payments/payments.module.js';
 import { CheckoutsModule } from './modules/checkouts/checkouts.module.js';
 import { SearchModule } from './modules/search/search.module.js';
+import { MessagingModule } from './modules/messaging/messaging.module.js';
 
 @Module({
   imports: [
     ScheduleModule.forRoot(),
+    EventEmitterModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
@@ -123,6 +126,7 @@ import { SearchModule } from './modules/search/search.module.js';
     AnnouncementModule,
     NotificationModule,
     EmailLogsModule,
+    MessagingModule,
     AuditModule,
   ],
   controllers: [],

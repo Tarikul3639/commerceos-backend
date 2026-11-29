@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 import {
   Prisma,
@@ -16,6 +17,8 @@ import {
 } from '../../../infrastructure/database/generated/prisma/client.js';
 import { PaymentMethod } from '../../../infrastructure/database/generated/prisma/enums.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
+import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
+import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 
 import { UpdatePaymentStatusDto } from '../dto/requests/update-payment-status.dto.js';
 
@@ -24,13 +27,15 @@ export class UpdatePaymentStatusService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly createActivityLogService: CreateActivityLogService,
+    private readonly configService: ConfigService,
+    private readonly messagingEvents: MessagingEventPublisher,
   ) {}
 
   /**
    * Apply only supported manual payment transitions using a conditional state update.
    */
   async execute(id: string, dto: UpdatePaymentStatusDto, userId: string) {
-    return this.prisma.$transaction(
+    const updatedPayment = await this.prisma.$transaction(
       async (tx) => {
         const payment = await tx.payment.findUnique({
           where: { id },
@@ -189,5 +194,74 @@ export class UpdatePaymentStatusService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
+
+    if (
+      dto.status === PaymentStatus.PAID ||
+      dto.status === PaymentStatus.FAILED
+    ) {
+      const order = await this.prisma.order.findUnique({
+        where: { id: updatedPayment.orderId },
+        include: {
+          customer: {
+            select: { id: true, name: true, email: true, phone: true },
+          },
+        },
+      });
+
+      if (order) {
+        const commonEvent = {
+          recipient: {
+            type: RecipientType.CUSTOMER,
+            id: order.customer.id,
+            name: order.customer.name,
+            email: order.customer.email,
+            phone: order.customer.phone ?? undefined,
+          },
+          context: {
+            eventName:
+              dto.status === PaymentStatus.PAID
+                ? 'payment.successful'
+                : 'payment.failed',
+            entityType: 'Payment',
+            entityId: updatedPayment.id,
+          },
+        };
+
+        if (dto.status === PaymentStatus.PAID) {
+          this.messagingEvents.paymentSuccessful({
+            ...commonEvent,
+            templateVariables: {
+              appName: this.configService.getOrThrow<string>('app.name'),
+              customerName: order.customer.name,
+              orderNumber: order.orderNumber,
+              paymentDate: updatedPayment.updatedAt.toLocaleDateString('en-US'),
+              paymentMethod: updatedPayment.method,
+              amount: updatedPayment.amount.toString(),
+              orderUrl: `${this.configService.getOrThrow<string>('app.storefrontUrl')}/account/orders/${order.id}`,
+              year: new Date().getFullYear(),
+            },
+            idempotencyKey: `payment-successful:${updatedPayment.id}`,
+          });
+        } else {
+          this.messagingEvents.paymentFailed({
+            ...commonEvent,
+            templateVariables: {
+              appName: this.configService.getOrThrow<string>('app.name'),
+              customerName: order.customer.name,
+              orderNumber: order.orderNumber,
+              amount: updatedPayment.amount.toString(),
+              retryPaymentUrl: `${this.configService.getOrThrow<string>('app.storefrontUrl')}/checkout`,
+              year: new Date().getFullYear(),
+            },
+            idempotencyKey: `payment-failed:${updatedPayment.id}`,
+          });
+        }
+      }
+    }
+
+    return {
+      ...updatedPayment,
+      amount: updatedPayment.amount.toString(),
+    };
   }
 }

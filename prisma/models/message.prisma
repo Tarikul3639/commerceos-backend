@@ -1,0 +1,131 @@
+/**
+ * ============================================================
+ * MESSAGING
+ * ============================================================
+ * Message delivery records are independent from in-app Notification
+ * records. This model has no relation or shared table with Notification.
+ */
+
+enum MessageChannel {
+  SYSTEM
+  EMAIL
+  WHATSAPP
+  SMS
+  TELEGRAM
+}
+
+enum MessageStatus {
+  PENDING
+  QUEUED
+  PROCESSING
+  ACCEPTED
+  SENT
+  DELIVERED
+  READ
+  RETRYING
+  FAILED
+  CANCELLED
+}
+
+enum MessageType {
+  TRANSACTIONAL
+  AUTHENTICATION
+  NOTIFICATION
+  ALERT
+  MARKETING
+}
+
+enum MessagePriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum RecipientType {
+  USER
+  CUSTOMER
+  ADMIN
+  EXTERNAL
+}
+
+/**
+ * Provider-neutral message record shared by every delivery channel.
+ */
+model Message {
+  id                  String           @id @default(uuid())
+  channel             MessageChannel
+  type                MessageType
+  status              MessageStatus    @default(PENDING)
+  priority            MessagePriority  @default(NORMAL)
+  recipientType       RecipientType
+  recipientId         String?
+  recipientName       String?
+  recipientEmail      String?
+  recipientPhone      String?
+  recipientExternalId String?
+  templateKey         String?
+  templateVariables   Json?
+  subject             String?
+  preview             String?
+  text                String?
+  html                String?
+  provider            String?
+  providerMessageId   String?
+  idempotencyKey      String?          @unique
+  attemptCount        Int              @default(0)
+  maxAttempts         Int              @default(3)
+  scheduledAt         DateTime?
+  nextRetryAt         DateTime?
+  acceptedAt          DateTime?
+  sentAt              DateTime?
+  deliveredAt         DateTime?
+  readAt              DateTime?
+  failedAt            DateTime?
+  lastError           String?
+  context             Json?
+  metadata            Json?
+  entityType          String?
+  entityId            String?
+  triggeredById       String?
+  triggeredBy         User?            @relation(fields: [triggeredById], references: [id], onDelete: SetNull)
+  attempts            MessageAttempt[]
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  @@index([channel, status, createdAt])
+  @@index([recipientType, recipientId])
+  @@index([recipientEmail])
+  @@index([recipientPhone])
+  @@index([provider, providerMessageId])
+  @@index([status, nextRetryAt])
+  @@index([entityType, entityId])
+  @@index([triggeredById])
+  @@map("messages")
+}
+
+/**
+ * Immutable record of each delivery attempt and provider outcome.
+ */
+model MessageAttempt {
+  id                String        @id @default(uuid())
+  messageId         String
+  message           Message       @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  attemptNumber     Int
+  status            MessageStatus
+  provider          String?
+  providerMessageId String?
+  errorCode         String?
+  errorMessage      String?
+  retryable         Boolean       @default(false)
+  startedAt         DateTime      @default(now())
+  finishedAt        DateTime?
+  retryAt           DateTime?
+  response          Json?
+  createdAt         DateTime      @default(now())
+
+  @@unique([messageId, attemptNumber])
+  @@index([messageId, createdAt])
+  @@index([status, retryAt])
+  @@map("message_attempts")
+}

@@ -9,7 +9,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { EmailStatus } from '../../../../infrastructure/database/generated/prisma/client.js';
+import { MessageStatus } from '../../../../infrastructure/database/generated/prisma/client.js';
 
 export class EmailLogQueryDto {
   @ApiPropertyOptional({ example: 'customer@example.com' })
@@ -17,10 +17,10 @@ export class EmailLogQueryDto {
   @IsString()
   search?: string;
 
-  @ApiPropertyOptional({ enum: EmailStatus })
+  @ApiPropertyOptional({ enum: MessageStatus })
   @IsOptional()
-  @IsEnum(EmailStatus)
-  status?: EmailStatus;
+  @IsEnum(MessageStatus)
+  status?: MessageStatus;
 
   @ApiPropertyOptional()
   @IsOptional()

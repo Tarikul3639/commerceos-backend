@@ -20,7 +20,8 @@ import { TokenService } from '../../auth/user/services/token.service.js';
 import { CreateUserDto } from '../dto/requests/create-user.dto.js';
 import { UserResponseDto } from '../dto/responses/user-response.dto.js';
 
-import { EmailService } from '../../../infrastructure/messaging/email/email.service.js';
+import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
+import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 import { hashPassword } from '../../../common/utils/password.util.js';
 
 @Injectable()
@@ -28,7 +29,7 @@ export class CreateUserService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
-    private readonly mailService: EmailService,
+    private readonly messagingEvents: MessagingEventPublisher,
     private readonly tokenService: TokenService,
 
     private readonly createActivityLogService: CreateActivityLogService,
@@ -121,13 +122,28 @@ export class CreateUserService {
     const frontendUrl =
       this.configService.getOrThrow<string>('app.frontendUrl');
 
-    await this.mailService.sendWelcomeEmail(user.email, {
-      appName: this.configService.getOrThrow<string>('app.name'),
-      name: user.name,
-      loginUrl: `${frontendUrl}/login`,
-      passwordSetupUrl: `${frontendUrl}/reset-password?token=${setupToken}`,
-      expireIn,
-      year: new Date().getFullYear(),
+    this.messagingEvents.userRegistered({
+      recipient: {
+        type: RecipientType.USER,
+        id: user.id,
+        name: user.name,
+        email: user.email,
+      },
+      templateVariables: {
+        appName: this.configService.getOrThrow<string>('app.name'),
+        name: user.name,
+        loginUrl: `${frontendUrl}/login`,
+        passwordSetupUrl: `${frontendUrl}/reset-password?token=${setupToken}`,
+        expireIn,
+        year: new Date().getFullYear(),
+      },
+      context: {
+        eventName: 'user.registered',
+        entityType: 'User',
+        entityId: user.id,
+        triggeredById: requesterId,
+      },
+      idempotencyKey: `user-registered:${user.id}`,
     });
 
     await this.createActivityLogService.execute({

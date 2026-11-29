@@ -161,8 +161,8 @@ model User {
   // Notifications
   notifications Notification[]
 
-  // Email Logs
-  triggeredEmails EmailLog[]
+  // Messages initiated by this user
+  triggeredMessages Message[]
 
   // Timestamps
   createdAt DateTime @default(now())

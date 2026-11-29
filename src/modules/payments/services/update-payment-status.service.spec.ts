@@ -49,6 +49,7 @@ describe('UpdatePaymentStatusService', () => {
       },
     };
     const prisma = {
+      order: { findUnique: vi.fn().mockResolvedValue(null) },
       $transaction: vi.fn((callback: (transaction: never) => unknown) =>
         callback(tx as never),
       ),
@@ -58,6 +59,10 @@ describe('UpdatePaymentStatusService', () => {
       service: new UpdatePaymentStatusService(
         prisma as unknown as PrismaService,
         { execute: vi.fn() } as never,
+        {
+          getOrThrow: vi.fn().mockReturnValue('https://store.example.com'),
+        } as never,
+        { paymentSuccessful: vi.fn(), paymentFailed: vi.fn() } as never,
       ),
       tx,
     };

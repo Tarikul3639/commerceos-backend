@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 import { Prisma } from '../../../infrastructure/database/generated/prisma/client.js';
 import { StockReservationStatus } from '../../../infrastructure/database/generated/prisma/enums.js';
@@ -11,6 +12,8 @@ import {
   ActivityType,
 } from '../../../infrastructure/database/generated/prisma/client.js';
 import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
+import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
+import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { getEffectiveProductPrice } from '../../catalog/products/utils/effective-product-price.util.js';
 import { CreateOrderDto } from '../dto/requests/create-order.dto.js';
@@ -58,6 +61,8 @@ export class CreateOrderService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly createActivityLog: CreateActivityLogService,
+    private readonly configService: ConfigService,
+    private readonly messagingEvents: MessagingEventPublisher,
   ) {}
 
   async execute(
@@ -92,6 +97,34 @@ export class CreateOrderService {
         paymentStatus: order.paymentStatus,
         total: order.total.toString(),
       },
+    });
+
+    this.messagingEvents.orderCreated({
+      recipient: {
+        type: RecipientType.CUSTOMER,
+        id: order.customer.id,
+        name: order.customer.name,
+        email: order.customer.email,
+        phone: order.customer.phone ?? undefined,
+      },
+      templateVariables: {
+        appName: this.configService.getOrThrow<string>('app.name'),
+        customerName: order.customer.name,
+        orderNumber: order.orderNumber,
+        orderDate: order.createdAt.toLocaleDateString('en-US'),
+        paymentMethod: order.payments[0]?.method ?? 'N/A',
+        paymentStatus: order.paymentStatus,
+        total: order.total.toString(),
+        orderUrl: `${this.configService.getOrThrow<string>('app.storefrontUrl')}/account/orders/${order.id}`,
+        year: new Date().getFullYear(),
+      },
+      context: {
+        eventName: 'order.created',
+        entityType: 'Order',
+        entityId: order.id,
+        triggeredById: userId ?? undefined,
+      },
+      idempotencyKey: `order-created:${order.id}`,
     });
 
     return mapOrderResponse(order);

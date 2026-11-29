@@ -1,5 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '../../../infrastructure/database/generated/prisma/client.js';
+import {
+  Prisma,
+  MessageChannel,
+} from '../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { EmailLogQueryDto } from '../dto/requests/email-log-query.dto.js';
 import { EmailLogResponseDto } from '../dto/responses/email-log-response.dto.js';
@@ -8,11 +11,11 @@ import { EmailLogResponseDto } from '../dto/responses/email-log-response.dto.js'
 export class EmailLogService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private toResponse(log: {
+  private toResponse(message: {
     id: string;
-    to: string;
-    subject: string;
-    body: string;
+    recipientEmail: string | null;
+    subject: string | null;
+    preview: string | null;
     status: EmailLogResponseDto['status'];
     attemptCount: number;
     sentAt: Date | null;
@@ -23,18 +26,18 @@ export class EmailLogService {
     updatedAt: Date;
   }): EmailLogResponseDto {
     return {
-      id: log.id,
-      to: log.to,
-      subject: log.subject,
-      preview: log.body,
-      status: log.status,
-      attemptCount: log.attemptCount,
-      sentAt: log.sentAt,
-      entityType: log.entityType,
-      entityId: log.entityId,
-      triggeredById: log.triggeredById,
-      createdAt: log.createdAt,
-      updatedAt: log.updatedAt,
+      id: message.id,
+      to: message.recipientEmail ?? '',
+      subject: message.subject ?? '',
+      preview: message.preview ?? '',
+      status: message.status,
+      attemptCount: message.attemptCount,
+      sentAt: message.sentAt,
+      entityType: message.entityType,
+      entityId: message.entityId,
+      triggeredById: message.triggeredById,
+      createdAt: message.createdAt,
+      updatedAt: message.updatedAt,
     };
   }
 
@@ -42,7 +45,8 @@ export class EmailLogService {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const search = query.search?.trim();
-    const where: Prisma.EmailLogWhereInput = {
+    const where: Prisma.MessageWhereInput = {
+      channel: MessageChannel.EMAIL,
       ...(query.status && { status: query.status }),
       ...((query.fromDate || query.toDate) && {
         createdAt: {
@@ -52,7 +56,7 @@ export class EmailLogService {
       }),
       ...(search && {
         OR: [
-          { to: { contains: search, mode: 'insensitive' } },
+          { recipientEmail: { contains: search, mode: 'insensitive' } },
           { subject: { contains: search, mode: 'insensitive' } },
           { entityType: { contains: search, mode: 'insensitive' } },
           { entityId: { contains: search, mode: 'insensitive' } },
@@ -60,19 +64,19 @@ export class EmailLogService {
       }),
     };
 
-    const [logs, total] = await this.prisma.$transaction([
-      this.prisma.emailLog.findMany({
+    const [messages, total] = await this.prisma.$transaction([
+      this.prisma.message.findMany({
         where,
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { createdAt: 'desc' },
       }),
-      this.prisma.emailLog.count({ where }),
+      this.prisma.message.count({ where }),
     ]);
     const totalPages = Math.ceil(total / limit);
 
     return {
-      data: logs.map((log) => this.toResponse(log)),
+      data: messages.map((message) => this.toResponse(message)),
       meta: {
         page,
         limit,
@@ -85,8 +89,10 @@ export class EmailLogService {
   }
 
   async findById(id: string): Promise<EmailLogResponseDto> {
-    const log = await this.prisma.emailLog.findUnique({ where: { id } });
-    if (!log) throw new NotFoundException('Email log not found');
-    return this.toResponse(log);
+    const message = await this.prisma.message.findFirst({
+      where: { id, channel: MessageChannel.EMAIL },
+    });
+    if (!message) throw new NotFoundException('Email log not found');
+    return this.toResponse(message);
   }
 }

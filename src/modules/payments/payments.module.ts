@@ -3,6 +3,7 @@ import { StripeGatewayModule } from '../../infrastructure/payment-gateways/strip
 import { StripePaymentGatewayAdapter } from '../../infrastructure/payment-gateways/stripe/stripe-payment-gateway.adapter.js';
 import { StripeBalanceAdapter } from '../../infrastructure/payment-gateways/stripe/stripe-balance.adapter.js';
 import { OrderModule } from '../orders/order.module.js';
+import { MessagingModule } from '../messaging/messaging.module.js';
 import { PaymentController } from './controllers/payment.controller.js';
 import { RefundController } from './controllers/refund.controller.js';
 import { GatewayBalanceController } from './controllers/gateway-balance.controller.js';
@@ -20,7 +21,7 @@ import { GetPaymentsSummaryService } from './services/get-payments-summary.servi
 import { UpdateRefundStatusService } from './services/update-refund-status.service.js';
 
 @Module({
-  imports: [StripeGatewayModule, OrderModule],
+  imports: [StripeGatewayModule, OrderModule, MessagingModule],
   controllers: [PaymentController, RefundController, GatewayBalanceController],
   providers: [
     {

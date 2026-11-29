@@ -1,0 +1,81 @@
+import { Module } from '@nestjs/common';
+import { MessagingController } from './controllers/messaging.controller.js';
+import { MessagingWebhookController } from './controllers/messaging-webhook.controller.js';
+import {
+  MESSAGE_WEBHOOK_PROVIDERS,
+  MESSAGING_STRATEGIES,
+} from './core/constants/messaging.tokens.js';
+import { DatabaseModule } from '../../infrastructure/database/database.module.js';
+import { MessagingInfrastructureModule } from '../../infrastructure/messaging/messaging-infrastructure.module.js';
+import { MessagingWorker } from '../../infrastructure/messaging/queue/messaging.worker.js';
+import { EmailStrategy } from './strategies/email/email.strategy.js';
+import { SystemNotificationStrategy } from './strategies/system/system-notification.strategy.js';
+import { WhatsAppStrategy } from './strategies/whatsapp/whatsapp.strategy.js';
+import { MessagingStrategyFactory } from './strategies/messaging-strategy.factory.js';
+import { CreateMessageService } from './services/create-message.service.js';
+import { DispatchMessageService } from './services/dispatch-message.service.js';
+import { MessagePreferenceService } from './services/message-preference.service.js';
+import { MessageStatusService } from './services/message-status.service.js';
+import { ResolveRecipientService } from './services/resolve-recipient.service.js';
+import { ResolveTemplateService } from './services/resolve-template.service.js';
+import { RetryMessageService } from './services/retry-message.service.js';
+import { TemplateResolver } from './templates/registry/template-resolver.js';
+import { MessagingEventPublisher } from './events/messaging-event.publisher.js';
+import { MessagingEventListener } from './events/messaging-event.listener.js';
+import { UserRegisteredHandler } from './events/handlers/user-registered.handler.js';
+import { PasswordResetHandler } from './events/handlers/password-reset.handler.js';
+import { OrderCreatedHandler } from './events/handlers/order-created.handler.js';
+import { OrderUpdatedHandler } from './events/handlers/order-updated.handler.js';
+import { OrderCancelledHandler } from './events/handlers/order-cancelled.handler.js';
+import { PaymentSuccessfulHandler } from './events/handlers/payment-successful.handler.js';
+import { PaymentFailedHandler } from './events/handlers/payment-failed.handler.js';
+import { LowStockHandler } from './events/handlers/low-stock.handler.js';
+
+@Module({
+  imports: [DatabaseModule, MessagingInfrastructureModule],
+  controllers: [MessagingController, MessagingWebhookController],
+  providers: [
+    TemplateResolver,
+    ResolveRecipientService,
+    ResolveTemplateService,
+    MessagePreferenceService,
+    MessageStatusService,
+    DispatchMessageService,
+    RetryMessageService,
+    CreateMessageService,
+    EmailStrategy,
+    SystemNotificationStrategy,
+    WhatsAppStrategy,
+    MessagingWorker,
+    MessagingEventPublisher,
+    MessagingEventListener,
+    UserRegisteredHandler,
+    PasswordResetHandler,
+    OrderCreatedHandler,
+    OrderUpdatedHandler,
+    OrderCancelledHandler,
+    PaymentSuccessfulHandler,
+    PaymentFailedHandler,
+    LowStockHandler,
+    {
+      provide: MESSAGING_STRATEGIES,
+      useFactory: (
+        emailStrategy: EmailStrategy,
+        systemNotificationStrategy: SystemNotificationStrategy,
+        whatsAppStrategy: WhatsAppStrategy,
+      ) => [emailStrategy, systemNotificationStrategy, whatsAppStrategy],
+      inject: [EmailStrategy, SystemNotificationStrategy, WhatsAppStrategy],
+    },
+    MessagingStrategyFactory,
+    // Meta webhook registration remains disabled until signature verification is implemented.
+    { provide: MESSAGE_WEBHOOK_PROVIDERS, useValue: [] },
+  ],
+  exports: [
+    CreateMessageService,
+    DispatchMessageService,
+    MessageStatusService,
+    RetryMessageService,
+    MessagingEventPublisher,
+  ],
+})
+export class MessagingModule {}
