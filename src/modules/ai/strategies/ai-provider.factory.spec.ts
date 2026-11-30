@@ -20,55 +20,67 @@ function createProvider(id: AIProviderId): AIProvider {
 describe('AIProviderRegistry', () => {
   it('resolves a registered provider by ID', () => {
     const openai = createProvider('openai');
-    const registry = new AIProviderRegistry([openai]);
-
-    expect(registry.get('openai')).toBe(openai);
+    expect(new AIProviderRegistry([openai]).get('openai')).toBe(openai);
   });
-
-  it('returns the registered providers', () => {
+  it('returns registered providers', () => {
     const openai = createProvider('openai');
     const google = createProvider('google');
-    const registry = new AIProviderRegistry([openai, google]);
-
-    expect(registry.getAll()).toEqual([openai, google]);
+    expect(new AIProviderRegistry([openai, google]).getAll()).toEqual([
+      openai,
+      google,
+    ]);
   });
-
-  it('rejects a provider that has no registered adapter', () => {
-    const registry = new AIProviderRegistry([]);
-
-    expect(() => registry.get('anthropic')).toThrow(BadRequestException);
-  });
-
-  it('fails fast when a provider is registered more than once', () => {
-    const first = createProvider('openai');
-    const second = createProvider('openai');
-
-    expect(() => new AIProviderRegistry([first, second])).toThrow(
-      'Multiple AI providers registered for openai.',
+  it('rejects an unregistered adapter', () => {
+    expect(() => new AIProviderRegistry([]).get('anthropic')).toThrow(
+      BadRequestException,
     );
+  });
+  it('fails fast on duplicate adapters', () => {
+    expect(
+      () =>
+        new AIProviderRegistry([
+          createProvider('openai'),
+          createProvider('openai'),
+        ]),
+    ).toThrow('Multiple AI providers registered for openai.');
   });
 });
 
 describe('AIProviderFactory', () => {
-  it('resolves the configured provider and creates its configured model', () => {
+  it('resolves a registered Meta adapter', async () => {
     const model = { specificationVersion: 'v3' } as LanguageModel;
     const getModel = vi.fn(() => model);
-    const openai: AIProvider = {
-      id: 'openai',
-      name: 'OpenAI',
-      getModel,
-    };
-    const getActiveModelConfiguration = vi.fn(() => ({
-      providerId: 'openai' as const,
-      modelId: 'gpt-4.1',
-    }));
-    const configurationService = {
-      getActiveModelConfiguration,
-    } as unknown as AIConfigurationService;
-    const registry = new AIProviderRegistry([openai]);
-    const factory = new AIProviderFactory(configurationService, registry);
+    const meta: AIProvider = { id: 'meta', name: 'Meta (Muse)', getModel };
+    const factory = new AIProviderFactory(
+      {
+        getActiveModelConfiguration: vi.fn().mockResolvedValue({
+          providerId: 'meta',
+          modelId: 'muse-spark-1.3',
+        }),
+      } as unknown as AIConfigurationService,
+      new AIProviderRegistry([meta]),
+    );
 
-    expect(factory.resolveActiveModel()).toEqual({
+    await expect(factory.resolveActiveModel()).resolves.toEqual({
+      providerId: 'meta',
+      modelId: 'muse-spark-1.3',
+      model,
+    });
+    expect(getModel).toHaveBeenCalledWith('muse-spark-1.3');
+  });
+
+  it('resolves the persisted provider/model and constructs its model', async () => {
+    const model = { specificationVersion: 'v3' } as LanguageModel;
+    const getModel = vi.fn(() => model);
+    const openai: AIProvider = { id: 'openai', name: 'OpenAI', getModel };
+    const getActiveModelConfiguration = vi
+      .fn()
+      .mockResolvedValue({ providerId: 'openai', modelId: 'gpt-4.1' });
+    const factory = new AIProviderFactory(
+      { getActiveModelConfiguration } as unknown as AIConfigurationService,
+      new AIProviderRegistry([openai]),
+    );
+    await expect(factory.resolveActiveModel()).resolves.toEqual({
       providerId: 'openai',
       modelId: 'gpt-4.1',
       model,
@@ -77,18 +89,18 @@ describe('AIProviderFactory', () => {
     expect(getModel).toHaveBeenCalledWith('gpt-4.1');
   });
 
-  it('does not silently fall back when the configured provider is not registered', () => {
-    const configurationService = {
-      getActiveModelConfiguration: vi.fn(() => ({
-        providerId: 'google' as const,
-        modelId: 'gemini-2.5-flash',
-      })),
-    } as unknown as AIConfigurationService;
+  it('does not silently fall back when the selected provider has no adapter', async () => {
     const factory = new AIProviderFactory(
-      configurationService,
+      {
+        getActiveModelConfiguration: vi.fn().mockResolvedValue({
+          providerId: 'google',
+          modelId: 'gemini-2.5-flash',
+        }),
+      } as unknown as AIConfigurationService,
       new AIProviderRegistry([createProvider('openai')]),
     );
-
-    expect(() => factory.resolveActiveModel()).toThrow(BadRequestException);
+    await expect(factory.resolveActiveModel()).rejects.toThrow(
+      BadRequestException,
+    );
   });
 });

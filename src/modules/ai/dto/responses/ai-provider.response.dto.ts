@@ -3,7 +3,7 @@ import type { AIProviderId } from '../../contracts/ai-provider.interface.js';
 
 /** Safe provider metadata; never includes credentials or secret values. */
 export class AIProviderResponseDto {
-  @ApiProperty({ enum: ['openai', 'google', 'anthropic'] })
+  @ApiProperty({ enum: ['openai', 'google', 'anthropic', 'meta'] })
   id!: AIProviderId;
 
   @ApiProperty()

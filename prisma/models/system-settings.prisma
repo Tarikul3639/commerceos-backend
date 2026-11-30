@@ -50,6 +50,21 @@ model SecuritySettings {
   @@map("security_settings")
 }
 
+model AISettings {
+  id String @id @default("default")
+
+  activeProvider String @default("openai")
+  openaiModel    String @default("gpt-4.1-mini")
+  googleModel    String @default("gemini-2.5-flash")
+  anthropicModel String @default("claude-sonnet-4-20250514")
+  metaModel      String @default("muse-spark-1.3")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("ai_settings")
+}
+
 model Settings {
   id String @id @default(uuid())
 

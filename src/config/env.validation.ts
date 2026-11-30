@@ -73,6 +73,8 @@ const envValidationSchema = Joi.object({
   META_WHATSAPP_APP_SECRET: Joi.string().allow('').optional(),
   META_WHATSAPP_VERIFY_TOKEN: Joi.string().allow('').optional(),
   META_WHATSAPP_TEMPLATE_MAP: Joi.string().allow('').optional(),
+  MODEL_API_KEY: Joi.string().allow('').optional(),
+  AI_META_MODEL: Joi.string().allow('').optional(),
   REDIS_HOST: Joi.string().default('127.0.0.1'),
   REDIS_PORT: Joi.number().port().default(6379),
   REDIS_PASSWORD: Joi.string().allow('').optional(),

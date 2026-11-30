@@ -13,7 +13,7 @@ export interface ResolvedAIModel {
   model: LanguageModel;
 }
 
-/** Resolves the configured provider and model without depending on SDK adapters. */
+/** Resolves the active provider/model from persisted settings for every request. */
 @Injectable()
 export class AIProviderFactory {
   constructor(
@@ -21,13 +21,12 @@ export class AIProviderFactory {
     private readonly providerRegistry: AIProviderRegistry,
   ) {}
 
-  resolveActiveModel(): ResolvedAIModel {
+  async resolveActiveModel(): Promise<ResolvedAIModel> {
     const configuration =
-      this.configurationService.getActiveModelConfiguration();
+      await this.configurationService.getActiveModelConfiguration();
     const provider: AIProvider = this.providerRegistry.get(
       configuration.providerId,
     );
-
     return {
       providerId: configuration.providerId,
       modelId: configuration.modelId,

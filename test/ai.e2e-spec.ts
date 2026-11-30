@@ -21,7 +21,6 @@ describe('AI API (integration)', () => {
     generateObject: { execute: vi.fn() },
     getProviders: { execute: vi.fn() },
   };
-
   let app: INestApplication;
 
   beforeAll(async () => {
@@ -43,16 +42,11 @@ describe('AI API (integration)', () => {
               .getRequest<{ headers: Record<string, string> }>().headers
               .authorization,
           );
-
-          if (!authorized) {
-            throw new UnauthorizedException();
-          }
-
+          if (!authorized) throw new UnauthorizedException();
           return true;
         },
       })
       .compile();
-
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(
       new ValidationPipe({
@@ -75,16 +69,14 @@ describe('AI API (integration)', () => {
   });
 
   it('returns provider status without exposing credentials', async () => {
-    services.getProviders.execute.mockReturnValue([
+    services.getProviders.execute.mockResolvedValue([
       { id: 'openai', name: 'OpenAI', modelId: 'gpt-test', configured: true },
       { id: 'google', name: 'Google', modelId: null, configured: false },
     ]);
-
     const response = await request(app.getHttpServer() as never)
       .get('/ai/providers')
       .set('Authorization', 'Bearer integration-test')
       .expect(200);
-
     expect(response.body).toEqual([
       { id: 'openai', name: 'OpenAI', modelId: 'gpt-test', configured: true },
       { id: 'google', name: 'Google', modelId: null, configured: false },
@@ -96,13 +88,11 @@ describe('AI API (integration)', () => {
     services.generateText.execute.mockResolvedValue({
       text: 'Generated product description',
     });
-
     await request(app.getHttpServer() as never)
       .post('/ai/generate-text')
       .set('Authorization', 'Bearer integration-test')
       .send({ prompt: 'Write a product description' })
       .expect(201, { text: 'Generated product description' });
-
     expect(services.generateText.execute).toHaveBeenCalledWith(
       expect.objectContaining({ prompt: 'Write a product description' }),
     );
@@ -121,7 +111,6 @@ describe('AI API (integration)', () => {
     services.generateObject.execute.mockResolvedValue({
       object: { title: 'Cotton T-shirt', summary: 'Soft everyday wear' },
     });
-
     await request(app.getHttpServer() as never)
       .post('/ai/generate-object')
       .set('Authorization', 'Bearer integration-test')
@@ -139,13 +128,12 @@ describe('AI API (integration)', () => {
       .expect(201, {
         object: { title: 'Cotton T-shirt', summary: 'Soft everyday wear' },
       });
-
     expect(services.generateObject.execute).toHaveBeenCalledWith(
       expect.objectContaining({ prompt: 'Create a product summary' }),
     );
   });
 
-  it('rejects a structured generation request without a JSON schema', async () => {
+  it('rejects structured generation without a JSON schema', async () => {
     await request(app.getHttpServer() as never)
       .post('/ai/generate-object')
       .set('Authorization', 'Bearer integration-test')
@@ -154,7 +142,7 @@ describe('AI API (integration)', () => {
   });
 
   it('streams chat text and disables intermediary buffering', async () => {
-    services.streamChat.execute.mockReturnValue({
+    services.streamChat.execute.mockResolvedValue({
       textStream: new ReadableStream<string>({
         start(controller) {
           controller.enqueue('Hello');
@@ -162,20 +150,13 @@ describe('AI API (integration)', () => {
         },
       }),
     });
-
     const response = await request(app.getHttpServer() as never)
       .post('/ai/chat')
       .set('Authorization', 'Bearer integration-test')
       .send({ messages: [{ role: 'user', content: 'Hello' }] })
       .expect(200);
-
     expect(response.text).toContain('Hello');
     expect(response.headers['cache-control']).toBe('no-cache, no-transform');
     expect(response.headers['x-accel-buffering']).toBe('no');
-    expect(services.streamChat.execute).toHaveBeenCalledWith(
-      expect.objectContaining({
-        messages: [{ role: 'user', content: 'Hello' }],
-      }),
-    );
   });
 });

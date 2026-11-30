@@ -32,22 +32,16 @@ export class AIController {
   @Post('chat')
   @ApiOperation({
     summary: 'Stream an AI chat completion',
-    description:
-      'Streams generated text as a plain-text response. Requires an authenticated staff session.',
+    description: 'Requires an authenticated staff session.',
   })
   async streamChat(
     @Body() dto: ChatRequestDto,
     @Res() response: Response,
   ): Promise<void> {
-    const result = this.streamChatService.execute(dto);
-
+    const result = await this.streamChatService.execute(dto);
     response.setHeader('Cache-Control', 'no-cache, no-transform');
     response.setHeader('X-Accel-Buffering', 'no');
-
-    await pipeTextStreamToResponse({
-      response,
-      stream: result.textStream,
-    });
+    await pipeTextStreamToResponse({ response, stream: result.textStream });
   }
 
   @Post('generate-text')
@@ -73,7 +67,7 @@ export class AIController {
     summary: 'List available AI providers and their configuration status',
   })
   @ApiOkResponse({ type: AIProviderResponseDto, isArray: true })
-  getProviders(): AIProviderResponseDto[] {
+  getProviders(): Promise<AIProviderResponseDto[]> {
     return this.getAIProvidersService.execute();
   }
 }
