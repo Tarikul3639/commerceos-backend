@@ -1,22 +1,19 @@
 import { Injectable } from '@nestjs/common';
-import { MessageChannel } from '../../core/enums/message-channel.enum.js';
 import { MessageType } from '../../core/enums/message-type.enum.js';
-import { CreateMessageService } from '../../services/create-message.service.js';
+import { DispatchConfiguredNotificationService } from '../dispatch-configured-notification.service.js';
 import type { MessagingNotificationEvent } from '../messaging-event.publisher.js';
 
 @Injectable()
 export class PasswordResetHandler {
-  constructor(private readonly createMessage: CreateMessageService) {}
+  constructor(
+    private readonly dispatch: DispatchConfiguredNotificationService,
+  ) {}
 
-  async execute(event: MessagingNotificationEvent): Promise<void> {
-    await this.createMessage.execute({
-      channel: MessageChannel.EMAIL,
-      type: MessageType.AUTHENTICATION,
-      recipient: event.recipient,
-      templateKey: 'email.auth.reset-password',
-      templateVariables: event.templateVariables,
-      context: event.context,
-      idempotencyKey: event.idempotencyKey,
-    });
+  execute(event: MessagingNotificationEvent): Promise<void> {
+    return this.dispatch.execute(
+      'auth.password-reset',
+      event,
+      MessageType.AUTHENTICATION,
+    );
   }
 }

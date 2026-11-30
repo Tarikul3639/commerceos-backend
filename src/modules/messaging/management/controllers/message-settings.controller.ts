@@ -1,10 +1,12 @@
-import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Permissions } from '../../../../common/decorators/permissions.decorator.js';
 import { PermissionsGuard } from '../../../../common/guards/permissions.guard.js';
 import { UserJwtAuthGuard } from '../../../../common/guards/user-jwt-auth.guard.js';
 import { Permission } from '../../../../infrastructure/database/generated/prisma/client.js';
 import { UpdateMessageSettingsDto } from '../dto/update-message-settings.dto.js';
+import { UpdateNotificationEventSettingsDto } from '../dto/update-notification-event-settings.dto.js';
+import { NotificationEventSettingsService } from '../services/notification-event-settings.service.js';
 import { UpdateMessageSettingsService } from '../services/update-message-settings.service.js';
 
 @ApiTags('Messaging Settings')
@@ -12,7 +14,10 @@ import { UpdateMessageSettingsService } from '../services/update-message-setting
 @UseGuards(UserJwtAuthGuard, PermissionsGuard)
 @Controller('messaging/settings')
 export class MessageSettingsController {
-  constructor(private readonly settings: UpdateMessageSettingsService) {}
+  constructor(
+    private readonly settings: UpdateMessageSettingsService,
+    private readonly eventSettings: NotificationEventSettingsService,
+  ) {}
 
   @Get()
   @Permissions(Permission.SETTING_READ)
@@ -26,5 +31,24 @@ export class MessageSettingsController {
   @ApiOperation({ summary: 'Update messaging channel enablement settings' })
   updateSettings(@Body() body: UpdateMessageSettingsDto) {
     return this.settings.update(body);
+  }
+
+  @Get('events')
+  @Permissions(Permission.SETTING_READ)
+  @ApiOperation({ summary: 'Get event-specific customer notification routes' })
+  getEventSettings() {
+    return this.eventSettings.get();
+  }
+
+  @Patch('events/:eventKey')
+  @Permissions(Permission.SETTING_UPDATE)
+  @ApiOperation({
+    summary: 'Update selected channels for a notification event',
+  })
+  updateEventSettings(
+    @Param('eventKey') eventKey: string,
+    @Body() body: UpdateNotificationEventSettingsDto,
+  ) {
+    return this.eventSettings.update(eventKey, body.channels);
   }
 }

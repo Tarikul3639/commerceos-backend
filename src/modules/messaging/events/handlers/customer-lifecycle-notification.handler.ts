@@ -1,22 +1,27 @@
 import { Injectable } from '@nestjs/common';
-import { MessageChannel } from '../../core/enums/message-channel.enum.js';
-import { MessageType } from '../../core/enums/message-type.enum.js';
-import { CreateMessageService } from '../../services/create-message.service.js';
+import { DispatchConfiguredNotificationService } from '../dispatch-configured-notification.service.js';
 import type { CustomerLifecycleNotificationEvent } from '../messaging-event.publisher.js';
+import type { NotificationEventKey } from '../notification-event.config.js';
+
+const EVENT_BY_TEMPLATE: Record<string, NotificationEventKey> = {
+  'email.returns.return-requested': 'return.requested',
+  'email.returns.return-approved': 'return.approved',
+  'email.returns.return-rejected': 'return.rejected',
+  'email.returns.return-completed': 'return.completed',
+  'email.payments.refund-initiated': 'refund.initiated',
+  'email.payments.refund-successful': 'refund.succeeded',
+  'email.payments.refund-failed': 'refund.failed',
+};
 
 @Injectable()
 export class CustomerLifecycleNotificationHandler {
-  constructor(private readonly createMessage: CreateMessageService) {}
+  constructor(
+    private readonly dispatch: DispatchConfiguredNotificationService,
+  ) {}
 
-  async execute(event: CustomerLifecycleNotificationEvent): Promise<void> {
-    await this.createMessage.execute({
-      channel: MessageChannel.EMAIL,
-      type: MessageType.TRANSACTIONAL,
-      recipient: event.recipient,
-      templateKey: event.templateKey,
-      templateVariables: event.templateVariables,
-      context: event.context,
-      idempotencyKey: event.idempotencyKey,
-    });
+  execute(event: CustomerLifecycleNotificationEvent): Promise<void> {
+    const eventKey = EVENT_BY_TEMPLATE[event.templateKey];
+    if (!eventKey) return Promise.resolve();
+    return this.dispatch.execute(eventKey, event);
   }
 }

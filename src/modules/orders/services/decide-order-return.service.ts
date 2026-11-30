@@ -224,7 +224,7 @@ export class DecideOrderReturnService {
       },
     });
     const customer = orderReturn?.order.customer;
-    if (!orderReturn || !customer?.email) return;
+    if (!orderReturn || !customer) return;
 
     const common = {
       recipient: {

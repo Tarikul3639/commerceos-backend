@@ -35,7 +35,7 @@ export class MessagePreferenceService {
 
     if (
       payload.templateKey &&
-      !(await this.isTemplateEnabled(payload.templateKey))
+      !this.isTemplateEnabled(payload.templateKey)
     ) {
       return false;
     }
@@ -75,20 +75,12 @@ export class MessagePreferenceService {
   }
 
   /**
-   * Verifies that a template is registered as ACTIVE and not disabled in template settings.
-   *
-   * @param templateKey - Registry key identifying the message template.
+   * Verifies that a template is registered and code-marked ACTIVE.
+   * Template availability is managed by the registry, not an Admin toggle.
    */
-  async isTemplateEnabled(templateKey: string): Promise<boolean> {
+  isTemplateEnabled(templateKey: string): boolean {
     const registered = getRegisteredTemplate(templateKey);
-    if (!registered || registered.status !== TemplateStatus.ACTIVE)
-      return false;
-
-    const setting = await this.prisma.messagingTemplateSetting.findUnique({
-      where: { key: templateKey },
-      select: { enabled: true },
-    });
-    return setting?.enabled ?? true;
+    return Boolean(registered && registered.status === TemplateStatus.ACTIVE);
   }
 
   // Infers the domain notification category from context entityType or metadata category

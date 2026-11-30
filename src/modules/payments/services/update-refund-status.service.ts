@@ -152,7 +152,7 @@ export class UpdateRefundStatusService {
       },
     });
     const customer = refund?.order.customer;
-    if (!refund || !customer?.email) return;
+    if (!refund || !customer) return;
 
     const status = refund.status === PaymentStatus.PAID ? 'succeeded' : 'failed';
     const event = {

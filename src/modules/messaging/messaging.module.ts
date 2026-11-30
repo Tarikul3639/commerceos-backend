@@ -22,6 +22,7 @@ import { RetryMessageService } from './services/retry-message.service.js';
 import { TemplateResolver } from './templates/registry/template-resolver.js';
 import { MessagingEventPublisher } from './events/messaging-event.publisher.js';
 import { MessagingEventListener } from './events/messaging-event.listener.js';
+import { DispatchConfiguredNotificationService } from './events/dispatch-configured-notification.service.js';
 import { UserRegisteredHandler } from './events/handlers/user-registered.handler.js';
 import { PasswordResetHandler } from './events/handlers/password-reset.handler.js';
 import { OrderCreatedHandler } from './events/handlers/order-created.handler.js';
@@ -31,16 +32,14 @@ import { PaymentSuccessfulHandler } from './events/handlers/payment-successful.h
 import { PaymentFailedHandler } from './events/handlers/payment-failed.handler.js';
 import { LowStockHandler } from './events/handlers/low-stock.handler.js';
 import { CustomerLifecycleNotificationHandler } from './events/handlers/customer-lifecycle-notification.handler.js';
-import { MessagesController } from './management/controllers/messages.controller.js';
+import { NotificationEventSettingsService } from './management/services/notification-event-settings.service.js';
 import { MessageSettingsController } from './management/controllers/message-settings.controller.js';
-import { MessageTemplatesController } from './management/controllers/message-templates.controller.js';
+import { MessagesController } from './management/controllers/messages.controller.js';
 import { NotificationsController } from './management/controllers/notifications.controller.js';
 import { GetMessagesService } from './management/services/get-messages.service.js';
 import { GetMessageByIdService } from './management/services/get-message-by-id.service.js';
 import { GetMessageSummaryService } from './management/services/get-message-summary.service.js';
-import { GetMessageTemplatesService } from './management/services/get-message-templates.service.js';
 import { UpdateMessageSettingsService } from './management/services/update-message-settings.service.js';
-import { UpdateMessageTemplateService } from './management/services/update-message-template.service.js';
 import { GetNotificationsService } from './management/services/get-notifications.service.js';
 import { GetNotificationByIdService } from './management/services/get-notification-by-id.service.js';
 import { GetNotificationSummaryService } from './management/services/get-notification-summary.service.js';
@@ -56,7 +55,6 @@ import { CreateNotificationService } from './management/services/create-notifica
     MessagingWebhookController,
     MessagesController,
     MessageSettingsController,
-    MessageTemplatesController,
     NotificationsController,
   ],
   providers: [
@@ -74,6 +72,7 @@ import { CreateNotificationService } from './management/services/create-notifica
     MessagingWorker,
     MessagingEventPublisher,
     MessagingEventListener,
+    DispatchConfiguredNotificationService,
     UserRegisteredHandler,
     PasswordResetHandler,
     OrderCreatedHandler,
@@ -86,9 +85,8 @@ import { CreateNotificationService } from './management/services/create-notifica
     GetMessagesService,
     GetMessageByIdService,
     GetMessageSummaryService,
-    GetMessageTemplatesService,
     UpdateMessageSettingsService,
-    UpdateMessageTemplateService,
+    NotificationEventSettingsService,
     GetNotificationsService,
     GetNotificationByIdService,
     GetNotificationSummaryService,

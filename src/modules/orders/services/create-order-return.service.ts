@@ -231,7 +231,7 @@ export class CreateOrderReturnService {
       },
     });
     const customer = notification?.order.customer;
-    if (notification && customer?.email) {
+    if (notification && customer) {
       this.messagingEvents.orderReturnRequested({
         recipient: {
           type: RecipientType.CUSTOMER,

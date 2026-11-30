@@ -58,13 +58,17 @@ model MessagingChannelSetting {
   @@map("messaging_channel_settings")
 }
 
-model MessagingTemplateSetting {
-  key       String   @id
-  enabled   Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+/**
+ * Per-event channel selection controlled by staff with Settings permissions.
+ * PostgreSQL enum arrays enforce valid MessageChannel values at the database level.
+ */
+model MessagingEventSetting {
+  eventKey  String          @id
+  channels  MessageChannel[] @default([EMAIL])
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
 
-  @@map("messaging_template_settings")
+  @@map("messaging_event_settings")
 }
 
 /**
@@ -103,17 +107,17 @@ model Message {
   sentAt              DateTime?
   deliveredAt         DateTime?
   readAt              DateTime?
-  failedAt            DateTime?
-  lastError           String?
-  context             Json?
-  metadata            Json?
-  entityType          String?
-  entityId            String?
-  triggeredById       String?
-  triggeredBy         User?            @relation(fields: [triggeredById], references: [id], onDelete: SetNull)
-  attempts            MessageAttempt[]
-  createdAt           DateTime         @default(now())
-  updatedAt           DateTime         @updatedAt
+  failedAt             DateTime?
+  lastError            String?
+  context              Json?
+  metadata             Json?
+  entityType           String?
+  entityId             String?
+  triggeredById        String?
+  triggeredBy          User?            @relation(fields: [triggeredById], references: [id], onDelete: SetNull)
+  attempts             MessageAttempt[]
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
 
   @@index([channel, status, createdAt])
   @@index([recipientType, recipientId])

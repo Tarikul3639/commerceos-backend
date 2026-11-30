@@ -247,7 +247,7 @@ export class CreateRefundService {
       },
     });
     const customer = refund?.order.customer;
-    if (!refund || !customer?.email) return;
+    if (!refund || !customer) return;
 
     const event = {
       recipient: {
