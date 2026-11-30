@@ -489,7 +489,7 @@ export class CheckoutService {
         quantity: number;
         unitPrice: Prisma.Decimal;
         variantSku: string | null;
-        product: { images: Array<{ imageUrl: string }> };
+        product: { images: Array<{ imageUrl: string | null }> };
       }>;
     };
   }): Promise<CheckoutResponseDto> {
@@ -552,7 +552,7 @@ export class CheckoutService {
         quantity: number;
         unitPrice: Prisma.Decimal;
         variantSku: string | null;
-        product: { images: Array<{ imageUrl: string }> };
+        product: { images: Array<{ imageUrl: string | null }> };
       }>;
     };
   }): Promise<CheckoutResponseDto> {
@@ -585,7 +585,9 @@ export class CheckoutService {
           name: item.variantSku
             ? `${item.productName} · SKU: ${item.variantSku}`
             : item.productName,
-          imageUrl: item.product.images[0]?.imageUrl,
+          imageUrl:
+            item.product.images.find((image) => image.imageUrl)?.imageUrl ??
+            undefined,
           quantity: item.quantity,
           unitPrice: item.unitPrice.toString(),
         })),

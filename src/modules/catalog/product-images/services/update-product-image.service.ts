@@ -10,10 +10,12 @@ import { CreateActivityLogService } from '../../../activity-logs/services/create
 import {
   ActivityModule,
   ActivityType,
+  ProductMediaType,
 } from '../../../../infrastructure/database/generated/prisma/client.js';
 
 import { UpdateProductImageDto } from '../dto/requests/update-product-image.dto.js';
 import { ProductImageResponseDto } from '../dto/responses/product-image-response.dto.js';
+import { assertSupportedProductVideoUrl } from '../utils/product-video-url.util.js';
 
 @Injectable()
 export class UpdateProductImageService {
@@ -23,75 +25,86 @@ export class UpdateProductImageService {
     private readonly createActivityLogService: CreateActivityLogService,
   ) {}
 
-  /**
-   * Update a product image while keeping its URL and Cloudinary ID in sync.
-   */
   async execute(
     imageId: string,
     dto: UpdateProductImageDto,
     userId: string,
   ): Promise<ProductImageResponseDto> {
     const image = await this.prisma.productImage.findFirst({
-      where: {
-        id: imageId,
-        product: {
-          deletedAt: null,
-        },
-      },
+      where: { id: imageId, product: { deletedAt: null } },
     });
 
-    if (!image) {
-      throw new NotFoundException('Product image not found');
-    }
+    if (!image) throw new NotFoundException('Product media not found');
 
-    const { imageUrl, publicId, sortOrder } = dto;
+    const { imageUrl, publicId, videoUrl, videoPublicId, sortOrder } = dto;
 
     if ((imageUrl !== undefined) !== (publicId !== undefined)) {
       throw new BadRequestException(
         'Image URL and Cloudinary public ID must be updated together',
       );
     }
+    if (videoUrl !== undefined) assertSupportedProductVideoUrl(videoUrl);
+    if (videoPublicId !== undefined && videoUrl === undefined) {
+      throw new BadRequestException(
+        'Video URL and Cloudinary public ID must be updated together',
+      );
+    }
+    if (videoPublicId && videoUrl && !videoUrl.includes('res.cloudinary.com')) {
+      throw new BadRequestException(
+        'Only uploaded Cloudinary videos can include a video public ID',
+      );
+    }
 
-    const isReplacingImage =
-      imageUrl !== undefined &&
-      publicId !== undefined &&
-      publicId !== image.publicId;
+    const data = {
+      ...(dto.mediaType !== undefined && { mediaType: dto.mediaType }),
+      ...(imageUrl !== undefined && {
+        mediaType: ProductMediaType.IMAGE,
+        imageUrl,
+        publicId,
+        videoUrl: null,
+        videoPublicId: null,
+      }),
+      ...(videoUrl !== undefined && {
+        mediaType: ProductMediaType.VIDEO,
+        videoUrl,
+        videoPublicId: videoPublicId ?? null,
+        imageUrl: null,
+        publicId: null,
+      }),
+      ...(sortOrder !== undefined && { sortOrder }),
+    };
 
-    const updatedImage = await this.prisma.productImage.update({
-      where: {
-        id: imageId,
-      },
-      data: {
-        ...(imageUrl !== undefined && { imageUrl }),
-        ...(publicId !== undefined && { publicId }),
-        ...(sortOrder !== undefined && { sortOrder }),
-      },
+    const updatedMedia = await this.prisma.productImage.update({
+      where: { id: imageId },
+      data,
     });
 
     await this.createActivityLogService.execute({
       type: ActivityType.UPDATE,
       module: ActivityModule.PRODUCT,
-      action: 'UPDATE_PRODUCT_IMAGE',
-      description: 'A product image was updated',
+      action: 'UPDATE_PRODUCT_MEDIA',
+      description: 'A product media item was updated',
       entityType: 'ProductImage',
       entityId: image.id,
       userId,
-      oldValue: {
-        imageUrl: image.imageUrl,
-        publicId: image.publicId,
-        sortOrder: image.sortOrder,
-      },
-      newValue: {
-        imageUrl: updatedImage.imageUrl,
-        publicId: updatedImage.publicId,
-        sortOrder: updatedImage.sortOrder,
-      },
+      oldValue: image,
+      newValue: updatedMedia,
     });
 
-    if (isReplacingImage) {
-      await this.cloudinaryService.delete(image.publicId);
+    if (
+      image.mediaType !== ProductMediaType.IMAGE &&
+      image.videoPublicId &&
+      videoUrl !== undefined
+    ) {
+      await this.cloudinaryService.delete(image.videoPublicId, 'video');
+    } else if (
+      image.mediaType === ProductMediaType.IMAGE &&
+      image.publicId &&
+      imageUrl !== undefined
+    ) {
+      await this.cloudinaryService.delete(image.publicId, 'image');
     }
 
-    return updatedImage;
+    return updatedMedia;
   }
 }

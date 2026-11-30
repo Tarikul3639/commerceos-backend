@@ -35,20 +35,30 @@ export class DeleteBannerService {
           entityId: bannerId,
           userId,
           oldValue: {
+            mediaType: banner.mediaType,
             imagePublicId: banner.imagePublicId,
             mobileImagePublicId: banner.mobileImagePublicId,
+            videoPublicId: banner.videoPublicId,
           },
         },
         tx,
       );
     });
 
-    const publicIds = new Set([
-      banner.imagePublicId,
-      ...(banner.mobileImagePublicId ? [banner.mobileImagePublicId] : []),
-    ]);
-    await Promise.all(
-      [...publicIds].map((publicId) => this.cloudinaryService.delete(publicId)),
+    const deletions: Promise<void>[] = [];
+    const imageIds = new Set(
+      [banner.imagePublicId, banner.mobileImagePublicId].filter(
+        (id): id is string => Boolean(id),
+      ),
     );
+    deletions.push(
+      ...[...imageIds].map((id) => this.cloudinaryService.delete(id)),
+    );
+    if (banner.videoPublicId) {
+      deletions.push(
+        this.cloudinaryService.delete(banner.videoPublicId, 'video'),
+      );
+    }
+    await Promise.all(deletions);
   }
 }

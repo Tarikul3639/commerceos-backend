@@ -1,6 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
-
 import { ProductImageResponseDto } from '../dto/responses/product-image-response.dto.js';
 
 @Injectable()
@@ -22,13 +21,11 @@ export class GetProductImagesService {
       throw new NotFoundException('Product not found');
     }
 
-    return this.prisma.productImage.findMany({
-      where: {
-        productId: product.id,
-      },
-      orderBy: {
-        sortOrder: 'asc',
-      },
+    const media = await this.prisma.productImage.findMany({
+      where: { productId: product.id },
+      orderBy: { sortOrder: 'asc' },
     });
+
+    return media;
   }
 }

@@ -13,6 +13,7 @@ import { Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 import {
+  BannerMediaType,
   BannerPosition,
   BannerType,
 } from '../../../../infrastructure/database/generated/prisma/client.js';
@@ -24,16 +25,27 @@ export class UpdateBannerDto {
   @MaxLength(255)
   title?: string | null;
 
-  @ApiPropertyOptional({ example: 'https://example.com/banner-desktop.jpg' })
+  @ApiPropertyOptional({ enum: BannerMediaType })
+  @IsOptional()
+  @IsEnum(BannerMediaType)
+  mediaType?: BannerMediaType;
+
+  @ApiPropertyOptional({
+    example: 'https://example.com/banner-desktop.jpg',
+    nullable: true,
+  })
   @IsOptional()
   @IsString()
   @IsUrl()
-  imageUrl?: string;
+  imageUrl?: string | null;
 
-  @ApiPropertyOptional({ example: 'banners/summer-sale-desktop' })
+  @ApiPropertyOptional({
+    example: 'banners/summer-sale-desktop',
+    nullable: true,
+  })
   @IsOptional()
   @IsString()
-  imagePublicId?: string;
+  imagePublicId?: string | null;
 
   @ApiPropertyOptional({
     example: 'https://example.com/banner-mobile.jpg',
@@ -44,13 +56,24 @@ export class UpdateBannerDto {
   @IsUrl()
   mobileImageUrl?: string | null;
 
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  mobileImagePublicId?: string | null;
+
   @ApiPropertyOptional({
-    example: 'banners/summer-sale-mobile',
+    example: 'https://www.youtube.com/watch?v=VIDEO_ID',
     nullable: true,
   })
   @IsOptional()
   @IsString()
-  mobileImagePublicId?: string | null;
+  @IsUrl()
+  videoUrl?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  videoPublicId?: string | null;
 
   @ApiPropertyOptional({ enum: BannerType })
   @IsOptional()

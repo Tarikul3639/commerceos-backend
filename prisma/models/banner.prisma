@@ -12,6 +12,11 @@ enum BannerType {
   CUSTOM
 }
 
+enum BannerMediaType {
+  IMAGE
+  VIDEO
+}
+
 enum BannerPosition {
   HOME_TOP
   HOME_MIDDLE
@@ -39,13 +44,16 @@ model Banner {
   // Internal name used to identify the banner in the admin dashboard.
   title String?
 
-  // Legacy primary image fields retained for compatibility with older storefront clients.
-  imageUrl      String
-  imagePublicId String
-
-  // Legacy mobile fields are deprecated; new banners use one responsive image set.
+  // IMAGE media retains the responsive desktop/mobile image fields.
+  // Nullable so VIDEO banners do not need a placeholder image.
+  imageUrl            String?
+  imagePublicId       String?
   mobileImageUrl      String?
   mobileImagePublicId String?
+
+  mediaType     BannerMediaType @default(IMAGE)
+  videoUrl      String?
+  videoPublicId String?
 
   type     BannerType
   position BannerPosition

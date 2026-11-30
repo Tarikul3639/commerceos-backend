@@ -1,5 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ProductMediaType } from '../../../../../infrastructure/database/generated/prisma/enums.js';
 import {
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -10,27 +12,38 @@ import {
 
 export class UpdateProductImageDto {
   @ApiPropertyOptional({
-    example: 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
-    description: 'Updated product image URL',
+    enum: [ProductMediaType.IMAGE, ProductMediaType.VIDEO],
   })
   @IsOptional()
-  @IsUrl()
+  @IsIn([ProductMediaType.IMAGE, ProductMediaType.VIDEO])
+  mediaType?: ProductMediaType;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
   imageUrl?: string;
 
-  @ApiPropertyOptional({
-    example: 'products/sample-image',
-    description: 'Updated Cloudinary public ID',
-  })
+  @ApiPropertyOptional()
   @IsOptional()
   @IsString()
   @IsNotEmpty()
   publicId?: string;
 
   @ApiPropertyOptional({
-    example: 1,
-    minimum: 0,
-    description: 'Updated image display order',
+    description:
+      'Direct MP4/WebM URL or public YouTube, Facebook, or TikTok video URL',
   })
+  @IsOptional()
+  @IsUrl({ protocols: ['https'], require_protocol: true })
+  videoUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  videoPublicId?: string;
+
+  @ApiPropertyOptional({ minimum: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)

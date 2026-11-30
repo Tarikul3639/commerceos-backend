@@ -1,20 +1,27 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 import {
+  BannerMediaType,
   BannerPosition,
   BannerType,
 } from '../../../../infrastructure/database/generated/prisma/client.js';
 
-/** Public banner fields required by responsive storefront placements. */
+/** Public media and destination fields required by storefront placements. */
 export class StorefrontBannerItemResponseDto {
   @ApiProperty()
   id!: string;
 
-  @ApiProperty({ example: 'https://example.com/banner-desktop.jpg' })
-  imageUrl!: string;
+  @ApiProperty({ enum: BannerMediaType })
+  mediaType!: BannerMediaType;
+
+  @ApiPropertyOptional({ nullable: true })
+  imageUrl!: string | null;
 
   @ApiPropertyOptional({ nullable: true })
   mobileImageUrl!: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  videoUrl!: string | null;
 
   @ApiProperty({ enum: BannerType })
   type!: BannerType;

@@ -6,6 +6,7 @@ import { CreateActivityLogService } from '../../../activity-logs/services/create
 import {
   ActivityModule,
   ActivityType,
+  ProductMediaType,
 } from '../../../../infrastructure/database/generated/prisma/client.js';
 
 import { ProductImageResponseDto } from '../dto/responses/product-image-response.dto.js';
@@ -18,50 +19,41 @@ export class DeleteProductImageService {
     private readonly createActivityLogService: CreateActivityLogService,
   ) {}
 
-  /**
-   * Remove a product image and record the authenticated staff actor.
-   */
   async execute(
     imageId: string,
     userId: string,
   ): Promise<ProductImageResponseDto> {
     const image = await this.prisma.productImage.findFirst({
-      where: {
-        id: imageId,
-        product: {
-          deletedAt: null,
-        },
-      },
+      where: { id: imageId, product: { deletedAt: null } },
     });
 
-    if (!image) {
-      throw new NotFoundException('Product image not found');
-    }
+    if (!image) throw new NotFoundException('Product media not found');
 
     const deletedImage = await this.prisma.productImage.delete({
-      where: {
-        id: imageId,
-      },
+      where: { id: imageId },
     });
 
     await this.createActivityLogService.execute({
       type: ActivityType.DELETE,
       module: ActivityModule.PRODUCT,
-      action: 'DELETE_PRODUCT_IMAGE',
-      description: 'A product image was deleted',
+      action: 'DELETE_PRODUCT_MEDIA',
+      description: 'A product media item was deleted',
       entityType: 'ProductImage',
       entityId: image.id,
       userId,
-      oldValue: {
-        productId: image.productId,
-        imageUrl: image.imageUrl,
-        publicId: image.publicId,
-        sortOrder: image.sortOrder,
-      },
-      newValue: 'Product image deleted',
+      oldValue: image,
+      newValue: 'Product media deleted',
     });
 
-    await this.cloudinaryService.delete(image.publicId);
+    const isVideo = image.mediaType !== ProductMediaType.IMAGE;
+    const publicId = isVideo ? image.videoPublicId : image.publicId;
+
+    if (publicId) {
+      await this.cloudinaryService.delete(
+        publicId,
+        isVideo ? 'video' : 'image',
+      );
+    }
 
     return deletedImage;
   }

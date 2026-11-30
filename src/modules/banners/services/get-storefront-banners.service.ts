@@ -29,8 +29,10 @@ export class GetStorefrontBannersService {
       },
       select: {
         id: true,
+        mediaType: true,
         imageUrl: true,
         mobileImageUrl: true,
+        videoUrl: true,
         type: true,
         position: true,
         link: true,

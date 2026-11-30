@@ -41,6 +41,8 @@ export function mapStoreProductListItem(
     isFeatured: product.isFeatured,
     stock: product.variants.length > 0 ? variantStock : product.stock,
     createdAt: product.createdAt,
-    images: product.images.map((image) => image.imageUrl),
+    images: product.images.flatMap((image) =>
+      image.mediaType === 'IMAGE' && image.imageUrl ? [image.imageUrl] : [],
+    ),
   };
 }

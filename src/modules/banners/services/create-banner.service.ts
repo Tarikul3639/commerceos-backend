@@ -5,6 +5,7 @@ import { CreateActivityLogService } from '../../activity-logs/services/create-ac
 import {
   ActivityModule,
   ActivityType,
+  BannerMediaType,
 } from '../../../infrastructure/database/generated/prisma/client.js';
 import { CloudinaryService } from '../../../infrastructure/storage/cloudinary/services/cloudinary.service.js';
 
@@ -33,6 +34,8 @@ export class CreateBannerService {
       imagePublicId,
       mobileImageUrl,
       mobileImagePublicId,
+      videoUrl,
+      videoPublicId,
       type,
       position,
       link,
@@ -42,12 +45,16 @@ export class CreateBannerService {
       startAt,
       endAt,
     } = createBannerDto;
+    const mediaType = createBannerDto.mediaType ?? BannerMediaType.IMAGE;
 
-    if (Boolean(mobileImageUrl) !== Boolean(mobileImagePublicId)) {
-      throw new BadRequestException(
-        'Mobile image URL and public ID must be provided together',
-      );
-    }
+    this.validateMedia(mediaType, {
+      imageUrl,
+      imagePublicId,
+      mobileImageUrl,
+      mobileImagePublicId,
+      videoUrl,
+      videoPublicId,
+    });
     if (startAt && endAt && startAt > endAt) {
       throw new BadRequestException('End date must be after start date');
     }
@@ -56,10 +63,23 @@ export class CreateBannerService {
       const banner = await this.prisma.$transaction(async (tx) => {
         const created = await tx.banner.create({
           data: {
-            imageUrl,
-            imagePublicId,
-            mobileImageUrl: mobileImageUrl ?? null,
-            mobileImagePublicId: mobileImagePublicId ?? null,
+            mediaType,
+            imageUrl: mediaType === BannerMediaType.IMAGE ? imageUrl : null,
+            imagePublicId:
+              mediaType === BannerMediaType.IMAGE ? imagePublicId : null,
+            mobileImageUrl:
+              mediaType === BannerMediaType.IMAGE
+                ? (mobileImageUrl ?? null)
+                : null,
+            mobileImagePublicId:
+              mediaType === BannerMediaType.IMAGE
+                ? (mobileImagePublicId ?? null)
+                : null,
+            videoUrl: mediaType === BannerMediaType.VIDEO ? videoUrl : null,
+            videoPublicId:
+              mediaType === BannerMediaType.VIDEO
+                ? (videoPublicId ?? null)
+                : null,
             type,
             position,
             createdById: userId,
@@ -85,8 +105,10 @@ export class CreateBannerService {
             userId,
             newValue: {
               title: created.title,
+              mediaType: created.mediaType,
               imagePublicId: created.imagePublicId,
               mobileImagePublicId: created.mobileImagePublicId,
+              videoPublicId: created.videoPublicId,
               type: created.type,
               position: created.position,
               isActive: created.isActive,
@@ -102,14 +124,69 @@ export class CreateBannerService {
 
       return toBannerResponse(banner);
     } catch (error) {
-      // Clean up both uploaded assets when the database transaction fails.
-      const publicIds = [imagePublicId, mobileImagePublicId].filter(
-        (publicId): publicId is string => Boolean(publicId),
-      );
-      await Promise.allSettled(
-        publicIds.map((publicId) => this.cloudinaryService.delete(publicId)),
-      );
+      // Remove the uploaded asset if persisting the banner fails.
+      if (mediaType === BannerMediaType.VIDEO && videoPublicId) {
+        await Promise.allSettled([
+          this.cloudinaryService.delete(videoPublicId, 'video'),
+        ]);
+      } else {
+        const publicIds = [imagePublicId, mobileImagePublicId].filter(
+          (publicId): publicId is string => Boolean(publicId),
+        );
+        await Promise.allSettled(
+          publicIds.map((publicId) => this.cloudinaryService.delete(publicId)),
+        );
+      }
       throw error;
+    }
+  }
+
+  private validateMedia(
+    mediaType: BannerMediaType,
+    media: {
+      imageUrl?: string | null;
+      imagePublicId?: string | null;
+      mobileImageUrl?: string | null;
+      mobileImagePublicId?: string | null;
+      videoUrl?: string | null;
+      videoPublicId?: string | null;
+    },
+  ): void {
+    if (mediaType === BannerMediaType.IMAGE) {
+      if (!media.imageUrl || !media.imagePublicId) {
+        throw new BadRequestException(
+          'A desktop image and its Cloudinary ID are required',
+        );
+      }
+      if (
+        Boolean(media.mobileImageUrl) !== Boolean(media.mobileImagePublicId)
+      ) {
+        throw new BadRequestException(
+          'Mobile image URL and public ID must be provided together',
+        );
+      }
+      if (media.videoUrl || media.videoPublicId) {
+        throw new BadRequestException(
+          'Video fields are not allowed for image banners',
+        );
+      }
+      return;
+    }
+
+    if (!media.videoUrl) {
+      throw new BadRequestException(
+        'A video URL is required for video banners',
+      );
+    }
+    if (
+      media.imageUrl ||
+      media.imagePublicId ||
+      media.mobileImageUrl ||
+      media.mobileImagePublicId
+    ) {
+      throw new BadRequestException(
+        'Image fields are not allowed for video banners',
+      );
     }
   }
 }

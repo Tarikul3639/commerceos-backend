@@ -5,6 +5,11 @@ enum ProductStatus {
   REJECTED
 }
 
+enum ProductMediaType {
+  IMAGE
+  VIDEO
+}
+
 model Product {
   id             String  @id @default(uuid())
   name           String
@@ -51,9 +56,12 @@ model Product {
 }
 
 model ProductImage {
-  id       String @id @default(uuid())
-  imageUrl String
-  publicId String @unique
+  id            String           @id @default(uuid())
+  mediaType     ProductMediaType @default(IMAGE)
+  imageUrl      String?
+  publicId      String?          @unique
+  videoUrl      String?
+  videoPublicId String?          @unique
 
   sortOrder Int @default(0)
 

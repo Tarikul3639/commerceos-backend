@@ -44,8 +44,11 @@ export class GetAdminProductDetailsService {
 
     const images: AdminProductImageDto[] = product.images.map((image) => ({
       id: image.id,
+      mediaType: image.mediaType,
       imageUrl: image.imageUrl,
       publicId: image.publicId,
+      videoUrl: image.videoUrl,
+      videoPublicId: image.videoPublicId,
       sortOrder: image.sortOrder,
     }));
 

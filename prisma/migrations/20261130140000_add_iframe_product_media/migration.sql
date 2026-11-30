@@ -1,0 +1,1 @@
+ALTER TYPE "ProductMediaType" ADD VALUE 'IFRAME';

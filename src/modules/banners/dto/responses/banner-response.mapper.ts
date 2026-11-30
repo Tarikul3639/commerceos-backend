@@ -14,10 +14,13 @@ export function toBannerResponse(banner: BannerWithUsers): BannerResponseDto {
   return {
     id: banner.id,
     title: banner.title,
+    mediaType: banner.mediaType,
     imageUrl: banner.imageUrl,
     imagePublicId: banner.imagePublicId,
     mobileImageUrl: banner.mobileImageUrl,
     mobileImagePublicId: banner.mobileImagePublicId,
+    videoUrl: banner.videoUrl,
+    videoPublicId: banner.videoPublicId,
     type: banner.type,
     position: banner.position,
     link: banner.link,

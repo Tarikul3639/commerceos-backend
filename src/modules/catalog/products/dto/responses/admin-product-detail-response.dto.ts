@@ -12,8 +12,11 @@ export class AdminProductRelationDto {
 
 export class AdminProductImageDto {
   @ApiProperty() id!: string;
-  @ApiProperty() imageUrl!: string;
-  @ApiProperty() publicId!: string;
+  @ApiProperty({ enum: ['IMAGE', 'VIDEO'] }) mediaType!: 'IMAGE' | 'VIDEO';
+  @ApiProperty({ nullable: true }) imageUrl!: string | null;
+  @ApiProperty({ nullable: true }) publicId!: string | null;
+  @ApiProperty({ nullable: true }) videoUrl!: string | null;
+  @ApiProperty({ nullable: true }) videoPublicId!: string | null;
   @ApiProperty() sortOrder!: number;
 }
 
@@ -40,10 +43,7 @@ export class AdminProductVariantDto {
   @ApiProperty() stock!: number;
   @ApiProperty() isActive!: boolean;
   @ApiProperty({ type: String, nullable: true }) deletedAt!: Date | null;
-  @ApiProperty({
-    type: 'object',
-    additionalProperties: { type: 'string' },
-  })
+  @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } })
   options!: Record<string, string>;
   @ApiProperty() createdAt!: Date;
   @ApiProperty() updatedAt!: Date;
