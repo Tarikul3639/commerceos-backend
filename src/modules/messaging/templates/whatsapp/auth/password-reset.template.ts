@@ -13,5 +13,9 @@ export const WHATSAPP_AUTH_PASSWORD_RESET_TEMPLATE: MessageTemplate = {
   requiredVariables: ['name', 'appName', 'resetPasswordUrl', 'expireIn'],
   description: 'Send a password reset link to an account holder.',
   version: 1,
-  metadata: { providerCategory: 'UTILITY', templateName: 'password_reset', approvalRequired: true },
+  metadata: {
+    providerCategory: 'UTILITY',
+    templateName: 'password_reset',
+    approvalRequired: true,
+  },
 };

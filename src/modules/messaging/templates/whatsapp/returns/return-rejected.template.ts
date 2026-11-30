@@ -10,8 +10,17 @@ export const WHATSAPP_RETURN_REJECTED_TEMPLATE: MessageTemplate = {
   status: TemplateStatus.ACTIVE,
   locale: 'en',
   body: 'Hi {{customerName}}, return request {{returnNo}} for order #{{orderNumber}} was rejected. Reason: {{rejectionReason}}.',
-  requiredVariables: ['customerName', 'returnNo', 'orderNumber', 'rejectionReason'],
+  requiredVariables: [
+    'customerName',
+    'returnNo',
+    'orderNumber',
+    'rejectionReason',
+  ],
   description: 'Notify a customer that their return request was rejected.',
   version: 1,
-  metadata: { providerCategory: 'UTILITY', templateName: 'return_rejected', approvalRequired: true },
+  metadata: {
+    providerCategory: 'UTILITY',
+    templateName: 'return_rejected',
+    approvalRequired: true,
+  },
 };

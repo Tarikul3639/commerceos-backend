@@ -10,8 +10,18 @@ export const WHATSAPP_REFUND_FAILED_TEMPLATE: MessageTemplate = {
   status: TemplateStatus.ACTIVE,
   locale: 'en',
   body: 'Hi {{customerName}}, refund {{refundId}} for order #{{orderNumber}} could not be completed. Amount: {{amount}} {{currency}}. Please contact support.',
-  requiredVariables: ['customerName', 'refundId', 'orderNumber', 'amount', 'currency'],
+  requiredVariables: [
+    'customerName',
+    'refundId',
+    'orderNumber',
+    'amount',
+    'currency',
+  ],
   description: 'Notify a customer that their refund failed.',
   version: 1,
-  metadata: { providerCategory: 'UTILITY', templateName: 'refund_failed', approvalRequired: true },
+  metadata: {
+    providerCategory: 'UTILITY',
+    templateName: 'refund_failed',
+    approvalRequired: true,
+  },
 };

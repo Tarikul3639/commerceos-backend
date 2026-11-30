@@ -13,5 +13,9 @@ export const WHATSAPP_RETURN_REQUESTED_TEMPLATE: MessageTemplate = {
   requiredVariables: ['customerName', 'returnNo', 'orderNumber', 'reason'],
   description: 'Confirm receipt of a customer return request.',
   version: 1,
-  metadata: { providerCategory: 'UTILITY', templateName: 'return_requested', approvalRequired: true },
+  metadata: {
+    providerCategory: 'UTILITY',
+    templateName: 'return_requested',
+    approvalRequired: true,
+  },
 };

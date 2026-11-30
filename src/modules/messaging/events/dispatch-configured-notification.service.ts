@@ -16,7 +16,9 @@ import {
  */
 @Injectable()
 export class DispatchConfiguredNotificationService {
-  private readonly logger = new Logger(DispatchConfiguredNotificationService.name);
+  private readonly logger = new Logger(
+    DispatchConfiguredNotificationService.name,
+  );
 
   constructor(
     private readonly prisma: PrismaService,
@@ -37,9 +39,13 @@ export class DispatchConfiguredNotificationService {
     type: MessageType = MessageType.TRANSACTIONAL,
   ): Promise<void> {
     // Look up static template bindings for the event; warn and exit if unconfigured
-    const config = NOTIFICATION_EVENT_CONFIG.find((item) => item.eventKey === eventKey);
+    const config = NOTIFICATION_EVENT_CONFIG.find(
+      (item) => item.eventKey === eventKey,
+    );
     if (!config) {
-      this.logger.warn('No notification route configuration exists for event ' + eventKey);
+      this.logger.warn(
+        'No notification route configuration exists for event ' + eventKey,
+      );
       return;
     }
 
@@ -48,7 +54,9 @@ export class DispatchConfiguredNotificationService {
       where: { eventKey },
       select: { channels: true },
     });
-    const selected: PrismaMessageChannel[] = saved?.channels ?? [PrismaMessageChannel.EMAIL];
+    const selected: PrismaMessageChannel[] = saved?.channels ?? [
+      PrismaMessageChannel.EMAIL,
+    ];
 
     // Filter out channels explicitly disabled globally (missing settings default to enabled)
     const globalSettings = await this.prisma.messagingChannelSetting.findMany({
@@ -56,13 +64,18 @@ export class DispatchConfiguredNotificationService {
       select: { channel: true, enabled: true },
     });
     const disabledChannels = new Set(
-      globalSettings.filter((setting) => !setting.enabled).map((setting) => setting.channel),
+      globalSettings
+        .filter((setting) => !setting.enabled)
+        .map((setting) => setting.channel),
     );
-    const enabledSelected = selected.filter((channel) => !disabledChannels.has(channel));
+    const enabledSelected = selected.filter(
+      (channel) => !disabledChannels.has(channel),
+    );
 
     // Build per-channel delivery descriptors with channel-scoped idempotency keys for non-email channels
     const deliveries = enabledSelected.flatMap((channel) => {
-      const templateKey = config.templates[channel as unknown as keyof typeof config.templates];
+      const templateKey =
+        config.templates[channel as unknown as keyof typeof config.templates];
       if (!templateKey) return [];
       return [
         {
@@ -95,8 +108,13 @@ export class DispatchConfiguredNotificationService {
     results.forEach((result, index) => {
       if (result.status === 'rejected') {
         this.logger.error(
-          'Notification delivery failed for ' + eventKey + ' via ' + deliveries[index].channel,
-          result.reason instanceof Error ? result.reason.stack : String(result.reason),
+          'Notification delivery failed for ' +
+            eventKey +
+            ' via ' +
+            deliveries[index].channel,
+          result.reason instanceof Error
+            ? result.reason.stack
+            : String(result.reason),
         );
       }
     });

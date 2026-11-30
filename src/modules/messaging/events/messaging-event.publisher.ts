@@ -33,8 +33,7 @@ export interface OrderUpdatedEvent extends MessagingNotificationEvent {
   status: string;
 }
 
-export interface CustomerLifecycleNotificationEvent
-  extends MessagingNotificationEvent {
+export interface CustomerLifecycleNotificationEvent extends MessagingNotificationEvent {
   templateKey: string;
 }
 

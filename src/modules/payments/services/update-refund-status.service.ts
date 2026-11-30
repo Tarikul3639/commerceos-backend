@@ -154,7 +154,8 @@ export class UpdateRefundStatusService {
     const customer = refund?.order.customer;
     if (!refund || !customer) return;
 
-    const status = refund.status === PaymentStatus.PAID ? 'succeeded' : 'failed';
+    const status =
+      refund.status === PaymentStatus.PAID ? 'succeeded' : 'failed';
     const event = {
       recipient: {
         type: RecipientType.CUSTOMER,

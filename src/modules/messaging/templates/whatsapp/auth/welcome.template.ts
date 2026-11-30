@@ -11,7 +11,12 @@ export const WHATSAPP_AUTH_WELCOME_TEMPLATE: MessageTemplate = {
   locale: 'en',
   body: 'Hi {{name}}, your {{appName}} account is ready. Set your password securely: {{passwordSetupUrl}}. This link expires in {{expireIn}}.',
   requiredVariables: ['name', 'appName', 'passwordSetupUrl', 'expireIn'],
-  description: 'Welcome a newly created staff account and provide its secure password setup link.',
+  description:
+    'Welcome a newly created staff account and provide its secure password setup link.',
   version: 1,
-  metadata: { providerCategory: 'UTILITY', templateName: 'account_welcome', approvalRequired: true },
+  metadata: {
+    providerCategory: 'UTILITY',
+    templateName: 'account_welcome',
+    approvalRequired: true,
+  },
 };

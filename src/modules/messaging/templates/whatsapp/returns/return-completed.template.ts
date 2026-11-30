@@ -13,5 +13,9 @@ export const WHATSAPP_RETURN_COMPLETED_TEMPLATE: MessageTemplate = {
   requiredVariables: ['customerName', 'returnNo', 'orderNumber'],
   description: 'Notify a customer that their return has been completed.',
   version: 1,
-  metadata: { providerCategory: 'UTILITY', templateName: 'return_completed', approvalRequired: true },
+  metadata: {
+    providerCategory: 'UTILITY',
+    templateName: 'return_completed',
+    approvalRequired: true,
+  },
 };

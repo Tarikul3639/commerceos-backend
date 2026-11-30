@@ -32,17 +32,23 @@ export class NotificationEventSettingsService {
   private isWhatsAppProviderReady(templateKey: string): ChannelReadiness {
     try {
       const config = getMetaWhatsAppConfiguration(this.configService);
-      if (!config.accessToken || !config.phoneNumberId || !config.graphApiVersion) {
+      if (
+        !config.accessToken ||
+        !config.phoneNumberId ||
+        !config.graphApiVersion
+      ) {
         return {
           ready: false,
-          reason: 'Configure Meta WhatsApp access token, phone number ID and Graph API version.',
+          reason:
+            'Configure Meta WhatsApp access token, phone number ID and Graph API version.',
         };
       }
 
       if (!config.templates[templateKey]) {
         return {
           ready: false,
-          reason: 'Add this event template to META_WHATSAPP_TEMPLATE_MAP using its approved Meta template name.',
+          reason:
+            'Add this event template to META_WHATSAPP_TEMPLATE_MAP using its approved Meta template name.',
         };
       }
 
@@ -60,7 +66,10 @@ export class NotificationEventSettingsService {
     templateKey: string,
   ): ChannelReadiness {
     if (!this.isTemplateAvailable(templateKey)) {
-      return { ready: false, reason: 'No active template is registered for this channel.' };
+      return {
+        ready: false,
+        reason: 'No active template is registered for this channel.',
+      };
     }
 
     if (channel === MessageChannel.WHATSAPP) {
@@ -84,7 +93,9 @@ export class NotificationEventSettingsService {
 
       const channelReadiness = Object.fromEntries(
         Object.entries(event.templates)
-          .filter(([channel]) => registeredChannels.includes(channel as MessageChannel))
+          .filter(([channel]) =>
+            registeredChannels.includes(channel as MessageChannel),
+          )
           .map(([channel, templateKey]) => [
             channel,
             this.getChannelReadiness(channel, templateKey),
@@ -138,7 +149,10 @@ export class NotificationEventSettingsService {
 
       const readiness = whatsappTemplateKey
         ? this.isWhatsAppProviderReady(whatsappTemplateKey)
-        : { ready: false, reason: 'WhatsApp template is not configured for this event.' };
+        : {
+            ready: false,
+            reason: 'WhatsApp template is not configured for this event.',
+          };
 
       if (!readiness.ready) {
         throw new BadRequestException(

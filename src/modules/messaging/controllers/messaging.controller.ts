@@ -56,7 +56,10 @@ export class MessagingController {
     description:
       'Moves an eligible retryable failed message back to the durable outbox. Delivery is asynchronous and will resume when Redis is available.',
   })
-  @ApiResponse({ status: 200, description: 'Retry scheduled for asynchronous delivery.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Retry scheduled for asynchronous delivery.',
+  })
   @ApiResponse({
     status: 400,
     description: 'Message is not eligible for retry.',

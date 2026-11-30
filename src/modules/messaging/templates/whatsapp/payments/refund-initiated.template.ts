@@ -10,8 +10,18 @@ export const WHATSAPP_REFUND_INITIATED_TEMPLATE: MessageTemplate = {
   status: TemplateStatus.ACTIVE,
   locale: 'en',
   body: 'Hi {{customerName}}, refund {{refundId}} for order #{{orderNumber}} has been initiated. Amount: {{amount}} {{currency}}.',
-  requiredVariables: ['customerName', 'refundId', 'orderNumber', 'amount', 'currency'],
+  requiredVariables: [
+    'customerName',
+    'refundId',
+    'orderNumber',
+    'amount',
+    'currency',
+  ],
   description: 'Tell a customer that their refund is being processed.',
   version: 1,
-  metadata: { providerCategory: 'UTILITY', templateName: 'refund_initiated', approvalRequired: true },
+  metadata: {
+    providerCategory: 'UTILITY',
+    templateName: 'refund_initiated',
+    approvalRequired: true,
+  },
 };

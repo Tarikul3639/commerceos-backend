@@ -1,9 +1,7 @@
 import { MessageChannel } from '../core/enums/message-channel.enum.js';
 
 export type NotificationEventType =
-  | 'AUTHENTICATION'
-  | 'TRANSACTIONAL'
-  | 'ALERT';
+  'AUTHENTICATION' | 'TRANSACTIONAL' | 'ALERT';
 
 export interface NotificationEventConfig {
   readonly eventKey: string;
@@ -28,7 +26,8 @@ export const NOTIFICATION_EVENT_CONFIG = [
   {
     eventKey: 'auth.password-reset',
     label: 'Password reset requested',
-    description: 'Password reset instructions sent when a user requests a password reset.',
+    description:
+      'Password reset instructions sent when a user requests a password reset.',
     templates: {
       [MessageChannel.EMAIL]: 'email.auth.reset-password',
       [MessageChannel.WHATSAPP]: 'whatsapp.auth.password-reset',

@@ -72,22 +72,30 @@ export class MessagingEventListener {
   }
 
   @OnEvent(MESSAGING_EVENTS.ORDER_RETURN_REQUESTED, { async: true })
-  onOrderReturnRequested(event: CustomerLifecycleNotificationEvent): Promise<void> {
+  onOrderReturnRequested(
+    event: CustomerLifecycleNotificationEvent,
+  ): Promise<void> {
     return this.customerLifecycle.execute(event);
   }
 
   @OnEvent(MESSAGING_EVENTS.ORDER_RETURN_APPROVED, { async: true })
-  onOrderReturnApproved(event: CustomerLifecycleNotificationEvent): Promise<void> {
+  onOrderReturnApproved(
+    event: CustomerLifecycleNotificationEvent,
+  ): Promise<void> {
     return this.customerLifecycle.execute(event);
   }
 
   @OnEvent(MESSAGING_EVENTS.ORDER_RETURN_REJECTED, { async: true })
-  onOrderReturnRejected(event: CustomerLifecycleNotificationEvent): Promise<void> {
+  onOrderReturnRejected(
+    event: CustomerLifecycleNotificationEvent,
+  ): Promise<void> {
     return this.customerLifecycle.execute(event);
   }
 
   @OnEvent(MESSAGING_EVENTS.ORDER_RETURN_COMPLETED, { async: true })
-  onOrderReturnCompleted(event: CustomerLifecycleNotificationEvent): Promise<void> {
+  onOrderReturnCompleted(
+    event: CustomerLifecycleNotificationEvent,
+  ): Promise<void> {
     return this.customerLifecycle.execute(event);
   }
 

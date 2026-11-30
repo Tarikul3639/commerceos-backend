@@ -13,5 +13,9 @@ export const WHATSAPP_ORDER_CANCELLED_TEMPLATE: MessageTemplate = {
   requiredVariables: ['customerName', 'orderNumber', 'supportUrl'],
   description: 'Notify a customer that their order was cancelled.',
   version: 1,
-  metadata: { providerCategory: 'UTILITY', templateName: 'order_cancelled', approvalRequired: true },
+  metadata: {
+    providerCategory: 'UTILITY',
+    templateName: 'order_cancelled',
+    approvalRequired: true,
+  },
 };

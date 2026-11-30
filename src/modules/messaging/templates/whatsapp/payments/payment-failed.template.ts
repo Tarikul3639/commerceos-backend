@@ -10,8 +10,18 @@ export const WHATSAPP_PAYMENT_FAILED_TEMPLATE: MessageTemplate = {
   status: TemplateStatus.ACTIVE,
   locale: 'en',
   body: 'Hi {{customerName}}, payment of {{amount}} for order #{{orderNumber}} could not be completed. Try again here: {{retryPaymentUrl}}',
-  requiredVariables: ['customerName', 'amount', 'orderNumber', 'retryPaymentUrl'],
-  description: 'Inform a customer that their payment failed and provide the retry link.',
+  requiredVariables: [
+    'customerName',
+    'amount',
+    'orderNumber',
+    'retryPaymentUrl',
+  ],
+  description:
+    'Inform a customer that their payment failed and provide the retry link.',
   version: 1,
-  metadata: { providerCategory: 'UTILITY', templateName: 'payment_failed', approvalRequired: true },
+  metadata: {
+    providerCategory: 'UTILITY',
+    templateName: 'payment_failed',
+    approvalRequired: true,
+  },
 };

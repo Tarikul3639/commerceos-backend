@@ -25,7 +25,13 @@ describe('NotificationEventSettingsService WhatsApp readiness', () => {
           'whatsapp.inventory.low-stock': {
             name: 'approved_low_stock_alert',
             language: 'en_US',
-            bodyParameters: ['productName', 'sku', 'availableQuantity', 'threshold', 'productUrl'],
+            bodyParameters: [
+              'productName',
+              'sku',
+              'availableQuantity',
+              'threshold',
+              'productUrl',
+            ],
           },
         })
       : '';
@@ -49,12 +55,16 @@ describe('NotificationEventSettingsService WhatsApp readiness', () => {
     );
 
     const events = await service.get();
-    const orderCreated = events.find((event) => event.eventKey === 'order.created');
+    const orderCreated = events.find(
+      (event) => event.eventKey === 'order.created',
+    );
 
     expect(orderCreated?.availableChannels).toContain(MessageChannel.EMAIL);
     expect(orderCreated?.availableChannels).toContain(MessageChannel.WHATSAPP);
     expect(orderCreated?.channelReadiness?.WHATSAPP?.ready).toBe(false);
-    expect(orderCreated?.channelReadiness?.WHATSAPP?.reason).toContain('Configure Meta WhatsApp');
+    expect(orderCreated?.channelReadiness?.WHATSAPP?.reason).toContain(
+      'Configure Meta WhatsApp',
+    );
   });
 
   it('exposes WhatsApp when credentials and the exact event template mapping exist', async () => {
@@ -64,7 +74,9 @@ describe('NotificationEventSettingsService WhatsApp readiness', () => {
     );
 
     const events = await service.get();
-    const orderCreated = events.find((event) => event.eventKey === 'order.created');
+    const orderCreated = events.find(
+      (event) => event.eventKey === 'order.created',
+    );
 
     expect(orderCreated?.availableChannels).toContain(MessageChannel.WHATSAPP);
     expect(orderCreated?.channelReadiness?.WHATSAPP?.ready).toBe(true);
@@ -77,12 +89,16 @@ describe('NotificationEventSettingsService WhatsApp readiness', () => {
     );
 
     const events = await service.get();
-    const lowStock = events.find((event) => event.eventKey === 'inventory.low-stock');
+    const lowStock = events.find(
+      (event) => event.eventKey === 'inventory.low-stock',
+    );
 
     expect(lowStock?.availableChannels).toContain(MessageChannel.EMAIL);
     expect(lowStock?.availableChannels).toContain(MessageChannel.WHATSAPP);
     expect(lowStock?.channelReadiness?.WHATSAPP?.ready).toBe(false);
-    expect(lowStock?.channelReadiness?.WHATSAPP?.reason).toContain('Configure Meta WhatsApp');
+    expect(lowStock?.channelReadiness?.WHATSAPP?.reason).toContain(
+      'Configure Meta WhatsApp',
+    );
   });
 
   it('marks low-stock WhatsApp ready when credentials and its approved template mapping exist', async () => {
@@ -92,7 +108,9 @@ describe('NotificationEventSettingsService WhatsApp readiness', () => {
     );
 
     const events = await service.get();
-    const lowStock = events.find((event) => event.eventKey === 'inventory.low-stock');
+    const lowStock = events.find(
+      (event) => event.eventKey === 'inventory.low-stock',
+    );
 
     expect(lowStock?.availableChannels).toContain(MessageChannel.WHATSAPP);
     expect(lowStock?.channelReadiness?.WHATSAPP?.ready).toBe(true);

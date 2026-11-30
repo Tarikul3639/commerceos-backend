@@ -101,9 +101,11 @@ describe('DispatchConfiguredNotificationService', () => {
         }),
       },
       messagingChannelSetting: {
-        findMany: vi.fn().mockResolvedValue([
-          { channel: MessageChannel.EMAIL, enabled: false },
-        ]),
+        findMany: vi
+          .fn()
+          .mockResolvedValue([
+            { channel: MessageChannel.EMAIL, enabled: false },
+          ]),
       },
     } as unknown as PrismaService;
     const execute = vi.fn().mockResolvedValue({ id: 'message-1' });

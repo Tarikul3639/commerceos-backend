@@ -18,7 +18,8 @@ export const WHATSAPP_LOW_STOCK_TEMPLATE: MessageTemplate = {
     'threshold',
     'productUrl',
   ],
-  description: 'Alert store operators when a product reaches its low-stock threshold.',
+  description:
+    'Alert store operators when a product reaches its low-stock threshold.',
   version: 1,
   metadata: {
     providerCategory: 'UTILITY',

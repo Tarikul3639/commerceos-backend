@@ -13,5 +13,9 @@ export const WHATSAPP_ORDER_PROCESSING_TEMPLATE: MessageTemplate = {
   requiredVariables: ['customerName', 'orderNumber', 'orderUrl'],
   description: 'Notify a customer that order preparation has started.',
   version: 1,
-  metadata: { providerCategory: 'UTILITY', templateName: 'order_processing', approvalRequired: true },
+  metadata: {
+    providerCategory: 'UTILITY',
+    templateName: 'order_processing',
+    approvalRequired: true,
+  },
 };

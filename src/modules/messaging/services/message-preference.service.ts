@@ -33,10 +33,7 @@ export class MessagePreferenceService {
   async isEnabled(payload: MessagePayload): Promise<boolean> {
     if (!(await this.isChannelEnabled(payload.channel))) return false;
 
-    if (
-      payload.templateKey &&
-      !this.isTemplateEnabled(payload.templateKey)
-    ) {
+    if (payload.templateKey && !this.isTemplateEnabled(payload.templateKey)) {
       return false;
     }
 

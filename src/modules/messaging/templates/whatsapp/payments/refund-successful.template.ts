@@ -10,8 +10,18 @@ export const WHATSAPP_REFUND_SUCCESSFUL_TEMPLATE: MessageTemplate = {
   status: TemplateStatus.ACTIVE,
   locale: 'en',
   body: 'Hi {{customerName}}, refund {{refundId}} for order #{{orderNumber}} was successful. Amount: {{amount}} {{currency}}.',
-  requiredVariables: ['customerName', 'refundId', 'orderNumber', 'amount', 'currency'],
+  requiredVariables: [
+    'customerName',
+    'refundId',
+    'orderNumber',
+    'amount',
+    'currency',
+  ],
   description: 'Confirm that a customer refund succeeded.',
   version: 1,
-  metadata: { providerCategory: 'UTILITY', templateName: 'refund_successful', approvalRequired: true },
+  metadata: {
+    providerCategory: 'UTILITY',
+    templateName: 'refund_successful',
+    approvalRequired: true,
+  },
 };
