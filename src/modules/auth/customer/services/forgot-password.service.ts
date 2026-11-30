@@ -79,7 +79,8 @@ export class CustomerForgotPasswordService {
         year: new Date().getFullYear(),
       },
       context: {
-        eventName: MESSAGE_CONTEXT_EVENT_NAMES.CUSTOMER_PASSWORD_RESET_REQUESTED,
+        eventName:
+          MESSAGE_CONTEXT_EVENT_NAMES.CUSTOMER_PASSWORD_RESET_REQUESTED,
         entityType: 'Customer',
         entityId: customer.id,
         metadata: { resetTokenExpiresAt: expiresAt.toISOString() },

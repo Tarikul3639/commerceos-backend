@@ -48,6 +48,7 @@ import { PaymentModule } from './modules/payments/payments.module.js';
 import { CheckoutsModule } from './modules/checkouts/checkouts.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { MessagingModule } from './modules/messaging/messaging.module.js';
+import { AIModule } from './modules/ai/ai.module.js';
 
 @Module({
   imports: [
@@ -106,6 +107,7 @@ import { MessagingModule } from './modules/messaging/messaging.module.js';
     SettingsModule,
     AnnouncementModule,
     MessagingModule,
+    AIModule,
     AuditModule,
   ],
   controllers: [],

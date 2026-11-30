@@ -11,7 +11,10 @@ import {
 } from 'class-validator';
 
 export class UpdateCustomerProfileDto {
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }) => {
+    const input: unknown = value;
+    return typeof input === 'string' ? input.trim() : input;
+  })
   @ValidateIf((_, value: unknown) => value !== undefined)
   @IsString()
   @IsNotEmpty()
@@ -20,7 +23,10 @@ export class UpdateCustomerProfileDto {
   @ApiPropertyOptional({ example: 'Jane Doe', minLength: 2, maxLength: 100 })
   name?: string;
 
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }) => {
+    const input: unknown = value;
+    return typeof input === 'string' ? input.trim() : input;
+  })
   @ValidateIf((_, value: unknown) => value !== undefined && value !== null)
   @IsPhoneNumber('BD')
   @ApiPropertyOptional({ example: '+8801712345678', nullable: true })

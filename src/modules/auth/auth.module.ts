@@ -86,6 +86,7 @@ import { CustomerDeleteAccountService } from './customer/services/delete-account
     VerifyEmailService,
     GetCurrentUserService,
     CustomerJwtAuthGuard,
+    UserJwtAuthGuard,
   ],
 })
 export class AuthModule {}

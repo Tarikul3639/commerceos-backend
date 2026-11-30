@@ -21,6 +21,9 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.111",
+    "@ai-sdk/google": "^4.0.128",
+    "@ai-sdk/openai": "^4.0.125",
     "@nestjs-modules/mailer": "^2.3.7",
     "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "^11.0.1",
@@ -34,6 +37,7 @@
     "@nestjs/swagger": "^11.4.5",
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
+    "ai": "^7.0.184",
     "bcrypt": "^6.0.0",
     "bullmq": "^6.7.10",
     "class-transformer": "^0.5.1",

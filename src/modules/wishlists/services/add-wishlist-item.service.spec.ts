@@ -13,6 +13,7 @@ describe('AddWishlistItemService', () => {
       updatedAt: now,
       items: [],
     };
+    const wishlistItemUpsert = vi.fn().mockResolvedValue({ id: 'item-id' });
     const prisma = {
       product: {
         findFirst: vi.fn().mockResolvedValue({ id: 'product-id' }),
@@ -23,9 +24,7 @@ describe('AddWishlistItemService', () => {
           .mockResolvedValueOnce({ id: 'wishlist-id' })
           .mockResolvedValueOnce(wishlist),
       },
-      wishlistItem: {
-        upsert: vi.fn().mockResolvedValue({ id: 'item-id' }),
-      },
+      wishlistItem: { upsert: wishlistItemUpsert },
     } as unknown as PrismaService;
 
     const result = await new AddWishlistItemService(prisma).execute(
@@ -35,7 +34,7 @@ describe('AddWishlistItemService', () => {
       },
     );
 
-    expect(prisma.wishlistItem.upsert).toHaveBeenCalledWith({
+    expect(wishlistItemUpsert).toHaveBeenCalledWith({
       where: {
         wishlistId_productId: {
           wishlistId: 'wishlist-id',
@@ -55,10 +54,12 @@ describe('AddWishlistItemService', () => {
   });
 
   it('rejects products that are not published or have been deleted', async () => {
+    const wishlistUpsert = vi.fn();
+    const wishlistItemUpsert = vi.fn();
     const prisma = {
       product: { findFirst: vi.fn().mockResolvedValue(null) },
-      wishlist: { upsert: vi.fn() },
-      wishlistItem: { upsert: vi.fn() },
+      wishlist: { upsert: wishlistUpsert },
+      wishlistItem: { upsert: wishlistItemUpsert },
     } as unknown as PrismaService;
 
     await expect(
@@ -67,7 +68,7 @@ describe('AddWishlistItemService', () => {
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
 
-    expect(prisma.wishlist.upsert).not.toHaveBeenCalled();
-    expect(prisma.wishlistItem.upsert).not.toHaveBeenCalled();
+    expect(wishlistUpsert).not.toHaveBeenCalled();
+    expect(wishlistItemUpsert).not.toHaveBeenCalled();
   });
 });

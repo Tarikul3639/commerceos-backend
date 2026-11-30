@@ -1,0 +1,37 @@
+import { Injectable } from '@nestjs/common';
+import type { LanguageModel } from 'ai';
+import type {
+  AIProvider,
+  AIProviderId,
+} from '../contracts/ai-provider.interface.js';
+import { AIConfigurationService } from '../../../infrastructure/ai/configuration/ai-configuration.service.js';
+import { AIProviderRegistry } from './ai-provider.registry.js';
+
+export interface ResolvedAIModel {
+  providerId: AIProviderId;
+  modelId: string;
+  model: LanguageModel;
+}
+
+/** Resolves the configured provider and model without depending on SDK adapters. */
+@Injectable()
+export class AIProviderFactory {
+  constructor(
+    private readonly configurationService: AIConfigurationService,
+    private readonly providerRegistry: AIProviderRegistry,
+  ) {}
+
+  resolveActiveModel(): ResolvedAIModel {
+    const configuration =
+      this.configurationService.getActiveModelConfiguration();
+    const provider: AIProvider = this.providerRegistry.get(
+      configuration.providerId,
+    );
+
+    return {
+      providerId: configuration.providerId,
+      modelId: configuration.modelId,
+      model: provider.getModel(configuration.modelId),
+    };
+  }
+}

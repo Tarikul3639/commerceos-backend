@@ -135,7 +135,8 @@ export class VerifyEmailService {
         year: new Date().getFullYear(),
       },
       context: {
-        eventName: MESSAGE_CONTEXT_EVENT_NAMES.USER_EMAIL_VERIFICATION_REQUESTED,
+        eventName:
+          MESSAGE_CONTEXT_EVENT_NAMES.USER_EMAIL_VERIFICATION_REQUESTED,
         entityType: 'User',
         entityId: user.id,
       },

@@ -76,7 +76,7 @@ export class NotificationEventSettingsService {
       };
     }
 
-    if (channel === MessageChannel.WHATSAPP) {
+    if (channel === MessageChannel.WHATSAPP.toString()) {
       return this.isWhatsAppProviderReady(templateKey);
     }
 
@@ -94,7 +94,12 @@ export class NotificationEventSettingsService {
       select: { channels: true },
     });
     const enabledChannels = saved?.channels ?? [PrismaMessageChannel.EMAIL];
-    if (!enabledChannels.includes(channel as unknown as PrismaMessageChannel)) {
+    const channelValue = String(channel);
+    if (
+      !enabledChannels.some(
+        (enabledChannel) => String(enabledChannel) === channelValue,
+      )
+    ) {
       throw new MessageChannelDisabledError(channel, message);
     }
   }
@@ -164,7 +169,7 @@ export class NotificationEventSettingsService {
 
     if (channels.includes(MessageChannel.WHATSAPP)) {
       const whatsappTemplateKey = Object.entries(event.templates).find(
-        ([channel]) => channel === MessageChannel.WHATSAPP,
+        ([channel]) => channel === MessageChannel.WHATSAPP.toString(),
       )?.[1];
 
       const readiness = whatsappTemplateKey
