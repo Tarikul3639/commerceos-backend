@@ -45,7 +45,7 @@ export class MessagesController {
 
   @Post(':id/retry')
   @Permissions(Permission.MESSAGES_RETRY)
-  @ApiOperation({ summary: 'Retry an eligible failed message' })
+  @ApiOperation({ summary: 'Schedule an eligible failed message retry through the outbox' })
   retry(@Param('id') id: string) {
     return this.retryMessage.execute(id);
   }

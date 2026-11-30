@@ -20,6 +20,8 @@ import {
 import { CancelOrderService } from '../../orders/services/cancel-order.service.js';
 import { PaymentStrategyFactory } from '../strategies/payment-strategy.factory.js';
 import { CreateRefundDto } from '../dto/requests/create-refund.dto.js';
+import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
+import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 
 @Injectable()
 export class CreateRefundService {
@@ -28,6 +30,7 @@ export class CreateRefundService {
     private readonly createActivityLogService: CreateActivityLogService,
     private readonly paymentStrategyFactory: PaymentStrategyFactory,
     private readonly cancelOrderService: CancelOrderService,
+    private readonly messagingEvents: MessagingEventPublisher,
   ) {}
 
   /** Reserve the refund and cancellation intent before calling Stripe. */
@@ -211,6 +214,12 @@ export class CreateRefundService {
         );
         return saved;
       });
+      await this.notifyCustomer(updated.id, 'initiated', userId);
+      if (updated.status === PaymentStatus.PAID) {
+        await this.notifyCustomer(updated.id, 'succeeded', userId);
+      } else if (updated.status === PaymentStatus.FAILED) {
+        await this.notifyCustomer(updated.id, 'failed', userId);
+      }
       return { ...updated, amount: updated.amount.toString() };
     } catch {
       // Keep the reservation pending when the provider outcome is unknown.
@@ -220,4 +229,66 @@ export class CreateRefundService {
       );
     }
   }
+
+  private async notifyCustomer(
+    refundId: string,
+    status: 'initiated' | 'succeeded' | 'failed',
+    triggeredById?: string | null,
+  ): Promise<void> {
+    const refund = await this.prisma.payment.findUnique({
+      where: { id: refundId },
+      include: {
+        order: {
+          select: {
+            orderNumber: true,
+            customer: { select: { id: true, name: true, email: true } },
+          },
+        },
+      },
+    });
+    const customer = refund?.order.customer;
+    if (!refund || !customer?.email) return;
+
+    const event = {
+      recipient: {
+        type: RecipientType.CUSTOMER,
+        id: customer.id,
+        name: customer.name,
+        email: customer.email,
+      },
+      templateVariables: {
+        appName: 'CommerceOS',
+        customerName: customer.name,
+        orderNumber: refund.order.orderNumber,
+        refundId: refund.id,
+        amount: refund.amount.toString(),
+        currency: refund.currency,
+        year: new Date().getFullYear(),
+      },
+      context: {
+        entityType: 'PAYMENT_REFUND',
+        entityId: refund.id,
+        ...(triggeredById ? { triggeredById } : {}),
+      },
+      idempotencyKey: `refund:${refund.id}:${status}`,
+    };
+
+    if (status === 'initiated') {
+      this.messagingEvents.refundInitiated({
+        ...event,
+        templateKey: 'email.payments.refund-initiated',
+      });
+    } else if (status === 'succeeded') {
+      this.messagingEvents.refundSucceeded({
+        ...event,
+        templateKey: 'email.payments.refund-successful',
+      });
+    } else {
+      this.messagingEvents.refundFailed({
+        ...event,
+        templateKey: 'email.payments.refund-failed',
+      });
+    }
+  }
+
 }

@@ -11,6 +11,8 @@ import {
   ActivityType,
 } from '../../../infrastructure/database/generated/prisma/client.js';
 import { CancelOrderService } from '../../orders/services/cancel-order.service.js';
+import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
+import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 
 @Injectable()
 export class UpdateRefundStatusService {
@@ -18,6 +20,7 @@ export class UpdateRefundStatusService {
     private readonly prisma: PrismaService,
     private readonly createActivityLog: CreateActivityLogService,
     private readonly cancelOrderService: CancelOrderService,
+    private readonly messagingEvents: MessagingEventPublisher,
   ) {}
 
   /** Reconcile Stripe refund status and complete requested cancellation atomically. */
@@ -132,5 +135,58 @@ export class UpdateRefundStatusService {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
+
+    const refund = await this.prisma.payment.findFirst({
+      where: {
+        transactionId: input.refundId,
+        type: PaymentType.REFUND,
+        provider: 'STRIPE',
+      },
+      include: {
+        order: {
+          select: {
+            orderNumber: true,
+            customer: { select: { id: true, name: true, email: true } },
+          },
+        },
+      },
+    });
+    const customer = refund?.order.customer;
+    if (!refund || !customer?.email) return;
+
+    const status = refund.status === PaymentStatus.PAID ? 'succeeded' : 'failed';
+    const event = {
+      recipient: {
+        type: RecipientType.CUSTOMER,
+        id: customer.id,
+        name: customer.name,
+        email: customer.email,
+      },
+      templateVariables: {
+        appName: 'CommerceOS',
+        customerName: customer.name,
+        orderNumber: refund.order.orderNumber,
+        refundId: refund.id,
+        amount: refund.amount.toString(),
+        currency: refund.currency,
+        year: new Date().getFullYear(),
+      },
+      context: {
+        entityType: 'PAYMENT_REFUND',
+        entityId: refund.id,
+        ...(refund.userId ? { triggeredById: refund.userId } : {}),
+      },
+      idempotencyKey: `refund:${refund.id}:${status}`,
+      templateKey:
+        status === 'succeeded'
+          ? 'email.payments.refund-successful'
+          : 'email.payments.refund-failed',
+    };
+
+    if (refund.status === PaymentStatus.PAID) {
+      this.messagingEvents.refundSucceeded(event);
+    } else if (refund.status === PaymentStatus.FAILED) {
+      this.messagingEvents.refundFailed(event);
+    }
   }
 }

@@ -13,6 +13,13 @@ export const MESSAGING_EVENTS = {
   PAYMENT_SUCCESSFUL: 'messaging.payment.successful',
   PAYMENT_FAILED: 'messaging.payment.failed',
   LOW_STOCK: 'messaging.inventory.low-stock',
+  ORDER_RETURN_REQUESTED: 'messaging.order-return.requested',
+  ORDER_RETURN_APPROVED: 'messaging.order-return.approved',
+  ORDER_RETURN_REJECTED: 'messaging.order-return.rejected',
+  ORDER_RETURN_COMPLETED: 'messaging.order-return.completed',
+  REFUND_INITIATED: 'messaging.refund.initiated',
+  REFUND_SUCCEEDED: 'messaging.refund.succeeded',
+  REFUND_FAILED: 'messaging.refund.failed',
 } as const;
 
 export interface MessagingNotificationEvent {
@@ -24,6 +31,11 @@ export interface MessagingNotificationEvent {
 
 export interface OrderUpdatedEvent extends MessagingNotificationEvent {
   status: string;
+}
+
+export interface CustomerLifecycleNotificationEvent
+  extends MessagingNotificationEvent {
+  templateKey: string;
 }
 
 /** Publishes business events without coupling domain modules to delivery logic. */
@@ -61,5 +73,33 @@ export class MessagingEventPublisher {
 
   lowStock(event: MessagingNotificationEvent): void {
     this.eventEmitter.emit(MESSAGING_EVENTS.LOW_STOCK, event);
+  }
+
+  orderReturnRequested(event: CustomerLifecycleNotificationEvent): void {
+    this.eventEmitter.emit(MESSAGING_EVENTS.ORDER_RETURN_REQUESTED, event);
+  }
+
+  orderReturnApproved(event: CustomerLifecycleNotificationEvent): void {
+    this.eventEmitter.emit(MESSAGING_EVENTS.ORDER_RETURN_APPROVED, event);
+  }
+
+  orderReturnRejected(event: CustomerLifecycleNotificationEvent): void {
+    this.eventEmitter.emit(MESSAGING_EVENTS.ORDER_RETURN_REJECTED, event);
+  }
+
+  orderReturnCompleted(event: CustomerLifecycleNotificationEvent): void {
+    this.eventEmitter.emit(MESSAGING_EVENTS.ORDER_RETURN_COMPLETED, event);
+  }
+
+  refundInitiated(event: CustomerLifecycleNotificationEvent): void {
+    this.eventEmitter.emit(MESSAGING_EVENTS.REFUND_INITIATED, event);
+  }
+
+  refundSucceeded(event: CustomerLifecycleNotificationEvent): void {
+    this.eventEmitter.emit(MESSAGING_EVENTS.REFUND_SUCCEEDED, event);
+  }
+
+  refundFailed(event: CustomerLifecycleNotificationEvent): void {
+    this.eventEmitter.emit(MESSAGING_EVENTS.REFUND_FAILED, event);
   }
 }

@@ -30,6 +30,7 @@ import { OrderCancelledHandler } from './events/handlers/order-cancelled.handler
 import { PaymentSuccessfulHandler } from './events/handlers/payment-successful.handler.js';
 import { PaymentFailedHandler } from './events/handlers/payment-failed.handler.js';
 import { LowStockHandler } from './events/handlers/low-stock.handler.js';
+import { CustomerLifecycleNotificationHandler } from './events/handlers/customer-lifecycle-notification.handler.js';
 import { MessagesController } from './management/controllers/messages.controller.js';
 import { MessageSettingsController } from './management/controllers/message-settings.controller.js';
 import { MessageTemplatesController } from './management/controllers/message-templates.controller.js';
@@ -81,6 +82,7 @@ import { CreateNotificationService } from './management/services/create-notifica
     PaymentSuccessfulHandler,
     PaymentFailedHandler,
     LowStockHandler,
+    CustomerLifecycleNotificationHandler,
     GetMessagesService,
     GetMessageByIdService,
     GetMessageSummaryService,

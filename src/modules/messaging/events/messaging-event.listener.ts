@@ -4,6 +4,7 @@ import {
   MESSAGING_EVENTS,
   type MessagingNotificationEvent,
   type OrderUpdatedEvent,
+  type CustomerLifecycleNotificationEvent,
 } from './messaging-event.publisher.js';
 import { UserRegisteredHandler } from './handlers/user-registered.handler.js';
 import { PasswordResetHandler } from './handlers/password-reset.handler.js';
@@ -13,6 +14,7 @@ import { OrderCancelledHandler } from './handlers/order-cancelled.handler.js';
 import { PaymentSuccessfulHandler } from './handlers/payment-successful.handler.js';
 import { PaymentFailedHandler } from './handlers/payment-failed.handler.js';
 import { LowStockHandler } from './handlers/low-stock.handler.js';
+import { CustomerLifecycleNotificationHandler } from './handlers/customer-lifecycle-notification.handler.js';
 
 /** Translates application events into channel-neutral Messaging use cases. */
 @Injectable()
@@ -26,6 +28,7 @@ export class MessagingEventListener {
     private readonly paymentSuccessful: PaymentSuccessfulHandler,
     private readonly paymentFailed: PaymentFailedHandler,
     private readonly lowStock: LowStockHandler,
+    private readonly customerLifecycle: CustomerLifecycleNotificationHandler,
   ) {}
 
   @OnEvent(MESSAGING_EVENTS.USER_REGISTERED, { async: true })
@@ -66,5 +69,40 @@ export class MessagingEventListener {
   @OnEvent(MESSAGING_EVENTS.LOW_STOCK, { async: true })
   onLowStock(event: MessagingNotificationEvent): Promise<void> {
     return this.lowStock.execute(event);
+  }
+
+  @OnEvent(MESSAGING_EVENTS.ORDER_RETURN_REQUESTED, { async: true })
+  onOrderReturnRequested(event: CustomerLifecycleNotificationEvent): Promise<void> {
+    return this.customerLifecycle.execute(event);
+  }
+
+  @OnEvent(MESSAGING_EVENTS.ORDER_RETURN_APPROVED, { async: true })
+  onOrderReturnApproved(event: CustomerLifecycleNotificationEvent): Promise<void> {
+    return this.customerLifecycle.execute(event);
+  }
+
+  @OnEvent(MESSAGING_EVENTS.ORDER_RETURN_REJECTED, { async: true })
+  onOrderReturnRejected(event: CustomerLifecycleNotificationEvent): Promise<void> {
+    return this.customerLifecycle.execute(event);
+  }
+
+  @OnEvent(MESSAGING_EVENTS.ORDER_RETURN_COMPLETED, { async: true })
+  onOrderReturnCompleted(event: CustomerLifecycleNotificationEvent): Promise<void> {
+    return this.customerLifecycle.execute(event);
+  }
+
+  @OnEvent(MESSAGING_EVENTS.REFUND_INITIATED, { async: true })
+  onRefundInitiated(event: CustomerLifecycleNotificationEvent): Promise<void> {
+    return this.customerLifecycle.execute(event);
+  }
+
+  @OnEvent(MESSAGING_EVENTS.REFUND_SUCCEEDED, { async: true })
+  onRefundSucceeded(event: CustomerLifecycleNotificationEvent): Promise<void> {
+    return this.customerLifecycle.execute(event);
+  }
+
+  @OnEvent(MESSAGING_EVENTS.REFUND_FAILED, { async: true })
+  onRefundFailed(event: CustomerLifecycleNotificationEvent): Promise<void> {
+    return this.customerLifecycle.execute(event);
   }
 }

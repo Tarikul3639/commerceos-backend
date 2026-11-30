@@ -14,12 +14,15 @@ import {
   ActivityType,
 } from '../../../infrastructure/database/generated/prisma/client.js';
 import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
+import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
+import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 
 @Injectable()
 export class DecideOrderReturnService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly createActivityLog: CreateActivityLogService,
+    private readonly messagingEvents: MessagingEventPublisher,
   ) {}
 
   async approve(returnId: string, userId: string): Promise<void> {
@@ -98,6 +101,7 @@ export class DecideOrderReturnService {
       userId,
       newValue: { status: OrderReturnStatus.APPROVED },
     });
+    await this.notifyCustomer(returnId, 'approved', userId);
   }
 
   async reject(
@@ -126,6 +130,7 @@ export class DecideOrderReturnService {
         userId,
         newValue: { status: OrderReturnStatus.REJECTED, reason: reason.trim() },
       });
+      await this.notifyCustomer(returnId, 'rejected', userId, reason.trim());
       return;
     }
 
@@ -197,5 +202,68 @@ export class DecideOrderReturnService {
       userId,
       newValue: { status: OrderReturnStatus.COMPLETED },
     });
+    await this.notifyCustomer(returnId, 'completed', userId);
+  }
+
+  private async notifyCustomer(
+    returnId: string,
+    status: 'approved' | 'rejected' | 'completed',
+    userId: string,
+    rejectionReason?: string,
+  ): Promise<void> {
+    const orderReturn = await this.prisma.orderReturn.findUnique({
+      where: { id: returnId },
+      select: {
+        returnNo: true,
+        order: {
+          select: {
+            orderNumber: true,
+            customer: { select: { id: true, name: true, email: true } },
+          },
+        },
+      },
+    });
+    const customer = orderReturn?.order.customer;
+    if (!orderReturn || !customer?.email) return;
+
+    const common = {
+      recipient: {
+        type: RecipientType.CUSTOMER,
+        id: customer.id,
+        name: customer.name,
+        email: customer.email,
+      },
+      templateVariables: {
+        appName: 'CommerceOS',
+        customerName: customer.name,
+        orderNumber: orderReturn.order.orderNumber,
+        returnNo: orderReturn.returnNo,
+        rejectionReason: rejectionReason ?? '',
+        year: new Date().getFullYear(),
+      },
+      context: {
+        entityType: 'ORDER_RETURN',
+        entityId: returnId,
+        triggeredById: userId,
+      },
+      idempotencyKey: `order-return:${returnId}:${status}`,
+    };
+
+    if (status === 'approved') {
+      this.messagingEvents.orderReturnApproved({
+        ...common,
+        templateKey: 'email.returns.return-approved',
+      });
+    } else if (status === 'rejected') {
+      this.messagingEvents.orderReturnRejected({
+        ...common,
+        templateKey: 'email.returns.return-rejected',
+      });
+    } else {
+      this.messagingEvents.orderReturnCompleted({
+        ...common,
+        templateKey: 'email.returns.return-completed',
+      });
+    }
   }
 }

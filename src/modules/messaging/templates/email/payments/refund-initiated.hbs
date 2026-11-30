@@ -1,0 +1,10 @@
+{{#> base}}
+  <h1 style="margin:0 0 12px; font-size:26px;">Refund processing started</h1>
+  <p style="color:#57606a;">Hi <strong>{{customerName}}</strong>, we have started processing a refund for order <strong>#{{orderNumber}}</strong>.</p>
+  <table role="presentation" width="100%" cellpadding="12" style="border:1px solid #d0d7de; border-radius:8px;">
+    <tr><td>Refund reference</td><td align="right"><strong>{{refundId}}</strong></td></tr>
+    <tr><td>Amount</td><td align="right"><strong>{{amount}} {{currency}}</strong></td></tr>
+    <tr><td>Status</td><td align="right">Processing</td></tr>
+  </table>
+  <p style="color:#57606a;">We will send another email when the payment provider confirms the final result.</p>
+{{/base}}

@@ -52,11 +52,11 @@ export class MessagingController {
   @Post('retry')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Retry a failed message',
+    summary: 'Schedule a failed message retry',
     description:
-      'Retries only retryable failed messages whose next retry time has arrived and whose attempt limit has not been exhausted.',
+      'Moves an eligible retryable failed message back to the durable outbox. Delivery is asynchronous and will resume when Redis is available.',
   })
-  @ApiResponse({ status: 200, description: 'Retry processed.' })
+  @ApiResponse({ status: 200, description: 'Retry scheduled for asynchronous delivery.' })
   @ApiResponse({
     status: 400,
     description: 'Message is not eligible for retry.',

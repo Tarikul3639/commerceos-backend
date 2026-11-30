@@ -13,6 +13,8 @@ import {
   ActivityType,
 } from '../../../infrastructure/database/generated/prisma/client.js';
 import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
+import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
+import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 
 import {
   generateDocumentNumber,
@@ -24,6 +26,7 @@ export class CreateOrderReturnService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly createActivityLog: CreateActivityLogService,
+    private readonly messagingEvents: MessagingEventPublisher,
   ) {}
 
   async execute(
@@ -213,6 +216,46 @@ export class CreateOrderReturnService {
         itemCount: response.items.length,
       },
     });
+
+    const notification = await this.prisma.orderReturn.findUnique({
+      where: { id: response.id },
+      select: {
+        returnNo: true,
+        reason: true,
+        order: {
+          select: {
+            orderNumber: true,
+            customer: { select: { id: true, name: true, email: true } },
+          },
+        },
+      },
+    });
+    const customer = notification?.order.customer;
+    if (notification && customer?.email) {
+      this.messagingEvents.orderReturnRequested({
+        recipient: {
+          type: RecipientType.CUSTOMER,
+          id: customer.id,
+          name: customer.name,
+          email: customer.email,
+        },
+        templateKey: 'email.returns.return-requested',
+        templateVariables: {
+          appName: 'CommerceOS',
+          customerName: customer.name,
+          orderNumber: notification.order.orderNumber,
+          returnNo: notification.returnNo,
+          reason: notification.reason ?? 'Not provided',
+          year: new Date().getFullYear(),
+        },
+        context: {
+          entityType: 'ORDER_RETURN',
+          entityId: response.id,
+          triggeredById: userId,
+        },
+        idempotencyKey: `order-return:${response.id}:requested`,
+      });
+    }
 
     return response;
   }

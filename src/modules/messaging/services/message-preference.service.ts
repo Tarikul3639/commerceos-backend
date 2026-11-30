@@ -98,8 +98,8 @@ export class MessagePreferenceService {
     const raw = payload.context?.entityType ?? payload.metadata?.category;
     if (typeof raw !== 'string') return null;
     const value = raw.toUpperCase();
-    if (value.includes('ORDER')) return 'orders';
     if (value.includes('RETURN')) return 'returns';
+    if (value.includes('ORDER')) return 'orders';
     if (value.includes('INVENTORY') || value.includes('STOCK'))
       return 'inventory';
     if (value.includes('PAYMENT')) return 'payments';

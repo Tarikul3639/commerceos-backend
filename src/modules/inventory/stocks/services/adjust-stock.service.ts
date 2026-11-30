@@ -119,11 +119,14 @@ export class AdjustStockService {
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
 
+      const isStockOut = result.previousStock > 0 && result.quantity === 0;
       await this.createActivityLog.execute({
-        type: ActivityType.UPDATE,
+        type: isStockOut ? ActivityType.STATUS_CHANGE : ActivityType.UPDATE,
         module: ActivityModule.STOCK_MOVEMENT,
-        action: 'ADJUST_STOCK',
-        description: `Stock adjusted by ${dto.quantity} for ${result.entityType} ${result.id}`,
+        action: isStockOut ? 'STOCK_OUT' : 'ADJUST_STOCK',
+        description: isStockOut
+          ? `Stock depleted for ${result.entityType} ${result.id}`
+          : `Stock adjusted by ${dto.quantity} for ${result.entityType} ${result.id}`,
         entityType: result.entityType,
         entityId: result.id,
         oldValue: { quantity: result.previousStock },

@@ -1,0 +1,10 @@
+{{#> base}}
+  <h1 style="margin:0 0 12px; font-size:26px;">Your refund was successful</h1>
+  <p style="color:#57606a;">Hi <strong>{{customerName}}</strong>, your refund for order <strong>#{{orderNumber}}</strong> has been completed successfully.</p>
+  <table role="presentation" width="100%" cellpadding="12" style="border:1px solid #d0d7de; border-radius:8px;">
+    <tr><td>Refund reference</td><td align="right"><strong>{{refundId}}</strong></td></tr>
+    <tr><td>Refund amount</td><td align="right"><strong>{{amount}} {{currency}}</strong></td></tr>
+    <tr><td>Status</td><td align="right">Successful</td></tr>
+  </table>
+  <p style="color:#57606a;">The time it takes for the funds to appear may depend on your payment provider.</p>
+{{/base}}
