@@ -13,6 +13,7 @@ import {
 } from '../../../infrastructure/database/generated/prisma/client.js';
 import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
 import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
+import { MESSAGE_CONTEXT_EVENT_NAMES } from '../../messaging/core/constants/message-context-event.constants.js';
 import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { getEffectiveProductPrice } from '../../catalog/products/utils/effective-product-price.util.js';
@@ -119,7 +120,7 @@ export class CreateOrderService {
         year: new Date().getFullYear(),
       },
       context: {
-        eventName: 'order.created',
+        eventName: MESSAGE_CONTEXT_EVENT_NAMES.ORDER_CREATED,
         entityType: 'Order',
         entityId: order.id,
         triggeredById: userId ?? undefined,

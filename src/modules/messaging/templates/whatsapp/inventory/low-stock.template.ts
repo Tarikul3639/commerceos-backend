@@ -4,7 +4,7 @@ import { TemplateStatus } from '../../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../../core/interfaces/message-template.interface.js';
 
 /** Staff-facing WhatsApp alert when inventory reaches its configured threshold. */
-export const WHATSAPP_LOW_STOCK_TEMPLATE: MessageTemplate = {
+export const WHATSAPP_LOW_STOCK_TEMPLATE = {
   key: 'whatsapp.inventory.low-stock',
   channel: MessageChannel.WHATSAPP,
   type: MessageType.ALERT,
@@ -26,4 +26,4 @@ export const WHATSAPP_LOW_STOCK_TEMPLATE: MessageTemplate = {
     templateName: 'low_stock_alert',
     approvalRequired: true,
   },
-};
+} satisfies MessageTemplate;

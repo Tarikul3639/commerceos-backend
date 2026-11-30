@@ -3,7 +3,7 @@ import { MessageType } from '../../../core/enums/message-type.enum.js';
 import { TemplateStatus } from '../../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../../core/interfaces/message-template.interface.js';
 
-export const WHATSAPP_AUTH_PASSWORD_RESET_TEMPLATE: MessageTemplate = {
+export const WHATSAPP_AUTH_PASSWORD_RESET_TEMPLATE = {
   key: 'whatsapp.auth.password-reset',
   channel: MessageChannel.WHATSAPP,
   type: MessageType.AUTHENTICATION,
@@ -18,4 +18,4 @@ export const WHATSAPP_AUTH_PASSWORD_RESET_TEMPLATE: MessageTemplate = {
     templateName: 'password_reset',
     approvalRequired: true,
   },
-};
+} satisfies MessageTemplate;

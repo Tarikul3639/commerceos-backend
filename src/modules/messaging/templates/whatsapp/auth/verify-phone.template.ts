@@ -7,7 +7,7 @@ import type { MessageTemplate } from '../../../core/interfaces/message-template.
  * Provider-neutral WhatsApp authentication content.
  * The final provider template must be approved by Meta before production use.
  */
-export const WHATSAPP_VERIFY_PHONE_TEMPLATE: MessageTemplate = {
+export const WHATSAPP_VERIFY_PHONE_TEMPLATE = {
   key: 'whatsapp.auth.verify-phone',
   channel: MessageChannel.WHATSAPP,
   type: MessageType.AUTHENTICATION,
@@ -21,4 +21,4 @@ export const WHATSAPP_VERIFY_PHONE_TEMPLATE: MessageTemplate = {
     providerCategory: 'AUTHENTICATION',
     templateName: 'verify_phone',
   },
-};
+} satisfies MessageTemplate;

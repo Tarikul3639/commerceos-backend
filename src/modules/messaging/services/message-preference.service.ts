@@ -31,8 +31,6 @@ export class MessagePreferenceService {
    * @param payload - Outbound message payload being evaluated for delivery.
    */
   async isEnabled(payload: MessagePayload): Promise<boolean> {
-    if (!(await this.isChannelEnabled(payload.channel))) return false;
-
     if (payload.templateKey && !this.isTemplateEnabled(payload.templateKey)) {
       return false;
     }

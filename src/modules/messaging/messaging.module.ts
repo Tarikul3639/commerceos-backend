@@ -109,6 +109,7 @@ import { CreateNotificationService } from './management/services/create-notifica
   exports: [
     CreateMessageService,
     DispatchMessageService,
+    NotificationEventSettingsService,
     MessageStatusService,
     RetryMessageService,
     MessagingEventPublisher,

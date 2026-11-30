@@ -381,3 +381,5 @@ export const EMAIL_TEMPLATE_REGISTRY = {
     version: 1,
   },
 } as const satisfies Record<string, RegisteredEmailTemplate>;
+
+export type EmailTemplateKey = keyof typeof EMAIL_TEMPLATE_REGISTRY;

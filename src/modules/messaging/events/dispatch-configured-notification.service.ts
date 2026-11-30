@@ -4,6 +4,11 @@ import { MessageChannel as PrismaMessageChannel } from '../../../infrastructure/
 import { MessageType } from '../core/enums/message-type.enum.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { CreateMessageService } from '../services/create-message.service.js';
+import {
+  MessageChannelDisabledError,
+  MessagePreferenceDisabledError,
+} from '../core/errors/messaging.errors.js';
+import type { MessagePayload } from '../core/interfaces/message-payload.interface.js';
 import type { MessagingNotificationEvent } from './messaging-event.publisher.js';
 import {
   NOTIFICATION_EVENT_CONFIG,
@@ -11,8 +16,9 @@ import {
 } from './notification-event.config.js';
 
 /**
- * Fans a single business notification event out to all administrator-selected
- * and globally enabled messaging channels.
+ * Fans a business notification event out to administrator-selected channels.
+ * Disabled or opted-out deliveries are persisted as CANCELLED messages with
+ * an explicit reason so administrators can see why no delivery was attempted.
  */
 @Injectable()
 export class DispatchConfiguredNotificationService {
@@ -25,20 +31,11 @@ export class DispatchConfiguredNotificationService {
     private readonly createMessage: CreateMessageService,
   ) {}
 
-  /**
-   * Resolves enabled channels and templates for a notification event and dispatches
-   * independent message creation calls without failing the fan-out on single-channel errors.
-   *
-   * @param eventKey - Configured business notification event identifier.
-   * @param event - Event payload containing recipient, template variables, context, and base idempotency key.
-   * @param type - Message classification defaulting to transactional.
-   */
   async execute(
     eventKey: NotificationEventKey,
     event: MessagingNotificationEvent,
     type: MessageType = MessageType.TRANSACTIONAL,
   ): Promise<void> {
-    // Look up static template bindings for the event; warn and exit if unconfigured
     const config = NOTIFICATION_EVENT_CONFIG.find(
       (item) => item.eventKey === eventKey,
     );
@@ -49,7 +46,6 @@ export class DispatchConfiguredNotificationService {
       return;
     }
 
-    // Load admin-configured channels for the event, falling back to EMAIL by default
     const saved = await this.prisma.messagingEventSetting.findUnique({
       where: { eventKey },
       select: { channels: true },
@@ -58,22 +54,7 @@ export class DispatchConfiguredNotificationService {
       PrismaMessageChannel.EMAIL,
     ];
 
-    // Filter out channels explicitly disabled globally (missing settings default to enabled)
-    const globalSettings = await this.prisma.messagingChannelSetting.findMany({
-      where: { channel: { in: selected } },
-      select: { channel: true, enabled: true },
-    });
-    const disabledChannels = new Set(
-      globalSettings
-        .filter((setting) => !setting.enabled)
-        .map((setting) => setting.channel),
-    );
-    const enabledSelected = selected.filter(
-      (channel) => !disabledChannels.has(channel),
-    );
-
-    // Build per-channel delivery descriptors with channel-scoped idempotency keys for non-email channels
-    const deliveries = enabledSelected.flatMap((channel) => {
+    const deliveries = selected.flatMap((channel) => {
       const templateKey =
         config.templates[channel as unknown as keyof typeof config.templates];
       if (!templateKey) return [];
@@ -89,10 +70,9 @@ export class DispatchConfiguredNotificationService {
       ];
     });
 
-    // Dispatch across all target channels concurrently so a single failure does not block others
     const results = await Promise.allSettled(
-      deliveries.map((delivery) =>
-        this.createMessage.execute({
+      deliveries.map(async (delivery) => {
+        const payload: MessagePayload = {
           channel: delivery.channel,
           type,
           recipient: event.recipient,
@@ -100,11 +80,30 @@ export class DispatchConfiguredNotificationService {
           templateVariables: event.templateVariables,
           context: event.context,
           idempotencyKey: delivery.idempotencyKey,
-        }),
-      ),
+        };
+
+        try {
+          return await this.createMessage.execute(payload);
+        } catch (error: unknown) {
+          if (error instanceof MessageChannelDisabledError) {
+            return this.createMessage.execute(payload, {
+              suppressedReason:
+                delivery.channel +
+                ' delivery was not sent because this channel is disabled in Messaging Settings.',
+            });
+          }
+          if (error instanceof MessagePreferenceDisabledError) {
+            return this.createMessage.execute(payload, {
+              suppressedReason:
+                delivery.channel +
+                ' delivery was not sent because the recipient has disabled this notification channel or category in notification preferences.',
+            });
+          }
+          throw error;
+        }
+      }),
     );
 
-    // Log any rejected channel deliveries with stack traces or stringified errors
     results.forEach((result, index) => {
       if (result.status === 'rejected') {
         this.logger.error(

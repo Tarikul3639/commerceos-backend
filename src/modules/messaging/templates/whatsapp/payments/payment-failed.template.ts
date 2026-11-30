@@ -3,7 +3,7 @@ import { MessageType } from '../../../core/enums/message-type.enum.js';
 import { TemplateStatus } from '../../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../../core/interfaces/message-template.interface.js';
 
-export const WHATSAPP_PAYMENT_FAILED_TEMPLATE: MessageTemplate = {
+export const WHATSAPP_PAYMENT_FAILED_TEMPLATE = {
   key: 'whatsapp.payments.payment-failed',
   channel: MessageChannel.WHATSAPP,
   type: MessageType.TRANSACTIONAL,
@@ -24,4 +24,4 @@ export const WHATSAPP_PAYMENT_FAILED_TEMPLATE: MessageTemplate = {
     templateName: 'payment_failed',
     approvalRequired: true,
   },
-};
+} satisfies MessageTemplate;

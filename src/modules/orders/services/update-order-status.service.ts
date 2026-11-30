@@ -15,6 +15,7 @@ import {
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { CreateActivityLogService } from '../../activity-logs/services/create-activity-log.service.js';
 import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
+import { MESSAGE_CONTEXT_EVENT_NAMES } from '../../messaging/core/constants/message-context-event.constants.js';
 import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 
 import { UpdateOrderStatusDto } from '../dto/requests/update-order-status.dto.js';
@@ -185,7 +186,7 @@ export class UpdateOrderStatusService {
               year: new Date().getFullYear(),
             },
             context: {
-              eventName: 'order.updated',
+              eventName: MESSAGE_CONTEXT_EVENT_NAMES.ORDER_UPDATED,
               entityType: 'Order',
               entityId: order.id,
             },

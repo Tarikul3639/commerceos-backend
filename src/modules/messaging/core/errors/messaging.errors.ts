@@ -1,3 +1,5 @@
+import { ServiceUnavailableException } from '@nestjs/common';
+
 /** Base error for application-level messaging failures. */
 export class MessagingError extends Error {
   constructor(
@@ -53,6 +55,22 @@ export class MessageNotFoundError extends MessagingError {
     super(`Message not found: ${messageId}.`, 'MESSAGE_NOT_FOUND', {
       messageId,
     });
+  }
+}
+
+/** Error raised when a messaging channel is globally disabled. */
+export class MessageChannelDisabledError extends ServiceUnavailableException {
+  constructor(
+    channel: string,
+    message = 'This messaging channel is temporarily unavailable. Please try again later.',
+  ) {
+    super({
+      success: false,
+      message,
+      code: 'MESSAGE_CHANNEL_DISABLED',
+      details: { channel },
+    });
+    this.name = 'MessageChannelDisabledError';
   }
 }
 

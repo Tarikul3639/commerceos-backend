@@ -5,6 +5,7 @@ import {
   MessageNotFoundError,
 } from '../core/errors/messaging.errors.js';
 import { MessageStatus as PrismaMessageStatus } from '../../../infrastructure/database/generated/prisma/client.js';
+import { isPasswordResetMessageExpired } from '../core/utils/password-reset-message.util.js';
 
 /**
  * Schedules an eligible retry by returning the message to the durable outbox.
@@ -23,6 +24,13 @@ export class RetryMessageService {
     });
 
     if (!message) throw new MessageNotFoundError(messageId);
+
+    if (isPasswordResetMessageExpired(message.templateKey, message.context)) {
+      throw new InvalidMessageError(
+        'The password reset link has expired. Ask the user to request a new reset link.',
+        { messageId },
+      );
+    }
 
     if (
       message.status !== PrismaMessageStatus.RETRYING &&

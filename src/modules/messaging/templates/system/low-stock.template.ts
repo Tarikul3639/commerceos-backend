@@ -4,7 +4,7 @@ import { TemplateStatus } from '../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../core/interfaces/message-template.interface.js';
 
 /** In-app alert shown to staff when stock reaches its configured threshold. */
-export const SYSTEM_LOW_STOCK_TEMPLATE: MessageTemplate = {
+export const SYSTEM_LOW_STOCK_TEMPLATE = {
   key: 'system.inventory.low-stock',
   channel: MessageChannel.SYSTEM,
   type: MessageType.ALERT,
@@ -16,4 +16,4 @@ export const SYSTEM_LOW_STOCK_TEMPLATE: MessageTemplate = {
   description:
     'Alert staff when inventory reaches its configured low-stock threshold.',
   version: 1,
-};
+} satisfies MessageTemplate;

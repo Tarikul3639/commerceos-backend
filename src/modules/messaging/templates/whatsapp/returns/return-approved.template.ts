@@ -3,7 +3,7 @@ import { MessageType } from '../../../core/enums/message-type.enum.js';
 import { TemplateStatus } from '../../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../../core/interfaces/message-template.interface.js';
 
-export const WHATSAPP_RETURN_APPROVED_TEMPLATE: MessageTemplate = {
+export const WHATSAPP_RETURN_APPROVED_TEMPLATE = {
   key: 'whatsapp.returns.return-approved',
   channel: MessageChannel.WHATSAPP,
   type: MessageType.TRANSACTIONAL,
@@ -18,4 +18,4 @@ export const WHATSAPP_RETURN_APPROVED_TEMPLATE: MessageTemplate = {
     templateName: 'return_approved',
     approvalRequired: true,
   },
-};
+} satisfies MessageTemplate;

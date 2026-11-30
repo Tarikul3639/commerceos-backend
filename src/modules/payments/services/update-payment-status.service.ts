@@ -18,6 +18,7 @@ import {
 import { PaymentMethod } from '../../../infrastructure/database/generated/prisma/enums.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
+import { MESSAGE_CONTEXT_EVENT_NAMES } from '../../messaging/core/constants/message-context-event.constants.js';
 import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 
 import { UpdatePaymentStatusDto } from '../dto/requests/update-payment-status.dto.js';
@@ -220,8 +221,8 @@ export class UpdatePaymentStatusService {
           context: {
             eventName:
               dto.status === PaymentStatus.PAID
-                ? 'payment.successful'
-                : 'payment.failed',
+                ? MESSAGE_CONTEXT_EVENT_NAMES.PAYMENT_SUCCESSFUL
+                : MESSAGE_CONTEXT_EVENT_NAMES.PAYMENT_FAILED,
             entityType: 'Payment',
             entityId: updatedPayment.id,
           },

@@ -4,7 +4,7 @@ import { TemplateStatus } from '../../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../../core/interfaces/message-template.interface.js';
 
 /** Provider-neutral WhatsApp order confirmation; provider approval is required. */
-export const WHATSAPP_ORDER_CONFIRMATION_TEMPLATE: MessageTemplate = {
+export const WHATSAPP_ORDER_CONFIRMATION_TEMPLATE = {
   key: 'whatsapp.orders.order-confirmation',
   channel: MessageChannel.WHATSAPP,
   type: MessageType.TRANSACTIONAL,
@@ -15,4 +15,4 @@ export const WHATSAPP_ORDER_CONFIRMATION_TEMPLATE: MessageTemplate = {
   description: 'Confirm that a customer order has been received.',
   version: 1,
   metadata: { providerCategory: 'UTILITY', templateName: 'order_confirmation' },
-};
+} satisfies MessageTemplate;

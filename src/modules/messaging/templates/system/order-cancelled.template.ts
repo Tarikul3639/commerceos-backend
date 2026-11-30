@@ -4,7 +4,7 @@ import { TemplateStatus } from '../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../core/interfaces/message-template.interface.js';
 
 /** In-app notification shown to staff when an order is cancelled. */
-export const SYSTEM_ORDER_CANCELLED_TEMPLATE: MessageTemplate = {
+export const SYSTEM_ORDER_CANCELLED_TEMPLATE = {
   key: 'system.orders.order-cancelled',
   channel: MessageChannel.SYSTEM,
   type: MessageType.ALERT,
@@ -15,4 +15,4 @@ export const SYSTEM_ORDER_CANCELLED_TEMPLATE: MessageTemplate = {
   requiredVariables: ['orderNumber', 'customerName'],
   description: 'Notify staff when a customer order is cancelled.',
   version: 1,
-};
+} satisfies MessageTemplate;

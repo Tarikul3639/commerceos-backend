@@ -3,6 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
 import { CustomerStatus } from '../../../../infrastructure/database/generated/prisma/enums.js';
 import { MessagingEventPublisher } from '../../../messaging/events/messaging-event.publisher.js';
+import { MESSAGE_CONTEXT_EVENT_NAMES } from '../../../messaging/core/constants/message-context-event.constants.js';
+import { MessageChannel } from '../../../messaging/core/enums/message-channel.enum.js';
+import { CreateMessageService } from '../../../messaging/services/create-message.service.js';
+import { NotificationEventSettingsService } from '../../../messaging/management/services/notification-event-settings.service.js';
 import { RecipientType } from '../../../messaging/core/enums/recipient-type.enum.js';
 import { ForgotPasswordDto } from '../dto/requests/forgot-password.dto.js';
 import { CustomerTokenService } from './token.service.js';
@@ -15,9 +19,23 @@ export class CustomerForgotPasswordService {
     private readonly configService: ConfigService,
     private readonly tokenService: CustomerTokenService,
     private readonly messagingEvents: MessagingEventPublisher,
+    private readonly createMessage: CreateMessageService,
+    private readonly notificationSettings: NotificationEventSettingsService,
   ) {}
 
   async execute(dto: ForgotPasswordDto): Promise<void> {
+    // Check before looking up the account or rotating any existing reset token.
+    const unavailableMessage =
+      'Password reset is temporarily unavailable. Please try again later.';
+    await this.createMessage.assertChannelEnabled(
+      MessageChannel.EMAIL,
+      unavailableMessage,
+    );
+    await this.notificationSettings.assertChannelEnabled(
+      'auth.password-reset',
+      MessageChannel.EMAIL,
+      unavailableMessage,
+    );
     const customer = await this.prismaService.customer.findUnique({
       where: { email: dto.email },
       select: { id: true, name: true, email: true, status: true },
@@ -61,9 +79,10 @@ export class CustomerForgotPasswordService {
         year: new Date().getFullYear(),
       },
       context: {
-        eventName: 'customer.password-reset-requested',
+        eventName: MESSAGE_CONTEXT_EVENT_NAMES.CUSTOMER_PASSWORD_RESET_REQUESTED,
         entityType: 'Customer',
         entityId: customer.id,
+        metadata: { resetTokenExpiresAt: expiresAt.toISOString() },
       },
       idempotencyKey: `customer-password-reset:${customer.id}:${tokenHash}`,
     });

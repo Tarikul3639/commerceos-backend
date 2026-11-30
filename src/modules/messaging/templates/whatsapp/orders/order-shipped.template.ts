@@ -4,7 +4,7 @@ import { TemplateStatus } from '../../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../../core/interfaces/message-template.interface.js';
 
 /** Provider-neutral WhatsApp shipment update; provider approval is required. */
-export const WHATSAPP_ORDER_SHIPPED_TEMPLATE: MessageTemplate = {
+export const WHATSAPP_ORDER_SHIPPED_TEMPLATE = {
   key: 'whatsapp.orders.order-shipped',
   channel: MessageChannel.WHATSAPP,
   type: MessageType.TRANSACTIONAL,
@@ -15,4 +15,4 @@ export const WHATSAPP_ORDER_SHIPPED_TEMPLATE: MessageTemplate = {
   description: 'Notify a customer that their order has shipped.',
   version: 1,
   metadata: { providerCategory: 'UTILITY', templateName: 'order_shipped' },
-};
+} satisfies MessageTemplate;

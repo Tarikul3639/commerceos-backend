@@ -4,7 +4,7 @@ import { TemplateStatus } from '../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../core/interfaces/message-template.interface.js';
 
 /** In-app alert shown to staff when a customer requests a return. */
-export const SYSTEM_RETURN_REQUESTED_TEMPLATE: MessageTemplate = {
+export const SYSTEM_RETURN_REQUESTED_TEMPLATE = {
   key: 'system.returns.return-requested',
   channel: MessageChannel.SYSTEM,
   type: MessageType.ALERT,
@@ -15,4 +15,4 @@ export const SYSTEM_RETURN_REQUESTED_TEMPLATE: MessageTemplate = {
   requiredVariables: ['orderNumber', 'customerName', 'returnId'],
   description: 'Alert staff when a customer submits a return request.',
   version: 1,
-};
+} satisfies MessageTemplate;

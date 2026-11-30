@@ -3,7 +3,7 @@ import { MessageType } from '../../../core/enums/message-type.enum.js';
 import { TemplateStatus } from '../../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../../core/interfaces/message-template.interface.js';
 
-export const WHATSAPP_ORDER_CANCELLED_TEMPLATE: MessageTemplate = {
+export const WHATSAPP_ORDER_CANCELLED_TEMPLATE = {
   key: 'whatsapp.orders.order-cancelled',
   channel: MessageChannel.WHATSAPP,
   type: MessageType.TRANSACTIONAL,
@@ -18,4 +18,4 @@ export const WHATSAPP_ORDER_CANCELLED_TEMPLATE: MessageTemplate = {
     templateName: 'order_cancelled',
     approvalRequired: true,
   },
-};
+} satisfies MessageTemplate;

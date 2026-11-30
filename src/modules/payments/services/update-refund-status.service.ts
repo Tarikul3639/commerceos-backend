@@ -13,6 +13,7 @@ import {
 import { CancelOrderService } from '../../orders/services/cancel-order.service.js';
 import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
 import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
+import type { CustomerLifecycleNotificationEvent } from '../../messaging/events/messaging-event.publisher.js';
 
 @Injectable()
 export class UpdateRefundStatusService {
@@ -156,7 +157,7 @@ export class UpdateRefundStatusService {
 
     const status =
       refund.status === PaymentStatus.PAID ? 'succeeded' : 'failed';
-    const event = {
+    const event: CustomerLifecycleNotificationEvent = {
       recipient: {
         type: RecipientType.CUSTOMER,
         id: customer.id,

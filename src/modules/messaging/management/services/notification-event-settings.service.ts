@@ -6,11 +6,15 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { MessageChannel } from '../../core/enums/message-channel.enum.js';
 import { MessageChannel as PrismaMessageChannel } from '../../../../infrastructure/database/generated/prisma/enums.js';
-import { NOTIFICATION_EVENT_CONFIG } from '../../events/notification-event.config.js';
+import {
+  NOTIFICATION_EVENT_CONFIG,
+  type NotificationEventKey,
+} from '../../events/notification-event.config.js';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
 import { TemplateStatus } from '../../core/enums/template-status.enum.js';
 import { getRegisteredTemplate } from '../../templates/registry/template.registry.js';
 import { getMetaWhatsAppConfiguration } from '../../../../infrastructure/messaging/providers/whatsapp/meta/meta-whatsapp.config.js';
+import { MessageChannelDisabledError } from '../../core/errors/messaging.errors.js';
 
 type ChannelReadiness = {
   ready: boolean;
@@ -79,6 +83,22 @@ export class NotificationEventSettingsService {
     return { ready: true };
   }
 
+  /** Fails synchronously when an admin has disabled a channel for an event. */
+  async assertChannelEnabled(
+    eventKey: NotificationEventKey,
+    channel: MessageChannel,
+    message: string,
+  ): Promise<void> {
+    const saved = await this.prisma.messagingEventSetting.findUnique({
+      where: { eventKey },
+      select: { channels: true },
+    });
+    const enabledChannels = saved?.channels ?? [PrismaMessageChannel.EMAIL];
+    if (!enabledChannels.includes(channel as unknown as PrismaMessageChannel)) {
+      throw new MessageChannelDisabledError(channel, message);
+    }
+  }
+
   /** Returns registered event channels even before external provider setup is complete. */
   async get() {
     const rows = await this.prisma.messagingEventSetting.findMany();
@@ -123,7 +143,7 @@ export class NotificationEventSettingsService {
   }
 
   /** Validates provider readiness before persisting an event channel selection. */
-  async update(eventKey: string, channels: MessageChannel[]) {
+  async update(eventKey: NotificationEventKey, channels: MessageChannel[]) {
     const event = NOTIFICATION_EVENT_CONFIG.find(
       (item) => item.eventKey === eventKey,
     );

@@ -1,4 +1,5 @@
 import { MessageChannel } from '../core/enums/message-channel.enum.js';
+import type { TemplateKey } from '../templates/registry/template.registry.js';
 
 export type NotificationEventType =
   'AUTHENTICATION' | 'TRANSACTIONAL' | 'ALERT';
@@ -7,7 +8,7 @@ export interface NotificationEventConfig {
   readonly eventKey: string;
   readonly label: string;
   readonly description: string;
-  readonly templates: Partial<Record<MessageChannel, string>>;
+  readonly templates: Partial<Record<MessageChannel, TemplateKey>>;
   readonly type: NotificationEventType;
 }
 
@@ -20,6 +21,16 @@ export const NOTIFICATION_EVENT_CONFIG = [
     templates: {
       [MessageChannel.EMAIL]: 'email.auth.welcome',
       [MessageChannel.WHATSAPP]: 'whatsapp.auth.welcome',
+    },
+    type: 'AUTHENTICATION',
+  },
+  {
+    eventKey: 'auth.email-verification',
+    label: 'Email verification requested',
+    description:
+      'Verification link sent when an active user requests email verification.',
+    templates: {
+      [MessageChannel.EMAIL]: 'email.auth.verify-email',
     },
     type: 'AUTHENTICATION',
   },
@@ -188,3 +199,10 @@ export const NOTIFICATION_EVENT_CONFIG = [
 
 export type NotificationEventKey =
   (typeof NOTIFICATION_EVENT_CONFIG)[number]['eventKey'];
+
+/** Narrows route parameters and other untrusted strings to configured event keys. */
+export function isNotificationEventKey(
+  value: string,
+): value is NotificationEventKey {
+  return NOTIFICATION_EVENT_CONFIG.some((event) => event.eventKey === value);
+}

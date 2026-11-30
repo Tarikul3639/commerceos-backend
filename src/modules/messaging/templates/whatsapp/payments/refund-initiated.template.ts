@@ -3,7 +3,7 @@ import { MessageType } from '../../../core/enums/message-type.enum.js';
 import { TemplateStatus } from '../../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../../core/interfaces/message-template.interface.js';
 
-export const WHATSAPP_REFUND_INITIATED_TEMPLATE: MessageTemplate = {
+export const WHATSAPP_REFUND_INITIATED_TEMPLATE = {
   key: 'whatsapp.payments.refund-initiated',
   channel: MessageChannel.WHATSAPP,
   type: MessageType.TRANSACTIONAL,
@@ -24,4 +24,4 @@ export const WHATSAPP_REFUND_INITIATED_TEMPLATE: MessageTemplate = {
     templateName: 'refund_initiated',
     approvalRequired: true,
   },
-};
+} satisfies MessageTemplate;

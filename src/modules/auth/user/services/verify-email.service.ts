@@ -8,10 +8,11 @@ import {
   UserStatus,
 } from '../../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
-import { CreateMessageService } from '../../../messaging/services/create-message.service.js';
+import { MessagingEventPublisher } from '../../../messaging/events/messaging-event.publisher.js';
+import { MESSAGE_CONTEXT_EVENT_NAMES } from '../../../messaging/core/constants/message-context-event.constants.js';
 import { MessageChannel } from '../../../messaging/core/enums/message-channel.enum.js';
-import { MessageType } from '../../../messaging/core/enums/message-type.enum.js';
 import { RecipientType } from '../../../messaging/core/enums/recipient-type.enum.js';
+import { CreateMessageService } from '../../../messaging/services/create-message.service.js';
 
 import { TokenService } from './token.service.js';
 
@@ -21,6 +22,7 @@ export class VerifyEmailService {
     private readonly prismaService: PrismaService,
     private readonly configService: ConfigService,
     private readonly tokenService: TokenService,
+    private readonly messagingEvents: MessagingEventPublisher,
     private readonly createMessage: CreateMessageService,
   ) {}
 
@@ -82,6 +84,11 @@ export class VerifyEmailService {
     isVerified: boolean;
     status: UserStatus;
   }): Promise<void> {
+    await this.createMessage.assertChannelEnabled(
+      MessageChannel.EMAIL,
+      'Email verification is temporarily unavailable. Please try again later.',
+    );
+
     const token = this.tokenService.generateRandomToken();
     const tokenHash = this.tokenService.hashToken(token);
     const expiresIn = this.configService.getOrThrow<StringValue>(
@@ -112,9 +119,7 @@ export class VerifyEmailService {
       this.configService.getOrThrow<string>('app.frontendUrl');
     const verificationUrl = `${frontendUrl}/verify-email?token=${token}`;
 
-    await this.createMessage.execute({
-      channel: MessageChannel.EMAIL,
-      type: MessageType.AUTHENTICATION,
+    this.messagingEvents.userEmailVerificationRequested({
       recipient: {
         type: RecipientType.USER,
         id: user.id,
@@ -129,7 +134,11 @@ export class VerifyEmailService {
         expireIn: expiresIn,
         year: new Date().getFullYear(),
       },
-      context: { entityType: 'USER', entityId: user.id },
+      context: {
+        eventName: MESSAGE_CONTEXT_EVENT_NAMES.USER_EMAIL_VERIFICATION_REQUESTED,
+        entityType: 'User',
+        entityId: user.id,
+      },
       idempotencyKey: `user-email-verification:${user.id}:${tokenHash}`,
     });
   }

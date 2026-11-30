@@ -11,6 +11,7 @@ import {
 import {
   IdempotencyConflictError,
   InvalidMessageError,
+  MessageChannelDisabledError,
   MessagePreferenceDisabledError,
 } from '../core/errors/messaging.errors.js';
 import type { MessagePayload } from '../core/interfaces/message-payload.interface.js';
@@ -29,7 +30,20 @@ export class CreateMessageService {
     private readonly preferences: MessagePreferenceService,
   ) {}
 
-  async execute(payload: MessagePayload) {
+  /** Fails before any token or message side effects when a channel is globally disabled. */
+  async assertChannelEnabled(
+    channel: MessagePayload['channel'],
+    message?: string,
+  ): Promise<void> {
+    if (!(await this.preferences.isChannelEnabled(channel))) {
+      throw new MessageChannelDisabledError(channel, message);
+    }
+  }
+
+  async execute(
+    payload: MessagePayload,
+    options?: { suppressedReason?: string },
+  ) {
     if (
       payload.idempotencyKey &&
       payload.idempotencyKey.length > MESSAGING_IDEMPOTENCY.maxKeyLength
@@ -42,12 +56,19 @@ export class CreateMessageService {
       );
     }
 
+    if (!options?.suppressedReason) {
+      await this.assertChannelEnabled(payload.channel);
+    }
+
     const recipient = await this.resolveRecipient.execute(
       payload.recipient,
       payload.channel,
     );
     const normalized = { ...payload, recipient };
-    if (!(await this.preferences.isEnabled(normalized))) {
+    if (
+      !options?.suppressedReason &&
+      !(await this.preferences.isEnabled(normalized))
+    ) {
       throw new MessagePreferenceDisabledError(payload.channel, recipient.id);
     }
 
@@ -94,9 +115,12 @@ export class CreateMessageService {
         channel: payload.channel,
         type: payload.type,
         priority: payload.priority ?? MESSAGING_DEFAULTS.priority,
-        status: scheduled
-          ? PrismaMessageStatus.QUEUED
-          : PrismaMessageStatus.PENDING,
+        status: options?.suppressedReason
+          ? PrismaMessageStatus.CANCELLED
+          : scheduled
+            ? PrismaMessageStatus.QUEUED
+            : PrismaMessageStatus.PENDING,
+        lastError: options?.suppressedReason,
         recipientType: recipient.type,
         recipientId: recipient.id,
         recipientName: recipient.name,

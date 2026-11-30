@@ -36,6 +36,13 @@ export class MessagingEventListener {
     return this.userRegistered.execute(event);
   }
 
+  @OnEvent(MESSAGING_EVENTS.USER_EMAIL_VERIFICATION_REQUESTED, { async: true })
+  onUserEmailVerificationRequested(
+    event: CustomerLifecycleNotificationEvent,
+  ): Promise<void> {
+    return this.customerLifecycle.execute(event);
+  }
+
   @OnEvent(MESSAGING_EVENTS.PASSWORD_RESET, { async: true })
   onPasswordReset(event: MessagingNotificationEvent): Promise<void> {
     return this.passwordReset.execute(event);

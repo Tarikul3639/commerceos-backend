@@ -21,6 +21,7 @@ import { CreateUserDto } from '../dto/requests/create-user.dto.js';
 import { UserResponseDto } from '../dto/responses/user-response.dto.js';
 
 import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
+import { MESSAGE_CONTEXT_EVENT_NAMES } from '../../messaging/core/constants/message-context-event.constants.js';
 import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 import { hashPassword } from '../../../common/utils/password.util.js';
 
@@ -138,7 +139,7 @@ export class CreateUserService {
         year: new Date().getFullYear(),
       },
       context: {
-        eventName: 'user.registered',
+        eventName: MESSAGE_CONTEXT_EVENT_NAMES.USER_REGISTERED,
         entityType: 'User',
         entityId: user.id,
         triggeredById: requesterId,

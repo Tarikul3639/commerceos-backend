@@ -13,6 +13,7 @@ import {
 } from '../../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
 import { CreateMessageService } from '../../../messaging/services/create-message.service.js';
+import type { EmailTemplateKey } from '../../../messaging/templates/email/email-template.registry.js';
 import { MessageChannel } from '../../../messaging/core/enums/message-channel.enum.js';
 import { MessageType } from '../../../messaging/core/enums/message-type.enum.js';
 import { RecipientType } from '../../../messaging/core/enums/recipient-type.enum.js';
@@ -89,7 +90,7 @@ export class CustomerVerifyEmailService {
         name: customer.name,
         email: customer.email,
       },
-      templateKey: 'email.auth.verify-email',
+      templateKey: 'email.auth.verify-email' satisfies EmailTemplateKey,
       templateVariables: {
         appName: this.configService.getOrThrow<string>('app.name'),
         name: customer.name,

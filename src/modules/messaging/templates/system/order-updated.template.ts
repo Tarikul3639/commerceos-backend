@@ -4,7 +4,7 @@ import { TemplateStatus } from '../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../core/interfaces/message-template.interface.js';
 
 /** In-app notification shown to staff after a supported order status change. */
-export const SYSTEM_ORDER_UPDATED_TEMPLATE: MessageTemplate = {
+export const SYSTEM_ORDER_UPDATED_TEMPLATE = {
   key: 'system.orders.order-updated',
   channel: MessageChannel.SYSTEM,
   type: MessageType.NOTIFICATION,
@@ -15,4 +15,4 @@ export const SYSTEM_ORDER_UPDATED_TEMPLATE: MessageTemplate = {
   requiredVariables: ['orderNumber', 'status'],
   description: 'Notify staff when an order fulfilment status changes.',
   version: 1,
-};
+} satisfies MessageTemplate;

@@ -3,9 +3,12 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { MessageContext } from '../core/types/message-context.type.js';
 import type { TemplateVariables } from '../core/types/template-variables.type.js';
 import type { MessageRecipient } from '../core/interfaces/recipient.interface.js';
+import type { TemplateKey } from '../templates/registry/template.registry.js';
 
 export const MESSAGING_EVENTS = {
   USER_REGISTERED: 'messaging.user.registered',
+  USER_EMAIL_VERIFICATION_REQUESTED:
+    'messaging.user-email-verification.requested',
   PASSWORD_RESET: 'messaging.password-reset',
   ORDER_CREATED: 'messaging.order.created',
   ORDER_UPDATED: 'messaging.order.updated',
@@ -34,7 +37,7 @@ export interface OrderUpdatedEvent extends MessagingNotificationEvent {
 }
 
 export interface CustomerLifecycleNotificationEvent extends MessagingNotificationEvent {
-  templateKey: string;
+  templateKey: TemplateKey;
 }
 
 /** Publishes business events without coupling domain modules to delivery logic. */
@@ -44,6 +47,15 @@ export class MessagingEventPublisher {
 
   userRegistered(event: MessagingNotificationEvent): void {
     this.eventEmitter.emit(MESSAGING_EVENTS.USER_REGISTERED, event);
+  }
+
+  userEmailVerificationRequested(
+    event: CustomerLifecycleNotificationEvent,
+  ): void {
+    this.eventEmitter.emit(
+      MESSAGING_EVENTS.USER_EMAIL_VERIFICATION_REQUESTED,
+      event,
+    );
   }
 
   passwordResetRequested(event: MessagingNotificationEvent): void {

@@ -4,7 +4,7 @@ import { TemplateStatus } from '../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../core/interfaces/message-template.interface.js';
 
 /** In-app alert shown to staff when an order payment fails. */
-export const SYSTEM_PAYMENT_FAILED_TEMPLATE: MessageTemplate = {
+export const SYSTEM_PAYMENT_FAILED_TEMPLATE = {
   key: 'system.payments.payment-failed',
   channel: MessageChannel.SYSTEM,
   type: MessageType.ALERT,
@@ -15,4 +15,4 @@ export const SYSTEM_PAYMENT_FAILED_TEMPLATE: MessageTemplate = {
   requiredVariables: ['orderNumber', 'amount'],
   description: 'Alert staff when an order payment fails.',
   version: 1,
-};
+} satisfies MessageTemplate;

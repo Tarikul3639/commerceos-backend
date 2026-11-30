@@ -16,6 +16,9 @@ import type { MessagePayload } from '../core/interfaces/message-payload.interfac
 import { MessagingStrategyFactory } from '../strategies/messaging-strategy.factory.js';
 import { MessageStatusService } from './message-status.service.js';
 import { MessagePreferenceService } from './message-preference.service.js';
+import { isPasswordResetMessageExpired } from '../core/utils/password-reset-message.util.js';
+import { isTemplateKey } from '../templates/registry/template.registry.js';
+import type { TemplateKey } from '../templates/registry/template.registry.js';
 
 /**
  * Claims queued or pending messages, executes channel-specific delivery strategies,
@@ -50,13 +53,39 @@ export class DispatchMessageService {
     ];
     if (terminalStatuses.includes(message.status)) return message;
 
+    const templateKey = message.templateKey ?? undefined;
+    if (templateKey && !isTemplateKey(templateKey)) {
+      throw new InvalidMessageError(
+        'The persisted message references an unknown template.',
+        {
+          messageId,
+          templateKey,
+        },
+      );
+    }
+
+    // Never deliver a password-reset link after its original token has expired.
+    if (isPasswordResetMessageExpired(message.templateKey, message.context)) {
+      await this.prisma.message.updateMany({
+        where: { id: messageId, status: message.status },
+        data: {
+          status: MessageStatus.CANCELLED,
+          lastError:
+            'Password reset link expired before delivery. Ask the user to request a new reset link.',
+        },
+      });
+      return this.prisma.message.findUniqueOrThrow({
+        where: { id: messageId },
+      });
+    }
+
     // Cancel delivery if the target channel or template is currently disabled in settings
     const channelEnabled = await this.preferences.isChannelEnabled(
       message.channel as MessageChannel,
     );
     const templateEnabled =
       !message.templateKey ||
-      (await this.preferences.isTemplateEnabled(message.templateKey));
+      this.preferences.isTemplateEnabled(message.templateKey);
     if (!channelEnabled || !templateEnabled) {
       await this.prisma.message.updateMany({
         where: { id: messageId, status: message.status },
@@ -122,7 +151,7 @@ export class DispatchMessageService {
         phone: message.recipientPhone ?? undefined,
         externalId: message.recipientExternalId ?? undefined,
       },
-      templateKey: message.templateKey ?? undefined,
+      templateKey: templateKey as TemplateKey | undefined,
       templateVariables: (message.templateVariables ??
         undefined) as MessagePayload['templateVariables'],
       subject: message.subject ?? undefined,

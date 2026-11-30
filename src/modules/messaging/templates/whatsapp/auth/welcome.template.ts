@@ -3,7 +3,7 @@ import { MessageType } from '../../../core/enums/message-type.enum.js';
 import { TemplateStatus } from '../../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../../core/interfaces/message-template.interface.js';
 
-export const WHATSAPP_AUTH_WELCOME_TEMPLATE: MessageTemplate = {
+export const WHATSAPP_AUTH_WELCOME_TEMPLATE = {
   key: 'whatsapp.auth.welcome',
   channel: MessageChannel.WHATSAPP,
   type: MessageType.AUTHENTICATION,
@@ -19,4 +19,4 @@ export const WHATSAPP_AUTH_WELCOME_TEMPLATE: MessageTemplate = {
     templateName: 'account_welcome',
     approvalRequired: true,
   },
-};
+} satisfies MessageTemplate;

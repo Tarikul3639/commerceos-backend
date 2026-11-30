@@ -4,6 +4,7 @@ import { MessageType } from '../core/enums/message-type.enum.js';
 import { RecipientType } from '../core/enums/recipient-type.enum.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
 import { CreateMessageService } from '../services/create-message.service.js';
+import { MessageChannelDisabledError } from '../core/errors/messaging.errors.js';
 import type { MessagingNotificationEvent } from './messaging-event.publisher.js';
 import { DispatchConfiguredNotificationService } from './dispatch-configured-notification.service.js';
 
@@ -93,22 +94,20 @@ describe('DispatchConfiguredNotificationService', () => {
     );
   });
 
-  it('does not dispatch a globally disabled channel', async () => {
+  it('persists a globally disabled channel with a clear cancellation reason', async () => {
     const prisma = {
       messagingEventSetting: {
         findUnique: vi.fn().mockResolvedValue({
           channels: [MessageChannel.EMAIL, MessageChannel.WHATSAPP],
         }),
       },
-      messagingChannelSetting: {
-        findMany: vi
-          .fn()
-          .mockResolvedValue([
-            { channel: MessageChannel.EMAIL, enabled: false },
-          ]),
-      },
     } as unknown as PrismaService;
-    const execute = vi.fn().mockResolvedValue({ id: 'message-1' });
+    const execute = vi
+      .fn()
+      .mockRejectedValueOnce(
+        new MessageChannelDisabledError(MessageChannel.EMAIL),
+      )
+      .mockResolvedValue({ id: 'message-1' });
     const createMessage = { execute } as unknown as CreateMessageService;
     const service = new DispatchConfiguredNotificationService(
       prisma,
@@ -117,13 +116,17 @@ describe('DispatchConfiguredNotificationService', () => {
 
     await service.execute('order.created', event);
 
-    expect(prisma.messagingChannelSetting.findMany).toHaveBeenCalledWith({
-      where: {
-        channel: { in: [MessageChannel.EMAIL, MessageChannel.WHATSAPP] },
+    expect(execute).toHaveBeenCalledTimes(3);
+    expect(execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        channel: MessageChannel.EMAIL,
+        templateKey: 'email.orders.order-confirmation',
+      }),
+      {
+        suppressedReason:
+          'EMAIL delivery was not sent because this channel is disabled in Messaging Settings.',
       },
-      select: { channel: true, enabled: true },
-    });
-    expect(execute).toHaveBeenCalledTimes(1);
+    );
     expect(execute).toHaveBeenCalledWith(
       expect.objectContaining({
         channel: MessageChannel.WHATSAPP,

@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Patch, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Permissions } from '../../../../common/decorators/permissions.decorator.js';
 import { PermissionsGuard } from '../../../../common/guards/permissions.guard.js';
@@ -6,6 +14,7 @@ import { UserJwtAuthGuard } from '../../../../common/guards/user-jwt-auth.guard.
 import { Permission } from '../../../../infrastructure/database/generated/prisma/client.js';
 import { UpdateMessageSettingsDto } from '../dto/update-message-settings.dto.js';
 import { UpdateNotificationEventSettingsDto } from '../dto/update-notification-event-settings.dto.js';
+import { isNotificationEventKey } from '../../events/notification-event.config.js';
 import { NotificationEventSettingsService } from '../services/notification-event-settings.service.js';
 import { UpdateMessageSettingsService } from '../services/update-message-settings.service.js';
 
@@ -49,6 +58,10 @@ export class MessageSettingsController {
     @Param('eventKey') eventKey: string,
     @Body() body: UpdateNotificationEventSettingsDto,
   ) {
+    if (!isNotificationEventKey(eventKey)) {
+      throw new BadRequestException('Invalid notification event key.');
+    }
+
     return this.eventSettings.update(eventKey, body.channels);
   }
 }

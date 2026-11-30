@@ -4,7 +4,7 @@ import { TemplateStatus } from '../../core/enums/template-status.enum.js';
 import type { MessageTemplate } from '../../core/interfaces/message-template.interface.js';
 
 /** In-app notification shown to staff after a successful payment. */
-export const SYSTEM_PAYMENT_SUCCESSFUL_TEMPLATE: MessageTemplate = {
+export const SYSTEM_PAYMENT_SUCCESSFUL_TEMPLATE = {
   key: 'system.payments.payment-successful',
   channel: MessageChannel.SYSTEM,
   type: MessageType.NOTIFICATION,
@@ -15,4 +15,4 @@ export const SYSTEM_PAYMENT_SUCCESSFUL_TEMPLATE: MessageTemplate = {
   requiredVariables: ['orderNumber', 'amount'],
   description: 'Notify staff when an order payment succeeds.',
   version: 1,
-};
+} satisfies MessageTemplate;

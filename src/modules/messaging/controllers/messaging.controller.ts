@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   HttpCode,
@@ -18,6 +19,8 @@ import { RetryMessageService } from '../services/retry-message.service.js';
 import { SendMessageDto } from '../dto/send-message.dto.js';
 import { RetryMessageDto } from '../dto/retry-message.dto.js';
 import type { MessagePayload } from '../core/interfaces/message-payload.interface.js';
+import type { TemplateKey } from '../templates/registry/template.registry.js';
+import { isTemplateKey } from '../templates/registry/template.registry.js';
 
 @ApiTags('Messaging')
 @ApiBearerAuth()
@@ -39,8 +42,14 @@ export class MessagingController {
   @ApiResponse({ status: 201, description: 'Message created or deduplicated.' })
   @ApiResponse({ status: 400, description: 'Invalid message payload.' })
   send(@Body() dto: SendMessageDto) {
+    const templateKey = dto.templateKey;
+    if (templateKey && !isTemplateKey(templateKey)) {
+      throw new BadRequestException('Unknown messaging template key.');
+    }
+
     const payload: MessagePayload = {
       ...dto,
+      templateKey: templateKey as TemplateKey | undefined,
       scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : undefined,
       context: dto.context,
       templateVariables:
