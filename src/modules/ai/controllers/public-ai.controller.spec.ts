@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AIContextService } from '../context/ai-context.service.js';
 import type { ChatRequestDto } from '../dto/requests/chat.request.dto.js';
 import { StreamChatService } from '../services/stream-chat.service.js';
+import { AIAccessResolverService } from '../access/services/ai-access-resolver.service.js';
 import { PublicAIController } from './public-ai.controller.js';
 
 const { pipeTextStreamToResponseMock } = vi.hoisted(() => ({
@@ -31,6 +32,7 @@ describe('PublicAIController', () => {
 
   let streamChatService: { execute: ReturnType<typeof vi.fn> };
   let aiContextService: { create: ReturnType<typeof vi.fn> };
+  let aiAccessResolver: { canUse: ReturnType<typeof vi.fn> };
   let controller: PublicAIController;
 
   beforeEach(() => {
@@ -41,10 +43,20 @@ describe('PublicAIController', () => {
     aiContextService = {
       create: vi.fn().mockReturnValue(context),
     };
+    aiAccessResolver = { canUse: vi.fn().mockResolvedValue(true) };
     controller = new PublicAIController(
       streamChatService as unknown as StreamChatService,
       aiContextService as unknown as AIContextService,
+      aiAccessResolver as unknown as AIAccessResolverService,
     );
+  });
+
+  it('resolves access using the anonymous guest policy', async () => {
+    await expect(controller.getAccess()).resolves.toEqual({ enabled: true });
+    expect(aiContextService.create).toHaveBeenCalledWith({
+      channel: 'storefront',
+    });
+    expect(aiAccessResolver.canUse).toHaveBeenCalledWith(context);
   });
 
   it('creates an anonymous guest context without accepting a client identity', async () => {

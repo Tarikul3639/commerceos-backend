@@ -4,6 +4,7 @@ import { CustomerJwtAuthGuard } from '../../../common/guards/customer-jwt-auth.g
 import { AIContextService } from '../context/ai-context.service.js';
 import type { ChatRequestDto } from '../dto/requests/chat.request.dto.js';
 import { StreamChatService } from '../services/stream-chat.service.js';
+import { AIAccessResolverService } from '../access/services/ai-access-resolver.service.js';
 import { CustomerAIController } from './customer-ai.controller.js';
 
 const { pipeTextStreamToResponseMock } = vi.hoisted(() => ({
@@ -34,6 +35,7 @@ describe('CustomerAIController', () => {
 
   let streamChatService: { execute: ReturnType<typeof vi.fn> };
   let aiContextService: { create: ReturnType<typeof vi.fn> };
+  let aiAccessResolver: { canUse: ReturnType<typeof vi.fn> };
   let controller: CustomerAIController;
 
   beforeEach(() => {
@@ -44,9 +46,11 @@ describe('CustomerAIController', () => {
     aiContextService = {
       create: vi.fn().mockReturnValue(context),
     };
+    aiAccessResolver = { canUse: vi.fn().mockResolvedValue(true) };
     controller = new CustomerAIController(
       streamChatService as unknown as StreamChatService,
       aiContextService as unknown as AIContextService,
+      aiAccessResolver as unknown as AIAccessResolverService,
     );
   });
 
@@ -57,6 +61,19 @@ describe('CustomerAIController', () => {
     ) as unknown[];
 
     expect(guards).toContain(CustomerJwtAuthGuard);
+  });
+
+  it('resolves access using the authenticated customer identity', async () => {
+    await expect(controller.getAccess('verified-customer-id')).resolves.toEqual(
+      {
+        enabled: true,
+      },
+    );
+    expect(aiContextService.create).toHaveBeenCalledWith({
+      principal: { type: 'customer', id: 'verified-customer-id' },
+      channel: 'storefront',
+    });
+    expect(aiAccessResolver.canUse).toHaveBeenCalledWith(context);
   });
 
   it('builds customer context only from the authenticated customer ID', async () => {
