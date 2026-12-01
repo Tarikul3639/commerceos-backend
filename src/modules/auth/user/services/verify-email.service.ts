@@ -24,7 +24,7 @@ export class VerifyEmailService {
     private readonly tokenService: TokenService,
     private readonly messagingEvents: MessagingEventPublisher,
     private readonly createMessage: CreateMessageService,
-  ) {}
+  ) { }
 
   /**
    * Send a verification link for an active, unverified staff account.
@@ -115,9 +115,9 @@ export class VerifyEmailService {
       });
     });
 
-    const frontendUrl =
-      this.configService.getOrThrow<string>('app.frontendUrl');
-    const verificationUrl = `${frontendUrl}/verify-email?token=${token}`;
+    const adminUrl =
+      this.configService.getOrThrow<string>('app.adminUrl');
+    const verificationUrl = `${adminUrl}/verify-email?token=${token}`;
 
     this.messagingEvents.userEmailVerificationRequested({
       recipient: {

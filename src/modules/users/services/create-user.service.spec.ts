@@ -4,13 +4,13 @@ vi.mock('../../../infrastructure/database/generated/prisma/client.js', () => ({
   ActivityType: { CREATE: 'CREATE', UPDATE: 'UPDATE', DELETE: 'DELETE' },
 }));
 vi.mock('../../../infrastructure/database/prisma.service.js', () => ({
-  PrismaService: class PrismaService {},
+  PrismaService: class PrismaService { },
 }));
 vi.mock('../../../common/utils/password.util.js', () => ({
   hashPassword: vi.fn().mockResolvedValue('hashed-password'),
 }));
 vi.mock('../../activity-logs/services/create-activity-log.service.js', () => ({
-  CreateActivityLogService: class CreateActivityLogService {},
+  CreateActivityLogService: class CreateActivityLogService { },
 }));
 
 import { ForbiddenException } from '@nestjs/common';
@@ -75,7 +75,7 @@ describe('CreateUserService', () => {
         const values: Record<string, string | number> = {
           'bcrypt.saltRounds': 10,
           'auth.user.passwordResetExpiresIn': '30m',
-          'app.frontendUrl': 'https://admin.example.com',
+          'app.adminUrl': 'https://admin.example.com',
           'app.name': 'CommerceOS',
         };
         return values[key];

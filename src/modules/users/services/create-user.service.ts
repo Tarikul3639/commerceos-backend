@@ -34,7 +34,7 @@ export class CreateUserService {
     private readonly tokenService: TokenService,
 
     private readonly createActivityLogService: CreateActivityLogService,
-  ) {}
+  ) { }
 
   /** Create a staff account and record the acting staff member. */
   async execute(
@@ -120,8 +120,8 @@ export class CreateUserService {
       return createdUser;
     });
 
-    const frontendUrl =
-      this.configService.getOrThrow<string>('app.frontendUrl');
+    const adminUrl =
+      this.configService.getOrThrow<string>('app.adminUrl');
 
     this.messagingEvents.userRegistered({
       recipient: {
@@ -133,8 +133,8 @@ export class CreateUserService {
       templateVariables: {
         appName: this.configService.getOrThrow<string>('app.name'),
         name: user.name,
-        loginUrl: `${frontendUrl}/login`,
-        passwordSetupUrl: `${frontendUrl}/reset-password?token=${setupToken}`,
+        loginUrl: `${adminUrl}/login`,
+        passwordSetupUrl: `${adminUrl}/reset-password?token=${setupToken}`,
         expireIn,
         year: new Date().getFullYear(),
       },
