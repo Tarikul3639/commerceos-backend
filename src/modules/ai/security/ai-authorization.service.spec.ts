@@ -110,6 +110,24 @@ describe('AIAuthorizationService', () => {
     ]);
   });
 
+  it('allows staff tools to delegate resource permissions to their service', async () => {
+    assertStaffPermissions.mockClear();
+
+    await expect(
+      service.assertCanExecute(
+        {
+          audience: 'staff',
+          effect: 'read',
+          requiresConfirmation: false,
+          allowedChannels: ['admin'],
+        },
+        staff,
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(assertStaffPermissions).not.toHaveBeenCalled();
+  });
+
   it('requires trusted explicit confirmation for protected write tools', async () => {
     const permission: AIToolPermission = {
       audience: 'customer',

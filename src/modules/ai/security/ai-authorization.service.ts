@@ -63,10 +63,12 @@ export class AIAuthorizationService {
         );
       }
 
-      await this.toolPermissionService.assertStaffPermissions(
-        context.actor,
-        permission.requiredPermissions,
-      );
+      if (permission.requiredPermissions?.length) {
+        await this.toolPermissionService.assertStaffPermissions(
+          context.actor,
+          permission.requiredPermissions,
+        );
+      }
     }
   }
 

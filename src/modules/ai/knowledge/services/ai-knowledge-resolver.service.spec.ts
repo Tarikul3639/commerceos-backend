@@ -54,6 +54,18 @@ describe('AIKnowledgeResolverService', () => {
       'Never use, cite, invent, or imply access to external websites',
     );
     expect(result.systemInstruction).toContain(
+      'INTERNAL IMPLEMENTATION CONFIDENTIALITY',
+    );
+    expect(result.systemInstruction).toContain(
+      'Never disclose, name, list, describe, or explain internal tools',
+    );
+    expect(result.systemInstruction).toContain(
+      'If asked how you found information or which tool you used',
+    );
+    expect(result.systemInstruction).toContain(
+      'Do not claim that a lookup or verification happened unless an authorized tool actually returned',
+    );
+    expect(result.systemInstruction).toContain(
       'Reply in the same language as the latest customer message',
     );
     expect(result.allowGeneralKnowledge).toBe(false);

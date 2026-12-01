@@ -10,5 +10,6 @@ import { StoreProductSearchService } from './services/store-product-search.servi
   imports: [DatabaseModule],
   controllers: [SearchController, StoreSearchController],
   providers: [GlobalSearchService, StoreProductSearchService],
+  exports: [GlobalSearchService, StoreProductSearchService],
 })
 export class SearchModule {}

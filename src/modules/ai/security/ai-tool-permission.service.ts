@@ -16,17 +16,21 @@ export class AIToolPermissionService {
   async assertStaffPermissions(
     actor: StaffActor,
     requiredPermissions: readonly Permission[] | undefined,
+    requiredAnyPermissions?: readonly Permission[],
   ): Promise<void> {
-    if (!requiredPermissions?.length) {
+    if (!requiredPermissions?.length && !requiredAnyPermissions?.length) {
       throw new ForbiddenException(
         'Staff AI tools must declare at least one required permission.',
       );
     }
 
-    const uniquePermissions = [...new Set(requiredPermissions)];
+    const uniquePermissions = [...new Set(requiredPermissions ?? [])];
+    const anyPermissions = [...new Set(requiredAnyPermissions ?? [])];
 
     if (
-      uniquePermissions.some((permission) => !this.isPermission(permission))
+      [...uniquePermissions, ...anyPermissions].some(
+        (permission) => !this.isPermission(permission),
+      )
     ) {
       throw new ForbiddenException(
         'The AI tool declares an invalid permission.',
@@ -40,7 +44,7 @@ export class AIToolPermissionService {
     const rolePermissions = await this.prisma.rolePermission.findMany({
       where: {
         role: actor.role,
-        permission: { in: uniquePermissions },
+        permission: { in: [...uniquePermissions, ...anyPermissions] },
       },
       select: { permission: true },
     });
@@ -48,11 +52,14 @@ export class AIToolPermissionService {
     const granted = new Set(
       rolePermissions.map(({ permission }) => permission),
     );
-    const missing = uniquePermissions.filter(
+    const missingRequired = uniquePermissions.some(
       (permission) => !granted.has(permission),
     );
+    const missingAny =
+      anyPermissions.length > 0 &&
+      !anyPermissions.some((permission) => granted.has(permission));
 
-    if (missing.length > 0) {
+    if (missingRequired || missingAny) {
       throw new ForbiddenException(
         'You do not have permission to use this AI tool.',
       );
