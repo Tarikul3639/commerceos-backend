@@ -4,6 +4,7 @@ import type { ChatRequestDto } from '../dto/requests/chat.request.dto.js';
 import type { AIRequestContext } from '../context/ai-request-context.interface.js';
 import { AIToolFactory } from '../tools/registry/ai-tool.factory.js';
 import { AIProviderFactory } from '../strategies/ai-provider.factory.js';
+import { AIAccessResolverService } from '../access/services/ai-access-resolver.service.js';
 
 /** Creates a provider-neutral chat stream with request-authorized tools. */
 @Injectable()
@@ -11,12 +12,14 @@ export class StreamChatService {
   constructor(
     private readonly providerFactory: AIProviderFactory,
     private readonly toolFactory: AIToolFactory,
+    private readonly accessResolver: AIAccessResolverService,
   ) {}
 
   async execute(
     request: ChatRequestDto,
     context: AIRequestContext,
   ): Promise<ReturnType<typeof streamText>> {
+    await this.accessResolver.assertCanUse(context);
     const { model } = await this.providerFactory.resolveActiveModel();
     const tools = this.toolFactory.createTools(context);
 

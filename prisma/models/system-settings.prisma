@@ -4,6 +4,25 @@
  * ============================================================
  */
 
+enum AIAccessActorType {
+  STAFF
+  CUSTOMER
+  GUEST
+}
+
+model AIAccessPolicy {
+  id        String            @id
+  actorType AIAccessActorType
+  role      Role?
+  enabled   Boolean           @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([actorType, role])
+  @@map("ai_access_policies")
+}
+
 model AnnouncementSettings {
   id String @id @default("default")
 

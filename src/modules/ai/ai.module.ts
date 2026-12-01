@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { AIAccessModule } from './access/access.module.js';
 import { SettingsModule } from '../settings/settings.module.js';
 import { AIConfigurationService } from '../../infrastructure/ai/configuration/ai-configuration.service.js';
 import { AnthropicProvider } from '../../infrastructure/ai/providers/anthropic/anthropic.provider.js';
@@ -29,7 +30,7 @@ import { AIProviderFactory } from './strategies/ai-provider.factory.js';
 import { AIProviderRegistry } from './strategies/ai-provider.registry.js';
 
 @Module({
-  imports: [AuthModule, SettingsModule],
+  imports: [AuthModule, SettingsModule, AIAccessModule],
   controllers: [
     AIController,
     CustomerAIController,

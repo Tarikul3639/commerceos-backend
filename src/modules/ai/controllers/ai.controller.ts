@@ -19,6 +19,7 @@ import { GenerateObjectService } from '../services/generate-object.service.js';
 import { GenerateTextService } from '../services/generate-text.service.js';
 import { GetAIProvidersService } from '../services/get-ai-providers.service.js';
 import { StreamChatService } from '../services/stream-chat.service.js';
+import { AIAccessResolverService } from '../access/services/ai-access-resolver.service.js';
 
 @ApiTags('AI - Staff')
 @ApiBearerAuth()
@@ -31,6 +32,7 @@ export class AIController {
     private readonly generateObjectService: GenerateObjectService,
     private readonly getAIProvidersService: GetAIProvidersService,
     private readonly aiContextService: AIContextService,
+    private readonly aiAccessResolver: AIAccessResolverService,
   ) {}
 
   @Post('chat')
@@ -61,8 +63,12 @@ export class AIController {
   @ApiOperation({ summary: 'Generate a complete AI text response' })
   generateText(
     @Body() dto: GenerateTextRequestDto,
-  ): ReturnType<GenerateTextService['execute']> {
-    return this.generateTextService.execute(dto);
+    @CurrentUser() user: UserJwtPayload,
+  ): Promise<Awaited<ReturnType<GenerateTextService['execute']>>> {
+    const context = this.createStaffContext(user);
+    return this.aiAccessResolver
+      .assertCanUse(context)
+      .then(() => this.generateTextService.execute(dto));
   }
 
   @Post('generate-object')
@@ -71,8 +77,19 @@ export class AIController {
   })
   generateObject(
     @Body() dto: GenerateObjectRequestDto,
-  ): ReturnType<GenerateObjectService['execute']> {
-    return this.generateObjectService.execute(dto);
+    @CurrentUser() user: UserJwtPayload,
+  ): Promise<Awaited<ReturnType<GenerateObjectService['execute']>>> {
+    const context = this.createStaffContext(user);
+    return this.aiAccessResolver
+      .assertCanUse(context)
+      .then(() => this.generateObjectService.execute(dto));
+  }
+
+  private createStaffContext(user: UserJwtPayload) {
+    return this.aiContextService.create({
+      principal: { type: 'staff', id: user.id, role: user.role },
+      channel: 'admin',
+    });
   }
 
   @Get('providers')
