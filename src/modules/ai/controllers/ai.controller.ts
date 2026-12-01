@@ -35,6 +35,18 @@ export class AIController {
     private readonly aiAccessResolver: AIAccessResolverService,
   ) {}
 
+  @Get('access')
+  @ApiOperation({
+    summary: 'Get AI availability for the authenticated staff role',
+  })
+  @ApiOkResponse({ schema: { example: { enabled: true } } })
+  async getAccess(
+    @CurrentUser() user: UserJwtPayload,
+  ): Promise<{ enabled: boolean }> {
+    const context = this.createStaffContext(user);
+    return { enabled: await this.aiAccessResolver.canUse(context) };
+  }
+
   @Post('chat')
   @ApiOperation({
     summary: 'Stream an AI chat completion',
@@ -45,14 +57,7 @@ export class AIController {
     @CurrentUser() user: UserJwtPayload,
     @Res() response: Response,
   ): Promise<void> {
-    const context = this.aiContextService.create({
-      principal: {
-        type: 'staff',
-        id: user.id,
-        role: user.role,
-      },
-      channel: 'admin',
-    });
+    const context = this.createStaffContext(user);
     const result = await this.streamChatService.execute(dto, context);
     response.setHeader('Cache-Control', 'no-cache, no-transform');
     response.setHeader('X-Accel-Buffering', 'no');
@@ -68,7 +73,7 @@ export class AIController {
     const context = this.createStaffContext(user);
     return this.aiAccessResolver
       .assertCanUse(context)
-      .then(() => this.generateTextService.execute(dto));
+      .then(() => this.generateTextService.execute(dto, context));
   }
 
   @Post('generate-object')
@@ -82,7 +87,7 @@ export class AIController {
     const context = this.createStaffContext(user);
     return this.aiAccessResolver
       .assertCanUse(context)
-      .then(() => this.generateObjectService.execute(dto));
+      .then(() => this.generateObjectService.execute(dto, context));
   }
 
   private createStaffContext(user: UserJwtPayload) {

@@ -3,7 +3,7 @@ import type { AIRequestContext } from '../../context/ai-request-context.interfac
 import { AIAccessPolicyService } from './ai-access-policy.service.js';
 import { AIAccessStrategy } from '../strategies/ai-access.strategy.js';
 
-/** Enforces persisted AI access before any model inference is started. */
+/** Resolves persisted AI access for the trusted request actor. */
 @Injectable()
 export class AIAccessResolverService {
   constructor(
@@ -11,11 +11,13 @@ export class AIAccessResolverService {
     private readonly strategy: AIAccessStrategy,
   ) {}
 
-  async assertCanUse(context: AIRequestContext): Promise<void> {
+  async canUse(context: AIRequestContext): Promise<boolean> {
     const identity = this.strategy.resolve(context);
-    const enabled = await this.policies.getEnabled(identity.id);
+    return this.policies.getEnabled(identity.id);
+  }
 
-    if (!enabled) {
+  async assertCanUse(context: AIRequestContext): Promise<void> {
+    if (!(await this.canUse(context))) {
       throw new ForbiddenException(
         'AI access is disabled for this account type.',
       );

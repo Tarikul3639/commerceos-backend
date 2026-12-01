@@ -5,6 +5,7 @@ import { AIToolFactory } from '../tools/registry/ai-tool.factory.js';
 import { AIProviderFactory } from '../strategies/ai-provider.factory.js';
 import { StreamChatService } from './stream-chat.service.js';
 import { AIAccessResolverService } from '../access/services/ai-access-resolver.service.js';
+import { AIKnowledgeResolverService } from '../knowledge/services/ai-knowledge-resolver.service.js';
 
 const { streamTextMock, stepCountIsMock } = vi.hoisted(() => ({
   streamTextMock: vi.fn(),
@@ -43,6 +44,7 @@ describe('StreamChatService', () => {
   let providerFactory: { resolveActiveModel: ReturnType<typeof vi.fn> };
   let toolFactory: { createTools: ReturnType<typeof vi.fn> };
   let accessResolver: { assertCanUse: ReturnType<typeof vi.fn> };
+  let knowledgeResolver: { resolve: ReturnType<typeof vi.fn> };
   let service: StreamChatService;
 
   beforeEach(() => {
@@ -54,11 +56,17 @@ describe('StreamChatService', () => {
       createTools: vi.fn().mockReturnValue(tools),
     };
     accessResolver = { assertCanUse: vi.fn().mockResolvedValue(undefined) };
+    knowledgeResolver = {
+      resolve: vi
+        .fn()
+        .mockReturnValue({ systemInstruction: 'Knowledge boundary.' }),
+    };
     streamTextMock.mockReturnValue(streamResult);
     service = new StreamChatService(
       providerFactory as unknown as AIProviderFactory,
       toolFactory as unknown as AIToolFactory,
       accessResolver as unknown as AIAccessResolverService,
+      knowledgeResolver as unknown as AIKnowledgeResolverService,
     );
   });
 
@@ -67,12 +75,13 @@ describe('StreamChatService', () => {
 
     expect(accessResolver.assertCanUse).toHaveBeenCalledWith(context);
     expect(providerFactory.resolveActiveModel).toHaveBeenCalledOnce();
+    expect(knowledgeResolver.resolve).toHaveBeenCalledWith(context);
     expect(toolFactory.createTools).toHaveBeenCalledWith(context);
     expect(stepCountIsMock).toHaveBeenCalledWith(5);
     expect(streamTextMock).toHaveBeenCalledWith({
       model,
       messages: request.messages,
-      system: request.system,
+      system: 'You are a helpful assistant.\n\nKnowledge boundary.',
       temperature: request.temperature,
       maxOutputTokens: request.maxOutputTokens,
       tools,
