@@ -2,19 +2,32 @@ import { describe, expect, it, vi } from 'vitest';
 import { AIToolRegistry } from './ai-tool.registry.js';
 
 describe('AIToolRegistry', () => {
-  it('registers the implemented domain tool provider', () => {
-    const storeTools = { getTools: vi.fn() };
+  const createRegistry = () => {
+    const providers = Array.from({ length: 5 }, () => ({
+      getTools: vi.fn(),
+    }));
+    return {
+      providers,
+      registry: new AIToolRegistry(
+        providers[0] as never,
+        providers[1] as never,
+        providers[2] as never,
+        providers[3] as never,
+        providers[4] as never,
+      ),
+    };
+  };
 
-    const registry = new AIToolRegistry(storeTools as never);
+  it('registers all implemented domain tool providers in a stable order', () => {
+    const { providers, registry } = createRegistry();
 
-    expect(registry.getProviders()).toEqual([storeTools]);
-    expect(registry.getProviders()).toHaveLength(1);
+    expect(registry.getProviders()).toEqual(providers);
+    expect(registry.getProviders()).toHaveLength(5);
   });
 
   it('returns a read-only provider collection', () => {
-    const registry = new AIToolRegistry({ getTools: vi.fn() } as never);
-    const providers = registry.getProviders();
+    const { registry } = createRegistry();
 
-    expect(Object.isFrozen(providers)).toBe(true);
+    expect(Object.isFrozen(registry.getProviders())).toBe(true);
   });
 });

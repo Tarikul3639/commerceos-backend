@@ -7,10 +7,11 @@ import { CustomerJwtAuthGuard } from '../../../common/guards/customer-jwt-auth.g
 import { AIContextService } from '../context/ai-context.service.js';
 import { ChatRequestDto } from '../dto/requests/chat.request.dto.js';
 import { StreamChatService } from '../services/stream-chat.service.js';
+import { AIThrottlingGuard } from '../throttling/guards/ai-throttling.guard.js';
 
 @ApiTags('AI - Customer')
 @ApiBearerAuth()
-@UseGuards(CustomerJwtAuthGuard)
+@UseGuards(CustomerJwtAuthGuard, AIThrottlingGuard)
 @Controller('ai/customer')
 export class CustomerAIController {
   constructor(

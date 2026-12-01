@@ -1,0 +1,1 @@
+export const AI_THROTTLING_REDIS = Symbol('AI_THROTTLING_REDIS');

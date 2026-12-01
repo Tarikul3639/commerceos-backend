@@ -1,12 +1,14 @@
-import { Body, Controller, Post, Res } from '@nestjs/common';
+import { Body, Controller, Post, Res, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { pipeTextStreamToResponse } from 'ai';
 import type { Response } from 'express';
 import { AIContextService } from '../context/ai-context.service.js';
 import { ChatRequestDto } from '../dto/requests/chat.request.dto.js';
 import { StreamChatService } from '../services/stream-chat.service.js';
+import { AIThrottlingGuard } from '../throttling/guards/ai-throttling.guard.js';
 
 @ApiTags('AI - Public')
+@UseGuards(AIThrottlingGuard)
 @Controller('ai/public')
 export class PublicAIController {
   constructor(

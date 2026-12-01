@@ -20,6 +20,7 @@ import { GenerateTextService } from '../services/generate-text.service.js';
 import { GetAIProvidersService } from '../services/get-ai-providers.service.js';
 import { StreamChatService } from '../services/stream-chat.service.js';
 import { AIAccessResolverService } from '../access/services/ai-access-resolver.service.js';
+import { AIThrottlingGuard } from '../throttling/guards/ai-throttling.guard.js';
 
 @ApiTags('AI - Staff')
 @ApiBearerAuth()
@@ -48,6 +49,7 @@ export class AIController {
   }
 
   @Post('chat')
+  @UseGuards(AIThrottlingGuard)
   @ApiOperation({
     summary: 'Stream an AI chat completion',
     description: 'Requires an authenticated staff session.',
@@ -65,6 +67,7 @@ export class AIController {
   }
 
   @Post('generate-text')
+  @UseGuards(AIThrottlingGuard)
   @ApiOperation({ summary: 'Generate a complete AI text response' })
   generateText(
     @Body() dto: GenerateTextRequestDto,
@@ -77,6 +80,7 @@ export class AIController {
   }
 
   @Post('generate-object')
+  @UseGuards(AIThrottlingGuard)
   @ApiOperation({
     summary: 'Generate structured AI output using a JSON Schema',
   })

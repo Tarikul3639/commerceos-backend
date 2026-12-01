@@ -1,0 +1,1 @@
+export const REDIS_OPTIONS_TOKEN = Symbol('REDIS_OPTIONS_TOKEN');

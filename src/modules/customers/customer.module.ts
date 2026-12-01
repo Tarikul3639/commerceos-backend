@@ -55,6 +55,8 @@ import { GetCustomersSummaryService } from './services/get-customers-summary.ser
     UpdateCustomerProfileService,
     DeleteCustomerService,
     RestoreCustomerService,
+    GetStorefrontCustomerService,
+    CustomerAddressesService,
   ],
 })
 export class CustomerModule {}
