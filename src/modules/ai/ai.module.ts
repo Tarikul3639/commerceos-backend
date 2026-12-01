@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { CartModule } from '../carts/cart.module.js';
+import { DashboardModule } from '../dashboard/dashboard.module.js';
 import { CustomerModule } from '../customers/customer.module.js';
 import { OrderModule } from '../orders/order.module.js';
 import { ProductModule } from '../catalog/products/product.module.js';
@@ -28,6 +29,7 @@ import { AIToolFactory } from './tools/registry/ai-tool.factory.js';
 import { AIToolRegistry } from './tools/registry/ai-tool.registry.js';
 import { CartToolService } from './tools/cart/cart-tool.service.js';
 import { CartTools } from './tools/cart/cart.tools.js';
+import { DashboardTools } from './tools/dashboard/dashboard.tools.js';
 import { CustomerToolService } from './tools/customer/customer-tool.service.js';
 import { CustomerTools } from './tools/customer/customer.tools.js';
 import { OrderToolService } from './tools/order/order-tool.service.js';
@@ -55,6 +57,7 @@ import { AIProviderRegistry } from './strategies/ai-provider.registry.js';
     OrderModule,
     CustomerModule,
     CartModule,
+    DashboardModule,
   ],
   controllers: [
     AIController,
@@ -97,6 +100,7 @@ import { AIProviderRegistry } from './strategies/ai-provider.registry.js';
     CustomerTools,
     CartToolService,
     CartTools,
+    DashboardTools,
     AIToolRegistry,
     AIToolFactory,
     StreamChatService,

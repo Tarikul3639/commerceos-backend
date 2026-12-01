@@ -7,6 +7,7 @@ import { CustomerTools } from '../customer/customer.tools.js';
 import { OrderTools } from '../order/order.tools.js';
 import { ProductTools } from '../product/product.tools.js';
 import { StoreTools } from '../store/store.tools.js';
+import { DashboardTools } from '../dashboard/dashboard.tools.js';
 
 /** A domain module that creates native SDK tools for one trusted AI request. */
 export interface AIToolProvider {
@@ -29,6 +30,7 @@ export class AIToolRegistry {
     orderTools: OrderTools,
     customerTools: CustomerTools,
     cartTools: CartTools,
+    dashboardTools: DashboardTools,
   ) {
     this.providers = Object.freeze([
       storeTools,
@@ -36,6 +38,7 @@ export class AIToolRegistry {
       orderTools,
       customerTools,
       cartTools,
+      dashboardTools,
     ]);
   }
 

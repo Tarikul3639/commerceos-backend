@@ -3,7 +3,7 @@ import { AIToolRegistry } from './ai-tool.registry.js';
 
 describe('AIToolRegistry', () => {
   const createRegistry = () => {
-    const providers = Array.from({ length: 5 }, () => ({
+    const providers = Array.from({ length: 6 }, () => ({
       getTools: vi.fn(),
     }));
     return {
@@ -14,6 +14,7 @@ describe('AIToolRegistry', () => {
         providers[2] as never,
         providers[3] as never,
         providers[4] as never,
+        providers[5] as never,
       ),
     };
   };
@@ -22,7 +23,7 @@ describe('AIToolRegistry', () => {
     const { providers, registry } = createRegistry();
 
     expect(registry.getProviders()).toEqual(providers);
-    expect(registry.getProviders()).toHaveLength(5);
+    expect(registry.getProviders()).toHaveLength(6);
   });
 
   it('returns a read-only provider collection', () => {

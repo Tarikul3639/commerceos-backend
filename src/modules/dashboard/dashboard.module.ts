@@ -27,6 +27,6 @@ import { GetSidebarSummaryService } from './services/get-sidebar-summary.service
     GetSidebarSummaryService,
   ],
 
-  exports: [GetDashboardOverviewService],
+  exports: [GetDashboardOverviewService, GetSidebarSummaryService],
 })
 export class DashboardModule {}

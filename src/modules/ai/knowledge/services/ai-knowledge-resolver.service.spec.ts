@@ -28,6 +28,38 @@ describe('AIKnowledgeResolverService', () => {
     );
   });
 
+  it('strictly limits storefront replies to trusted store commerce information', () => {
+    const context: AIRequestContext = {
+      actor: {
+        type: 'customer',
+        authenticated: true,
+        customerId: 'verified-customer',
+      },
+      store: {
+        id: 'verified-store',
+        name: 'CommerceOS Store',
+      },
+      channel: 'storefront',
+    };
+
+    const result = resolver.resolve(context);
+
+    expect(result.systemInstruction).toContain(
+      'STRICT STOREFRONT CUSTOMER MODE',
+    );
+    expect(result.systemInstruction).toContain(
+      'Do not answer general knowledge, trivia, entertainment',
+    );
+    expect(result.systemInstruction).toContain(
+      'Never use, cite, invent, or imply access to external websites',
+    );
+    expect(result.systemInstruction).toContain(
+      'Reply in the same language as the latest customer message',
+    );
+    expect(result.allowGeneralKnowledge).toBe(false);
+    expect(result.allowExternalSearch).toBe(false);
+  });
+
   it('allows general model knowledge only for configured staff roles', () => {
     const context: AIRequestContext = {
       actor: {

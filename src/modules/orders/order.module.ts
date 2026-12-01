@@ -63,6 +63,7 @@ import { MessagingModule } from '../messaging/messaging.module.js';
     GetOrdersService,
     CancelOrderService,
     GetCustomerOrdersService,
+    GetPublicOrderTrackingService,
   ],
 })
 export class OrderModule {}
