@@ -8,6 +8,9 @@ import {
 import { pipeTextStreamToResponse } from 'ai';
 import type { Response } from 'express';
 import { UserJwtAuthGuard } from '../../../common/guards/user-jwt-auth.guard.js';
+import { CurrentUser } from '../../../common/decorators/current-user.decorator.js';
+import type { UserJwtPayload } from '../../../common/interfaces/user-jwt-payload.interface.js';
+import { AIContextService } from '../context/ai-context.service.js';
 import { ChatRequestDto } from '../dto/requests/chat.request.dto.js';
 import { GenerateObjectRequestDto } from '../dto/requests/generate-object.request.dto.js';
 import { GenerateTextRequestDto } from '../dto/requests/generate-text.request.dto.js';
@@ -17,7 +20,7 @@ import { GenerateTextService } from '../services/generate-text.service.js';
 import { GetAIProvidersService } from '../services/get-ai-providers.service.js';
 import { StreamChatService } from '../services/stream-chat.service.js';
 
-@ApiTags('AI')
+@ApiTags('AI - Staff')
 @ApiBearerAuth()
 @UseGuards(UserJwtAuthGuard)
 @Controller('ai')
@@ -27,6 +30,7 @@ export class AIController {
     private readonly generateTextService: GenerateTextService,
     private readonly generateObjectService: GenerateObjectService,
     private readonly getAIProvidersService: GetAIProvidersService,
+    private readonly aiContextService: AIContextService,
   ) {}
 
   @Post('chat')
@@ -36,9 +40,18 @@ export class AIController {
   })
   async streamChat(
     @Body() dto: ChatRequestDto,
+    @CurrentUser() user: UserJwtPayload,
     @Res() response: Response,
   ): Promise<void> {
-    const result = await this.streamChatService.execute(dto);
+    const context = this.aiContextService.create({
+      principal: {
+        type: 'staff',
+        id: user.id,
+        role: user.role,
+      },
+      channel: 'admin',
+    });
+    const result = await this.streamChatService.execute(dto, context);
     response.setHeader('Cache-Control', 'no-cache, no-transform');
     response.setHeader('X-Accel-Buffering', 'no');
     await pipeTextStreamToResponse({ response, stream: result.textStream });
