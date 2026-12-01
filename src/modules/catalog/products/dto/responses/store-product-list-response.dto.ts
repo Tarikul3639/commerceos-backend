@@ -7,6 +7,9 @@ export class StoreProductListItemDto {
   @ApiProperty()
   name!: string;
 
+  @ApiProperty({ description: 'Storefront product details path' })
+  productUrl!: string;
+
   @ApiProperty({ nullable: true })
   subDescription!: string | null;
 

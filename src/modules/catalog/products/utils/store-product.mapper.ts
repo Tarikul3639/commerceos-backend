@@ -26,6 +26,7 @@ export function mapStoreProductListItem(
   return {
     id: product.id,
     name: product.name,
+    productUrl: `/products/${product.id}`,
     subDescription: product.subDescription,
     sellingPrice: effectivePrice.toString(),
     originalPrice: hasDiscount ? product.sellingPrice.toString() : null,
