@@ -141,8 +141,10 @@ const createRedisEnvValidation = () =>
   Joi.object({
     REDIS_HOST: Joi.string().default('127.0.0.1'),
     REDIS_PORT: Joi.number().port().default(6379),
+    REDIS_USERNAME: Joi.string().allow('').optional(),
     REDIS_PASSWORD: Joi.string().allow('').optional(),
     REDIS_DB: Joi.number().integer().min(0).default(0),
+    REDIS_TLS: Joi.boolean().default(false),
   });
 
 // Validates Stripe API and webhook credentials.
