@@ -4,7 +4,7 @@ allowBuilds:
   '@scarf/scarf': true
   bcrypt: true
   esbuild: true
-  msgpackr-extract: set this to true or false
+  msgpackr-extract: true
   prisma: true
   puppeteer: true
   unrs-resolver: true

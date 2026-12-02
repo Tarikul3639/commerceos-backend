@@ -18,7 +18,7 @@ import { seedCarts } from './carts.seed.js';
 import { seedWishlists } from './wishlists.seed.js';
 
 async function main() {
-  console.log('🌱 Database seeding started...\n');
+  console.log('🌱 Database seeding started...\\n');
 
   // 1. Roles
   await seedRoles();
@@ -41,7 +41,7 @@ async function main() {
   // 7. Customer required by Order Returns test fixtures
   await seedCustomers();
 
-  // 8. Products
+  // 8. Core catalog fixtures (kept separate from optional local image imports)
   await seedProducts();
 
   // 9. Banners
@@ -66,7 +66,7 @@ async function main() {
   // 15. Admin Wishlists test fixtures
   await seedWishlists();
 
-  console.log('\n✅ Database seeding completed.');
+  console.log('\\n✅ Database seeding completed.');
 }
 
 main()

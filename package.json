@@ -18,7 +18,8 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+    "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "seed:product-assets": "tsx prisma/seed/product-assets.runner.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.111",
