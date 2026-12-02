@@ -31,8 +31,20 @@ export class StoreProductListItemDto {
   @ApiProperty()
   isFeatured!: boolean;
 
-  @ApiProperty()
+  @ApiProperty({
+    description: 'Product-level stock; zero for variant products',
+  })
   stock!: number;
+
+  @ApiProperty({
+    description: 'Whether this product uses variant-level inventory',
+  })
+  hasVariants!: boolean;
+
+  @ApiProperty({
+    description: 'Whether any purchasable inventory is available',
+  })
+  isAvailable!: boolean;
 
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: Date;

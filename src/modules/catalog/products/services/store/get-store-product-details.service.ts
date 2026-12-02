@@ -18,7 +18,7 @@ export class GetStoreProductDetailsService {
         productDiscount: true,
         options: { orderBy: { sortOrder: 'asc' } },
         variants: {
-          where: { isActive: true, deletedAt: null },
+          where: { deletedAt: null },
           orderBy: { createdAt: 'asc' },
         },
       },
@@ -63,7 +63,8 @@ export class GetStoreProductDetailsService {
       sellingPrice: effectiveSellingPrice.toString(),
       originalPrice: hasDiscount ? product.sellingPrice.toString() : null,
       discountPercentage,
-      stock: product.stock,
+      // Product-level inventory is intentionally unavailable for variant products.
+      stock: product.variants.length > 0 ? 0 : product.stock,
       category: { id: product.category.id, name: product.category.name },
       brand: product.brand
         ? { id: product.brand.id, name: product.brand.name }
@@ -107,7 +108,7 @@ export class GetStoreProductDetailsService {
           id: variant.id,
           sku: variant.sku,
           stock: variant.stock,
-          isAvailable: variant.stock > 0,
+          isAvailable: variant.isActive && variant.stock > 0,
           options: variantOptions,
         };
       }),

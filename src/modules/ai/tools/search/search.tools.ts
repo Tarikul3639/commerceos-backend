@@ -58,6 +58,8 @@ export class SearchTools {
                 originalPrice: product.originalPrice,
                 discountPercentage: product.discountPercentage,
                 stock: product.stock,
+                hasVariants: product.hasVariants,
+                isAvailable: product.isAvailable,
                 category: product.categoryName,
                 brand: product.brandName,
                 images: product.images,

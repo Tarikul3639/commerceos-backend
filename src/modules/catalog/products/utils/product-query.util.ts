@@ -73,13 +73,25 @@ export function buildStoreProductWhere(
     }),
 
     ...(query.inStock && {
-      variants: {
-        some: {
-          stock: {
-            gt: 0,
-          },
+      AND: [
+        {
+          OR: [
+            {
+              variants: { none: { deletedAt: null } },
+              stock: { gt: 0 },
+            },
+            {
+              variants: {
+                some: {
+                  deletedAt: null,
+                  isActive: true,
+                  stock: { gt: 0 },
+                },
+              },
+            },
+          ],
         },
-      },
+      ],
     }),
 
     ...(query.isFeatured !== undefined && {

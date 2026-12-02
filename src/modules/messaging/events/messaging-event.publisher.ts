@@ -16,6 +16,7 @@ export const MESSAGING_EVENTS = {
   PAYMENT_SUCCESSFUL: 'messaging.payment.successful',
   PAYMENT_FAILED: 'messaging.payment.failed',
   LOW_STOCK: 'messaging.inventory.low-stock',
+  STOCK_OUT: 'messaging.inventory.stock-out',
   ORDER_RETURN_REQUESTED: 'messaging.order-return.requested',
   ORDER_RETURN_APPROVED: 'messaging.order-return.approved',
   ORDER_RETURN_REJECTED: 'messaging.order-return.rejected',
@@ -84,6 +85,10 @@ export class MessagingEventPublisher {
 
   lowStock(event: MessagingNotificationEvent): void {
     this.eventEmitter.emit(MESSAGING_EVENTS.LOW_STOCK, event);
+  }
+
+  stockOut(event: MessagingNotificationEvent): void {
+    this.eventEmitter.emit(MESSAGING_EVENTS.STOCK_OUT, event);
   }
 
   orderReturnRequested(event: CustomerLifecycleNotificationEvent): void {

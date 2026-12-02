@@ -30,11 +30,12 @@ import { generateOrderNumber } from '../utils/order-number.generator.js';
 const ORDER_PRODUCT_SELECT = {
   id: true,
   name: true,
+  stock: true,
   sellingPrice: true,
   productDiscount: true,
   options: true,
   variants: {
-    where: { isActive: true, deletedAt: null },
+    where: { deletedAt: null },
     select: { id: true },
     take: 1,
   },
@@ -73,13 +74,13 @@ export class CreateOrderService {
     await this.validateCustomer(dto.customerId);
     this.validateUniqueItems(dto.items);
 
-    const orderId = await this.prisma.$transaction(
+    const creation = await this.prisma.$transaction(
       (tx) => this.createOrder(tx, dto, userId),
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
 
     const order = await this.prisma.order.findUniqueOrThrow({
-      where: { id: orderId },
+      where: { id: creation.orderId },
       include: ORDER_RESPONSE_INCLUDE,
     });
 
@@ -99,6 +100,25 @@ export class CreateOrderService {
         total: order.total.toString(),
       },
     });
+
+    for (const item of creation.stockOutItems) {
+      this.messagingEvents.stockOut({
+        recipient: { type: RecipientType.USER },
+        templateVariables: {
+          appName: this.configService.getOrThrow<string>('app.name'),
+          productName: item.productName,
+          sku: item.sku ?? 'N/A',
+          year: new Date().getFullYear(),
+        },
+        context: {
+          entityType: item.entityType,
+          entityId: item.id,
+          triggeredById: userId ?? undefined,
+        },
+        idempotencyKey:
+          'stock-out:order:' + order.id + ':' + item.entityType + ':' + item.id,
+      });
+    }
 
     this.messagingEvents.orderCreated({
       recipient: {
@@ -156,7 +176,15 @@ export class CreateOrderService {
     tx: Prisma.TransactionClient,
     dto: CreateOrderDto,
     userId: string | null,
-  ): Promise<string> {
+  ): Promise<{
+    orderId: string;
+    stockOutItems: Array<{
+      id: string;
+      entityType: 'Product' | 'ProductVariant';
+      productName: string;
+      sku: string | null;
+    }>;
+  }> {
     const reservation = await this.getActiveReservation(tx, dto);
     if (reservation) {
       this.validateReservationItems(dto.items, reservation.items);
@@ -186,7 +214,7 @@ export class CreateOrderService {
       ]),
     );
 
-    const { subtotal, orderItems } = await this.buildOrderItems(
+    const { subtotal, orderItems, stockOutItems } = await this.buildOrderItems(
       tx,
       dto.items,
       productsById,
@@ -255,7 +283,7 @@ export class CreateOrderService {
       });
     }
 
-    return order.id;
+    return { orderId: order.id, stockOutItems };
   }
 
   private async getActiveReservation(
@@ -325,6 +353,12 @@ export class CreateOrderService {
   ): Promise<{
     subtotal: Prisma.Decimal;
     orderItems: Prisma.OrderItemCreateWithoutOrderInput[];
+    stockOutItems: Array<{
+      id: string;
+      entityType: 'Product' | 'ProductVariant';
+      productName: string;
+      sku: string | null;
+    }>;
   }> {
     const variantIds = items
       .map(({ variantId }) => variantId)
@@ -339,7 +373,13 @@ export class CreateOrderService {
             isActive: true,
             deletedAt: null,
           },
-          select: { id: true, productId: true, sku: true, options: true },
+          select: {
+            id: true,
+            productId: true,
+            sku: true,
+            stock: true,
+            options: true,
+          },
         })
       : [];
 
@@ -348,6 +388,12 @@ export class CreateOrderService {
     );
     let subtotal = new Prisma.Decimal(0);
     const orderItems: Prisma.OrderItemCreateWithoutOrderInput[] = [];
+    const stockOutItems: Array<{
+      id: string;
+      entityType: 'Product' | 'ProductVariant';
+      productName: string;
+      sku: string | null;
+    }> = [];
 
     for (const item of items) {
       const product = products.get(item.productId);
@@ -390,19 +436,34 @@ export class CreateOrderService {
       orderItems.push(orderItem);
 
       if (!hasReservation) {
-        await this.decrementStock(tx, item, product.name, variant);
+        const depleted = await this.decrementStock(
+          tx,
+          item,
+          product.name,
+          variant,
+          product.stock,
+        );
+        if (depleted) {
+          stockOutItems.push({
+            id: variant?.id ?? product.id,
+            entityType: variant ? 'ProductVariant' : 'Product',
+            productName: product.name,
+            sku: variant?.sku ?? null,
+          });
+        }
       }
     }
 
-    return { subtotal, orderItems };
+    return { subtotal, orderItems, stockOutItems };
   }
 
   private async decrementStock(
     tx: Prisma.TransactionClient,
     item: CreateOrderDto['items'][number],
     productName: string,
-    variant?: { id: string },
-  ): Promise<void> {
+    variant: { id: string; stock: number; sku: string } | undefined,
+    productStock: number,
+  ): Promise<boolean> {
     const result = variant
       ? await tx.productVariant.updateMany({
           where: {
@@ -418,11 +479,14 @@ export class CreateOrderService {
             id: item.productId,
             stock: { gte: item.quantity },
             deletedAt: null,
+            variants: { none: { deletedAt: null } },
           },
           data: { stock: { decrement: item.quantity } },
         });
 
-    if (result.count) return;
+    if (result.count) {
+      return (variant?.stock ?? productStock) === item.quantity;
+    }
 
     throw new BadRequestException(
       variant

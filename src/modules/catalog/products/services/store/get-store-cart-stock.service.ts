@@ -20,8 +20,8 @@ export class GetStoreCartStockService {
         id: true,
         stock: true,
         variants: {
-          where: { deletedAt: null, isActive: true },
-          select: { id: true, stock: true },
+          where: { deletedAt: null },
+          select: { id: true, stock: true, isActive: true },
         },
       },
     });
@@ -38,7 +38,7 @@ export class GetStoreCartStockService {
 
         if (variantId) {
           const variant = product.variants.find(
-            (item) => item.id === variantId,
+            (item) => item.id === variantId && item.isActive,
           );
           return { productId, variantId, stock: variant?.stock ?? 0 };
         }
@@ -46,13 +46,7 @@ export class GetStoreCartStockService {
         return {
           productId,
           variantId: null,
-          stock:
-            product.variants.length > 0
-              ? product.variants.reduce(
-                  (total, variant) => total + variant.stock,
-                  0,
-                )
-              : product.stock,
+          stock: product.variants.length > 0 ? 0 : product.stock,
         };
       }),
     };

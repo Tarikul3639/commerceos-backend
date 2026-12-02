@@ -16,27 +16,57 @@ export class GetStockSummaryService {
       productLow,
       variantLow,
     ] = await Promise.all([
-      this.prisma.product.count({ where: { deletedAt: null } }),
-      this.prisma.productVariant.count({ where: { deletedAt: null } }),
+      this.prisma.product.count({
+        where: { deletedAt: null, variants: { none: { deletedAt: null } } },
+      }),
+      this.prisma.productVariant.count({
+        where: {
+          deletedAt: null,
+          isActive: true,
+          product: { deletedAt: null },
+        },
+      }),
       this.prisma.product.aggregate({
-        where: { deletedAt: null },
+        where: { deletedAt: null, variants: { none: { deletedAt: null } } },
         _sum: { stock: true },
       }),
       this.prisma.productVariant.aggregate({
-        where: { deletedAt: null },
+        where: {
+          deletedAt: null,
+          isActive: true,
+          product: { deletedAt: null },
+        },
         _sum: { stock: true },
       }),
       this.prisma.product.count({
-        where: { deletedAt: null, stock: { lte: 0 } },
+        where: {
+          deletedAt: null,
+          variants: { none: { deletedAt: null } },
+          stock: { lte: 0 },
+        },
       }),
       this.prisma.productVariant.count({
-        where: { deletedAt: null, stock: { lte: 0 } },
+        where: {
+          deletedAt: null,
+          isActive: true,
+          product: { deletedAt: null },
+          stock: { lte: 0 },
+        },
       }),
       this.prisma.product.count({
-        where: { deletedAt: null, stock: { gt: 0, lte: 5 } },
+        where: {
+          deletedAt: null,
+          variants: { none: { deletedAt: null } },
+          stock: { gt: 0, lte: 5 },
+        },
       }),
       this.prisma.productVariant.count({
-        where: { deletedAt: null, stock: { gt: 0, lte: 5 } },
+        where: {
+          deletedAt: null,
+          isActive: true,
+          product: { deletedAt: null },
+          stock: { gt: 0, lte: 5 },
+        },
       }),
     ]);
     return {

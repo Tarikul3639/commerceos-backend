@@ -20,7 +20,7 @@ export class ForgotPasswordService {
     private readonly messagingEvents: MessagingEventPublisher,
     private readonly createMessage: CreateMessageService,
     private readonly notificationSettings: NotificationEventSettingsService,
-  ) { }
+  ) {}
 
   /** Send a reset link only to active users without revealing account existence. */
   async execute(email: string): Promise<void> {
@@ -60,8 +60,7 @@ export class ForgotPasswordService {
       });
     });
 
-    const adminUrl =
-      this.configService.getOrThrow<string>('app.adminUrl');
+    const adminUrl = this.configService.getOrThrow<string>('app.adminUrl');
     const resetPasswordUrl = `${adminUrl}/reset-password?token=${token}`;
 
     this.messagingEvents.passwordResetRequested({

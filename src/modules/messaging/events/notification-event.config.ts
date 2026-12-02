@@ -195,6 +195,27 @@ export const NOTIFICATION_EVENT_CONFIG = [
     },
     type: 'ALERT',
   },
+  {
+    eventKey: 'staff.order-created',
+    label: 'New order received (staff)',
+    description: 'Notify active staff when a customer places a new order.',
+    templates: {
+      [MessageChannel.EMAIL]: 'email.orders.staff-order-created',
+      [MessageChannel.SYSTEM]: 'system.orders.order-created',
+    },
+    type: 'ALERT',
+  },
+  {
+    eventKey: 'inventory.stock-out',
+    label: 'Stock out alert',
+    description:
+      'Notify active staff when a product or variant becomes out of stock.',
+    templates: {
+      [MessageChannel.EMAIL]: 'email.inventory.stock-out',
+      [MessageChannel.SYSTEM]: 'system.inventory.stock-out',
+    },
+    type: 'ALERT',
+  },
 ] as const satisfies readonly NotificationEventConfig[];
 
 export type NotificationEventKey =

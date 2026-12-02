@@ -19,8 +19,16 @@ export class ProductSearchResultDto {
   @ApiProperty({ type: String, nullable: true })
   discountPercentage!: string | null;
 
-  @ApiProperty()
+  @ApiProperty({
+    description: 'Product-level stock; zero for variant products',
+  })
   stock!: number;
+
+  @ApiProperty()
+  hasVariants!: boolean;
+
+  @ApiProperty()
+  isAvailable!: boolean;
 
   @ApiProperty({ type: [String] })
   images!: string[];

@@ -47,7 +47,7 @@ export class UpdateProductService {
         sizeGuideId: true,
         productDiscount: true,
         variants: {
-          where: { isActive: true, deletedAt: null },
+          where: { deletedAt: null },
           select: { id: true },
           take: 1,
         },
@@ -60,7 +60,7 @@ export class UpdateProductService {
 
     if (dto.stock !== undefined && product.variants.length > 0) {
       throw new BadRequestException(
-        'Product-level stock cannot be changed while active variants exist. Update variant stock instead.',
+        'Product-level stock cannot be changed while variants exist. Update variant stock instead.',
       );
     }
 
@@ -210,7 +210,7 @@ export class UpdateProductService {
         description: product.description,
         purchasePrice: product.purchasePrice,
         sellingPrice: product.sellingPrice,
-        stock: product.stock,
+        stock: product.variants.length > 0 ? 0 : product.stock,
         status: product.status,
         isFeatured: product.isFeatured,
         categoryId: product.categoryId,
@@ -224,7 +224,7 @@ export class UpdateProductService {
         description: updatedProduct.description,
         purchasePrice: updatedProduct.purchasePrice,
         sellingPrice: updatedProduct.sellingPrice,
-        stock: dto.stock ?? product.stock,
+        stock: product.variants.length > 0 ? 0 : (dto.stock ?? product.stock),
         status: updatedProduct.status,
         isFeatured: dto.isFeatured ?? product.isFeatured,
         categoryId: updatedProduct.categoryId,

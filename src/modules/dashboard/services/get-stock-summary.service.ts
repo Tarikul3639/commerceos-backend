@@ -11,20 +11,27 @@ export class GetStockSummaryService {
 
   async execute(query: DashboardQueryDto): Promise<StockSummaryResponseDto> {
     void query;
-    // Fetch product count and active inventory records in parallel.
-    const [productCount, variants] = await Promise.all([
+
+    // Product.stock is an inventory source only for products without variants.
+    const [productCount, simpleProducts, variants] = await Promise.all([
       this.prisma.product.count({
+        where: { deletedAt: null },
+      }),
+      this.prisma.product.findMany({
         where: {
           deletedAt: null,
+          variants: { none: { deletedAt: null } },
+        },
+        select: {
+          stock: true,
+          purchasePrice: true,
         },
       }),
-
       this.prisma.productVariant.findMany({
         where: {
           deletedAt: null,
-          product: {
-            deletedAt: null,
-          },
+          isActive: true,
+          product: { deletedAt: null },
         },
         select: {
           stock: true,
@@ -37,26 +44,31 @@ export class GetStockSummaryService {
       }),
     ]);
 
-    // Calculate total inventory quantity and purchase-cost value.
-    const totalStockQuantity = variants.reduce(
-      (sum, variant) => sum + variant.stock,
-      0,
-    );
+    const totalStockQuantity =
+      simpleProducts.reduce((sum, product) => sum + product.stock, 0) +
+      variants.reduce((sum, variant) => sum + variant.stock, 0);
 
-    const totalStockValue = variants.reduce(
-      (sum, variant) =>
-        sum + variant.stock * Number(variant.product.purchasePrice),
-      0,
-    );
+    const totalStockValue =
+      simpleProducts.reduce(
+        (sum, product) => sum + product.stock * Number(product.purchasePrice),
+        0,
+      ) +
+      variants.reduce(
+        (sum, variant) =>
+          sum + variant.stock * Number(variant.product.purchasePrice),
+        0,
+      );
 
-    // Count variants with low stock or no stock.
-    const lowStockCount = variants.filter(
-      (variant) => variant.stock > 0 && variant.stock <= 5,
-    ).length;
+    const lowStockCount =
+      simpleProducts.filter(
+        (product) => product.stock > 0 && product.stock <= 5,
+      ).length +
+      variants.filter((variant) => variant.stock > 0 && variant.stock <= 5)
+        .length;
 
-    const outOfStockCount = variants.filter(
-      (variant) => variant.stock === 0,
-    ).length;
+    const outOfStockCount =
+      simpleProducts.filter((product) => product.stock === 0).length +
+      variants.filter((variant) => variant.stock === 0).length;
 
     return {
       totalProducts: productCount,

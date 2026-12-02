@@ -8,7 +8,12 @@ export class GetStockService {
 
   async execute(id: string): Promise<StockResponseDto> {
     const variant = await this.prisma.productVariant.findFirst({
-      where: { id, deletedAt: null, product: { deletedAt: null } },
+      where: {
+        id,
+        deletedAt: null,
+        isActive: true,
+        product: { deletedAt: null },
+      },
       include: {
         product: {
           include: { images: { orderBy: { sortOrder: 'asc' }, take: 1 } },

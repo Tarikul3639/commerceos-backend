@@ -77,7 +77,10 @@ export class UpdatePaymentStatusService {
         }
 
         if (dto.status === PaymentStatus.PAID) {
-          if (payment.method !== PaymentMethod.CASH) {
+          if (
+            payment.provider !== 'MANUAL' ||
+            payment.method !== PaymentMethod.CASH
+          ) {
             throw new BadRequestException(
               'Gateway payments can only be settled by a verified provider callback',
             );

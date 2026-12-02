@@ -101,6 +101,7 @@ describe('UpdatePaymentStatusService', () => {
       type: 'PAYMENT',
       status: 'PENDING',
       method: PaymentMethod.CASH,
+      provider: 'MANUAL',
       transactionId: null,
       notes: null,
       order: { status: 'PENDING', paymentStatus: 'PENDING' },
@@ -121,6 +122,26 @@ describe('UpdatePaymentStatusService', () => {
     );
   });
 
+  it('does not allow cash settlement unless the provider is manual COD', async () => {
+    const { service, tx } = createService({
+      id: 'payment-1',
+      orderId: 'order-1',
+      type: 'PAYMENT',
+      status: 'PENDING',
+      method: PaymentMethod.CASH,
+      provider: 'STRIPE',
+      transactionId: null,
+      notes: null,
+      order: { status: 'PENDING', paymentStatus: 'PENDING' },
+    });
+
+    await expect(
+      service.execute('payment-1', { status: PaymentStatus.PAID }, 'admin-1'),
+    ).rejects.toThrow(BadRequestException);
+
+    expect(tx.payment.updateMany).not.toHaveBeenCalled();
+  });
+
   it('does not allow marking a payment as refunded without a refund settlement flow', async () => {
     const { service, tx } = createService({
       id: 'payment-1',
@@ -128,6 +149,7 @@ describe('UpdatePaymentStatusService', () => {
       type: 'PAYMENT',
       status: 'PENDING',
       method: PaymentMethod.CASH,
+      provider: 'MANUAL',
       transactionId: null,
       notes: null,
       order: { status: 'PENDING', paymentStatus: 'PENDING' },
@@ -151,6 +173,7 @@ describe('UpdatePaymentStatusService', () => {
       type: 'PAYMENT',
       status: 'PENDING',
       method: PaymentMethod.CASH,
+      provider: 'MANUAL',
       transactionId: null,
       notes: null,
       order: { status: 'PENDING', paymentStatus: 'PAID' },
@@ -171,6 +194,7 @@ describe('UpdatePaymentStatusService', () => {
       type: 'PAYMENT',
       status: 'PENDING',
       method: PaymentMethod.CASH,
+      provider: 'MANUAL',
       transactionId: null,
       notes: null,
       order: { status: 'PENDING', paymentStatus: 'PAID' },

@@ -113,18 +113,30 @@ export class GenerateProductVariantsService {
       }
     }
 
-    const created = await this.prisma.$transaction(
-      dto.variants.map((variant) =>
-        this.prisma.productVariant.create({
-          data: {
-            productId: product.id,
-            sku: variant.sku.trim(),
-            barcode: variant.barcode.trim(),
-            options: variant.options,
-          },
-        }),
-      ),
-    );
+    const created = await this.prisma.$transaction(async (tx) => {
+      const variants = await Promise.all(
+        dto.variants.map((variant) =>
+          tx.productVariant.create({
+            data: {
+              productId: product.id,
+              sku: variant.sku.trim(),
+              barcode: variant.barcode.trim(),
+              options: variant.options,
+            },
+          }),
+        ),
+      );
+
+      // Once variants exist, inventory belongs exclusively to variants.
+      if (variants.length > 0) {
+        await tx.product.update({
+          where: { id: product.id },
+          data: { stock: 0 },
+        });
+      }
+
+      return variants;
+    });
 
     await this.createActivityLogService.execute({
       type: ActivityType.CREATE,

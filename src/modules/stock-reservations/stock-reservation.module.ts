@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MessagingModule } from '../messaging/messaging.module.js';
 import { AdminStockReservationController } from './controllers/admin-stock-reservation.controller.js';
 import { StorefrontStockReservationController } from './controllers/storefront-stock-reservation.controller.js';
 
@@ -10,6 +11,7 @@ import { StockReservationReleaseService } from './services/stock-reservation-rel
 import { StockReservationService } from './services/stock-reservation.service.js';
 
 @Module({
+  imports: [MessagingModule],
   controllers: [
     AdminStockReservationController,
     StorefrontStockReservationController,

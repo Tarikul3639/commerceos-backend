@@ -4,13 +4,13 @@ vi.mock('../../../infrastructure/database/generated/prisma/client.js', () => ({
   ActivityType: { CREATE: 'CREATE', UPDATE: 'UPDATE', DELETE: 'DELETE' },
 }));
 vi.mock('../../../infrastructure/database/prisma.service.js', () => ({
-  PrismaService: class PrismaService { },
+  PrismaService: class PrismaService {},
 }));
 vi.mock('../../../common/utils/password.util.js', () => ({
   hashPassword: vi.fn().mockResolvedValue('hashed-password'),
 }));
 vi.mock('../../activity-logs/services/create-activity-log.service.js', () => ({
-  CreateActivityLogService: class CreateActivityLogService { },
+  CreateActivityLogService: class CreateActivityLogService {},
 }));
 
 import { ForbiddenException } from '@nestjs/common';

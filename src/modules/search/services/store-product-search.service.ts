@@ -52,7 +52,10 @@ export class StoreProductSearchService {
         include: {
           images: { orderBy: { sortOrder: 'asc' } },
           productDiscount: true,
-          variants: { select: { stock: true } },
+          variants: {
+            where: { deletedAt: null },
+            select: { stock: true, isActive: true },
+          },
           category: { select: { name: true } },
           brand: { select: { name: true } },
         },

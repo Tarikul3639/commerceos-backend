@@ -35,7 +35,10 @@ export class GetStoreProductsService {
             orderBy: { sortOrder: 'asc' },
           },
           productDiscount: true,
-          variants: { select: { stock: true } },
+          variants: {
+            where: { deletedAt: null },
+            select: { stock: true, isActive: true },
+          },
         },
       }),
       this.prisma.product.count({ where }),

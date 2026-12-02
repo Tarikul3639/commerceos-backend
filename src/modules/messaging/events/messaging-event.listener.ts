@@ -14,6 +14,7 @@ import { OrderCancelledHandler } from './handlers/order-cancelled.handler.js';
 import { PaymentSuccessfulHandler } from './handlers/payment-successful.handler.js';
 import { PaymentFailedHandler } from './handlers/payment-failed.handler.js';
 import { LowStockHandler } from './handlers/low-stock.handler.js';
+import { StockOutHandler } from './handlers/stock-out.handler.js';
 import { CustomerLifecycleNotificationHandler } from './handlers/customer-lifecycle-notification.handler.js';
 
 /** Translates application events into channel-neutral Messaging use cases. */
@@ -28,6 +29,7 @@ export class MessagingEventListener {
     private readonly paymentSuccessful: PaymentSuccessfulHandler,
     private readonly paymentFailed: PaymentFailedHandler,
     private readonly lowStock: LowStockHandler,
+    private readonly dispatchStockOut: StockOutHandler,
     private readonly customerLifecycle: CustomerLifecycleNotificationHandler,
   ) {}
 
@@ -76,6 +78,11 @@ export class MessagingEventListener {
   @OnEvent(MESSAGING_EVENTS.LOW_STOCK, { async: true })
   onLowStock(event: MessagingNotificationEvent): Promise<void> {
     return this.lowStock.execute(event);
+  }
+
+  @OnEvent(MESSAGING_EVENTS.STOCK_OUT, { async: true })
+  onStockOut(event: MessagingNotificationEvent): Promise<void> {
+    return this.dispatchStockOut.execute(event);
   }
 
   @OnEvent(MESSAGING_EVENTS.ORDER_RETURN_REQUESTED, { async: true })

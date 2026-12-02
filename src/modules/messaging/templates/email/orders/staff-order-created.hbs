@@ -1,0 +1,18 @@
+{{#> base}}
+  <h1 style="margin:0 0 12px; font-size:26px; line-height:1.3; font-weight:600;">New order received</h1>
+
+  <p style="margin:0 0 24px; color:#57606a;">
+    A new order has been placed by <strong>{{customerName}}</strong>. Please review and process it.
+  </p>
+
+  <table role="presentation" width="100%" cellpadding="12" cellspacing="0" style="border:1px solid #d0d7de; border-collapse:separate; border-spacing:0; border-radius:8px;">
+    <tr><td style="color:#57606a;">Order</td><td align="right"><strong>#{{orderNumber}}</strong></td></tr>
+    <tr><td style="color:#57606a;">Date</td><td align="right">{{orderDate}}</td></tr>
+    <tr><td style="color:#57606a;">Customer</td><td align="right">{{customerName}}</td></tr>
+    <tr><td style="color:#57606a;">Payment method</td><td align="right">{{paymentMethod}}</td></tr>
+    <tr><td style="color:#57606a;">Payment status</td><td align="right">{{paymentStatus}}</td></tr>
+    <tr><td style="color:#57606a;">Total</td><td align="right"><strong>{{total}}</strong></td></tr>
+  </table>
+
+  <p style="margin:28px 0 12px; color:#57606a;">Please open the admin dashboard to review this order.</p>
+{{/base}}

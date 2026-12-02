@@ -91,7 +91,8 @@ export class GetAdminProductDetailsService {
       description: product.description,
       purchasePrice: product.purchasePrice.toString(),
       sellingPrice: product.sellingPrice.toString(),
-      stock: product.stock,
+      // Product.stock is not an inventory source once variants exist.
+      stock: product.variants.length > 0 ? 0 : product.stock,
       productDiscount: product.productDiscount
         ? {
             id: product.productDiscount.id,

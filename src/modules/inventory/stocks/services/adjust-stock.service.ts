@@ -10,6 +10,9 @@ import {
   ActivityType,
 } from '../../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
+import { MessagingEventPublisher } from '../../../messaging/events/messaging-event.publisher.js';
+import { RecipientType } from '../../../messaging/core/enums/recipient-type.enum.js';
+import { ConfigService } from '@nestjs/config';
 import { CreateActivityLogService } from '../../../activity-logs/services/create-activity-log.service.js';
 import { AdjustStockDto } from '../dto/requests/adjust-stock.dto.js';
 import { StockResponseDto } from '../dto/responses/stock-response.dto.js';
@@ -19,6 +22,8 @@ export class AdjustStockService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly createActivityLog: CreateActivityLogService,
+    private readonly messagingEvents: MessagingEventPublisher,
+    private readonly configService: ConfigService,
   ) {}
 
   async execute(
@@ -39,6 +44,7 @@ export class AdjustStockService {
               where: {
                 id: dto.variantId,
                 deletedAt: null,
+                isActive: true,
                 product: { deletedAt: null },
               },
               select: { id: true, productId: true, stock: true },
@@ -93,6 +99,7 @@ export class AdjustStockService {
             where: {
               id: product.id,
               deletedAt: null,
+              variants: { none: { deletedAt: null } },
               stock: { gte: dto.quantity < 0 ? -dto.quantity : 0 },
             },
             data: { stock: { increment: dto.quantity } },
@@ -137,6 +144,30 @@ export class AdjustStockService {
         },
         userId,
       });
+      if (isStockOut) {
+        this.messagingEvents.stockOut({
+          recipient: { type: RecipientType.USER },
+          templateVariables: {
+            appName: this.configService.getOrThrow<string>('app.name'),
+            productName: result.productName,
+            sku: result.sku ?? 'N/A',
+            year: new Date().getFullYear(),
+          },
+          context: {
+            entityType: result.entityType,
+            entityId: result.id,
+            triggeredById: userId,
+          },
+          idempotencyKey:
+            'stock-out:' +
+            result.entityType +
+            ':' +
+            result.id +
+            ':' +
+            result.updatedAt.toISOString(),
+        });
+      }
+
       return {
         id: result.id,
         variantId: result.variantId,

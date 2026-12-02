@@ -20,7 +20,7 @@ export async function getCartResponse(
               productDiscount: true,
               options: { orderBy: { sortOrder: 'asc' } },
               variants: {
-                where: { deletedAt: null, isActive: true },
+                where: { deletedAt: null },
                 select: { stock: true },
               },
             },
@@ -49,16 +49,16 @@ export async function getCartResponse(
         ({ option }) => option.type === 'COLOR',
       );
       const size = selectedValues.find(({ option }) => option.type === 'SIZE');
-      const variantStock = product.variants.reduce(
-        (total, productVariant) => total + productVariant.stock,
-        0,
-      );
-
       return {
         ...item,
+        // Legacy cart rows without a selected variant must not fall back to
+        // product-level stock when the product has variants.
         stock:
-          variant?.stock ??
-          (product.variants.length > 0 ? variantStock : product.stock),
+          variant && variant.isActive && !variant.deletedAt
+            ? variant.stock
+            : item.variantId || product.variants.length > 0
+              ? 0
+              : product.stock,
         variant: variant
           ? {
               id: variant.id,

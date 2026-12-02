@@ -13,6 +13,7 @@ export class GetLowStockProductsService {
       this.prisma.productVariant.findMany({
         where: {
           deletedAt: null,
+          isActive: true,
           stock: { lte: 5 },
           product: { deletedAt: null },
         },

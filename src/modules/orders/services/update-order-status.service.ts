@@ -81,7 +81,9 @@ export class UpdateOrderStatusService {
           const hasPaidPayment = order.paymentStatus === 'PAID';
           const isCashOnDelivery = order.payments.some(
             (payment) =>
-              payment.provider === 'MANUAL' && payment.method === 'CASH',
+              payment.provider === 'MANUAL' &&
+              payment.method === 'CASH' &&
+              payment.status === 'PENDING',
           );
 
           if (isMovingIntoFulfillment && !hasPaidPayment && !isCashOnDelivery) {

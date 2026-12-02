@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MessagingModule } from '../../messaging/messaging.module.js';
 
 import { StockController } from './controllers/stock.controller.js';
 
@@ -9,6 +10,7 @@ import { GetStocksService } from './services/get-stocks.service.js';
 import { GetStockSummaryService } from './services/get-stock-summary.service.js';
 
 @Module({
+  imports: [MessagingModule],
   controllers: [StockController],
 
   providers: [

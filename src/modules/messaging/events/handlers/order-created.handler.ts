@@ -8,7 +8,10 @@ export class OrderCreatedHandler {
     private readonly dispatch: DispatchConfiguredNotificationService,
   ) {}
 
-  execute(event: MessagingNotificationEvent): Promise<void> {
-    return this.dispatch.execute('order.created', event);
+  async execute(event: MessagingNotificationEvent): Promise<void> {
+    await Promise.all([
+      this.dispatch.execute('order.created', event),
+      this.dispatch.executeForStaff('staff.order-created', event),
+    ]);
   }
 }

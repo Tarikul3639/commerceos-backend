@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BadRequestException, ConflictException } from '@nestjs/common';
 
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../../infrastructure/database/prisma.service.js';
+import { MessagingEventPublisher } from '../../../messaging/events/messaging-event.publisher.js';
 import { CreateActivityLogService } from '../../../activity-logs/services/create-activity-log.service.js';
 import { Prisma } from '../../../../infrastructure/database/generated/prisma/client.js';
 import { AdjustStockService } from './adjust-stock.service.js';
@@ -57,6 +59,14 @@ describe('AdjustStockService', () => {
         {
           provide: CreateActivityLogService,
           useValue: createActivityLog,
+        },
+        {
+          provide: MessagingEventPublisher,
+          useValue: { stockOut: vi.fn() },
+        },
+        {
+          provide: ConfigService,
+          useValue: { getOrThrow: vi.fn().mockReturnValue('CommerceOS') },
         },
       ],
     }).compile();

@@ -3,9 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 import { Prisma } from '../../../infrastructure/database/generated/prisma/client.js';
 import { PrismaService } from '../../../infrastructure/database/prisma.service.js';
+import { MessagingEventPublisher } from '../../messaging/events/messaging-event.publisher.js';
+import { RecipientType } from '../../messaging/core/enums/recipient-type.enum.js';
 import { getEffectiveProductPrice } from '../../catalog/products/utils/effective-product-price.util.js';
 import { CreateStockReservationInput } from '../interfaces/create-stock-reservation.interface.js';
 import { STOCK_RESERVATION_DEFAULT_EXPIRATION_MINUTES } from '../constants/stock-reservation.constants.js';
@@ -18,6 +21,8 @@ export class StockReservationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly releaseService: StockReservationReleaseService,
+    private readonly messagingEvents: MessagingEventPublisher,
+    private readonly configService: ConfigService,
   ) {}
 
   async getActiveForCustomer(customerId: string) {
@@ -94,7 +99,7 @@ export class StockReservationService {
     // remains the final guard against overselling.
     for (let attempt = 1; attempt <= this.maxTransactionRetries; attempt += 1) {
       try {
-        return await this.prisma.$transaction(
+        const result = await this.prisma.$transaction(
           async (tx) => {
             const customer = await tx.customer.findFirst({
               where: { id: customerId, deletedAt: null },
@@ -144,7 +149,7 @@ export class StockReservationService {
                   existing.length === requested.length &&
                   existing.every((line, index) => line === requested[index])
                 ) {
-                  return activeReservation;
+                  return { reservation: activeReservation, stockOutItems: [] };
                 }
 
                 await this.releaseService.releaseInTransaction(
@@ -170,7 +175,7 @@ export class StockReservationService {
                 productDiscount: true,
                 stock: true,
                 variants: {
-                  where: { isActive: true, deletedAt: null },
+                  where: { deletedAt: null },
                   select: { id: true },
                   take: 1,
                 },
@@ -185,6 +190,12 @@ export class StockReservationService {
 
             const reservationItems: Prisma.StockReservationItemCreateWithoutReservationInput[] =
               [];
+            const stockOutItems: Array<{
+              id: string;
+              entityType: 'Product' | 'ProductVariant';
+              productName: string;
+              sku: string | null;
+            }> = [];
 
             for (const item of items) {
               const product = products.find(({ id }) => id === item.productId);
@@ -207,7 +218,7 @@ export class StockReservationService {
                       isActive: true,
                       deletedAt: null,
                     },
-                    select: { id: true, sku: true, options: true },
+                    select: { id: true, sku: true, stock: true, options: true },
                   })
                 : null;
 
@@ -235,6 +246,7 @@ export class StockReservationService {
                       id: product.id,
                       deletedAt: null,
                       status: 'PUBLISHED',
+                      variants: { none: { deletedAt: null } },
                       stock: { gte: item.quantity },
                     },
                     data: { stock: { decrement: item.quantity } },
@@ -246,6 +258,15 @@ export class StockReservationService {
                     ? `Insufficient stock for ${product.name} (${variant.sku})`
                     : `Insufficient stock for ${product.name}`,
                 );
+              }
+
+              if ((variant?.stock ?? product.stock) === item.quantity) {
+                stockOutItems.push({
+                  id: variant?.id ?? product.id,
+                  entityType: variant ? 'ProductVariant' : 'Product',
+                  productName: product.name,
+                  sku: variant?.sku ?? null,
+                });
               }
 
               reservationItems.push({
@@ -270,7 +291,7 @@ export class StockReservationService {
               Date.now() + expiresInMinutes * 60 * 1000,
             );
 
-            return tx.stockReservation.create({
+            const reservation = await tx.stockReservation.create({
               data: {
                 customer: { connect: { id: customerId } },
                 expiresAt,
@@ -280,11 +301,38 @@ export class StockReservationService {
                 items: true,
               },
             });
+
+            return { reservation, stockOutItems };
           },
           {
             isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
           },
         );
+
+        for (const item of result.stockOutItems) {
+          this.messagingEvents.stockOut({
+            recipient: { type: RecipientType.USER },
+            templateVariables: {
+              appName: this.configService.getOrThrow<string>('app.name'),
+              productName: item.productName,
+              sku: item.sku ?? 'N/A',
+              year: new Date().getFullYear(),
+            },
+            context: {
+              entityType: item.entityType,
+              entityId: item.id,
+            },
+            idempotencyKey:
+              'stock-out:reservation:' +
+              result.reservation.id +
+              ':' +
+              item.entityType +
+              ':' +
+              item.id,
+          });
+        }
+
+        return result.reservation;
       } catch (error) {
         const code =
           typeof error === 'object' && error !== null && 'code' in error
