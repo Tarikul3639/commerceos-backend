@@ -48,8 +48,8 @@ Default local API port: `5000` (environment-configurable).
 
 - Online checkout settlement is driven by verified, idempotent provider events; creating a checkout does not itself create a final order.
 - Stripe is the currently implemented hosted-checkout provider. Do not assume bKash, Nagad, Rocket or SSLCommerz hosted checkout is ready.
-- Coupon CRUD exists; coupon redemption/checkout application and usage-limit enforcement remain deferred.
-- Purchase receiving is blocked until purchase items can safely map to product variants.
+- Coupon CRUD and checkout redemption are implemented: eligible codes are validated, usage capacity is reserved atomically, consumed on order finalization, and released when a pending checkout is cancelled or expires.
+- Purchase receiving is blocked until purchase items can safely map to product variants; purchase returns therefore remain constrained by the inability to receive purchases through the normal workflow.
 - Apply the required Prisma migrations and permission grants before using newly added guarded features.
 
 See [checkout architecture](../CHECKOUT_ARCHITECTURE.md), [project architecture](../PROJECT_ARCHITECTURE.md) and [docs](../docs/README.md).
